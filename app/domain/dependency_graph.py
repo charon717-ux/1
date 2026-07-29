@@ -85,6 +85,37 @@ def build_dependency_graph(
     )
 
 
+def build_graph_from_edges(
+    node_ids: list[str],
+    edges: list[DependencyEdge],
+) -> DependencyGraph:
+    """Build a graph from explicit edges, reusing the same deterministic sort.
+
+    This is the phase-3 entry point for the dependency-graph tool so it can
+    reuse the Kahn topological order and cycle detection without fabricating
+    ``RequirementRelation`` objects.
+    """
+
+    nodes = sorted(set(node_ids))
+    node_set = set(nodes)
+    scoped_edges = [
+        edge for edge in edges if edge.prerequisite_id in node_set and edge.dependent_id in node_set
+    ]
+    order, cyclic_nodes = _kahn_topological_sort(nodes, scoped_edges)
+    cycles = _find_cycles(cyclic_nodes, scoped_edges) if cyclic_nodes else []
+    return DependencyGraph(
+        node_ids=nodes,
+        edges=scoped_edges,
+        topological_order=order if not cycles else [],
+        cycles=cycles,
+        unordered_reason=(
+            "依赖关系中存在循环，无法给出完整拓扑顺序，需人工裁决循环内需求的先后关系。"
+            if cycles
+            else None
+        ),
+    )
+
+
 def _kahn_topological_sort(
     nodes: list[str],
     edges: list[DependencyEdge],
