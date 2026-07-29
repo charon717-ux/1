@@ -103,7 +103,7 @@ def test_gate_admits_implicit_dependency() -> None:
     assert any(GateReasonCode.IMPLICIT_DEPENDENCY in d.reason_codes for d in result.reasons)
 
 
-def test_gate_blocks_external_data_deferred() -> None:
+def test_gate_blocks_external_data_deferred_only_for_relevant_pair() -> None:
     left = make_requirement("l", "水务局", "无人机巡查")
     right = make_requirement("r", "环保局", "无人机巡查")
     deferred = [
@@ -113,9 +113,20 @@ def test_gate_blocks_external_data_deferred() -> None:
             reason="需要外部容量数据",
         )
     ]
+    # A pair without a resource-conflict relation is still admitted: the global
+    # capacity-deferred flag is not relevant to it, so the semantic layer runs.
     result = SemanticAnalysisGate().evaluate([left, right], [], deferred)
+    assert result.should_invoke_llm is True
 
-    assert result.should_invoke_llm is False
+    # A pair that already has a deterministic resource-conflict relation IS
+    # blocked (capacity unknown, do not ask the model to re-decide it).
+    rel = _relation(
+        RelationType.RESOURCE_CONFLICT,
+        ("l", "r"),
+        requires_human_review=True,
+    )
+    result_blocked = SemanticAnalysisGate().evaluate([left, right], [rel], deferred)
+    assert result_blocked.should_invoke_llm is False
 
 
 def test_gate_human_review_flagged_admits() -> None:

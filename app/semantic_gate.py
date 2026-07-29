@@ -114,15 +114,24 @@ class SemanticAnalysisGate:
                 note="缺少基本字段（对象或部门），无法形成可靠比较",
             )
 
-        # Block: deferred check that needs external data.
+        # Block: deferred check that needs external data. Scope the block to
+        # pairs that actually involve that relation type — the global
+        # "capacity unknown" deferred check is always present, but it must not
+        # blanket-block every pair, otherwise the semantic layer never runs.
         for check in deferred:
             if check.rule_id in _EXTERNAL_DATA_DEFERRED:
-                return GateDecision(
-                    pair=pair,
-                    should_invoke_llm=False,
-                    reason_codes=[GateReasonCode.NEEDS_EXTERNAL_DATA],
-                    note=f"延期检查 {check.rule_id} 需要外部数据，不进入语义分析",
-                )
+                if any(
+                    relation.relation_type is check.relation_type for relation in pair_relations
+                ):
+                    return GateDecision(
+                        pair=pair,
+                        should_invoke_llm=False,
+                        reason_codes=[GateReasonCode.NEEDS_EXTERNAL_DATA],
+                        note=(
+                            f"延期检查 {check.rule_id}（{check.relation_type.value}）"
+                            "需要外部数据，且本需求对已存在该类型确定性关系，不进入语义分析"
+                        ),
+                    )
 
         # Block: already a high-confidence deterministic conflict.
         for relation in pair_relations:

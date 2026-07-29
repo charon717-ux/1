@@ -62,6 +62,30 @@ class BaseTool(Generic[ArgsT, OutT]):
         from time import perf_counter
 
         started = perf_counter()
+        # Normalize incoming args into the validated model. Tool-calling agents
+        # dispatch plain dicts (parsed from the model's JSON), while direct
+        # callers may pass a typed model. Subclasses rely on typed attributes
+        # (e.g. ``args.requirement``), so we coerce at the boundary instead of
+        # forcing every caller to pre-parse.
+        schema = getattr(self, "args_schema", None)
+        if (
+            schema is not None
+            and hasattr(schema, "model_validate")
+            and not isinstance(args, schema)
+        ):
+            try:
+                args = schema.model_validate(args)
+            except Exception:  # noqa: BLE001 - surface as a stable arg error
+                return (
+                    ToolExecutionRecord.from_failure(
+                        tool_name=self.name,
+                        input_summary=f"{self.name} invoked",
+                        error_code="TOOL_INVALID_ARGS",
+                        latency_ms=int((perf_counter() - started) * 1000),
+                        status=ToolResultStatus.REJECTED,
+                    ),
+                    None,
+                )
         input_summary = self._input_summary(args)
         try:
             self._validate_args(args)
