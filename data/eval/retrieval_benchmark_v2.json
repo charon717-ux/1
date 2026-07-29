@@ -1,0 +1,1568 @@
+{
+  "version": "retrieval-benchmark-v2.0.0",
+  "description": "阶段8共享语料检索消融集：4条官方政策有界摘要、26条合成部门材料、120条人工规则生成并可复核的标注查询。",
+  "documents": [
+    {
+      "document_id": "uav-regulation",
+      "title": "无人驾驶航空器飞行管理暂行条例（公开摘要）",
+      "content": "无人驾驶航空器按照性能指标分类管理，飞行活动应遵守空域、识别信息、操控人员和运行安全等公开规定。本摘要只用于检索评测，不替代政策正文。",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_types": [
+        "general"
+      ],
+      "data_classification": "public",
+      "source_url": "https://xzfg.moj.gov.cn/front/law/detail?LawID=1663&Query="
+    },
+    {
+      "document_id": "ccar-92",
+      "title": "民用无人驾驶航空器运行安全管理规则（公开摘要）",
+      "content": "CCAR-92对民用无人驾驶航空器运行人、运行合格证、登记、操控员和运行安全管理提出要求。本摘要只用于检索评测。",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_types": [
+        "general"
+      ],
+      "data_classification": "public",
+      "source_url": "https://www.caac.gov.cn/PHONE/XXGK_17/XXGK/MHGZ/202401/t20240103_222566.html"
+    },
+    {
+      "document_id": "airspace-classification",
+      "title": "国家空域基础分类方法（公开摘要）",
+      "content": "国家空域基础分类方法将空域划分为A、B、C、D、E、G、W七类，并说明相应服务和飞行要求。本摘要只用于检索评测。",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_types": [
+        "general"
+      ],
+      "data_classification": "public",
+      "source_url": "https://www.caac.gov.cn/PHONE/XXGK_17/XXGK/TZTG/202312/t20231221_222397.html"
+    },
+    {
+      "document_id": "general-aviation-plan",
+      "title": "通用航空装备创新应用实施方案（2024—2030年）（公开摘要）",
+      "content": "实施方案以应用场景创新为牵引，推进通用航空装备在应急救援、物流配送、城市空中交通等领域的示范应用。本摘要只用于检索评测。",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_types": [
+        "general"
+      ],
+      "data_classification": "public",
+      "source_url": "https://www.miit.gov.cn/zwgk/zcwj/wjfb/tz/art/2024/art_4ce8d09c15ee4fb1aefc3d5dfbbb6584.html"
+    },
+    {
+      "document_id": "synthetic-01-1",
+      "title": "A区城市管理部门违法建设点位合成需求样例1",
+      "content": "这是明确标记为synthetic的合成材料。城市管理部门在A区围绕违法建设点位开展辅助巡查，形成问题清单，所有疑似结果均须人工复核；样例版本1只用于需求工程和检索评测。",
+      "jurisdiction_id": "A区",
+      "department_id": "城市管理部门",
+      "scenario_types": [
+        "urban_governance_inspection"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-01-2",
+      "title": "A区城市管理部门违法建设点位合成需求样例2",
+      "content": "这是明确标记为synthetic的合成材料。城市管理部门在A区围绕违法建设点位开展辅助巡查，形成问题清单，所有疑似结果均须人工复核；样例版本2只用于需求工程和检索评测。",
+      "jurisdiction_id": "A区",
+      "department_id": "城市管理部门",
+      "scenario_types": [
+        "urban_governance_inspection"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-02-1",
+      "title": "B区城市管理部门生活垃圾暴露点合成需求样例1",
+      "content": "这是明确标记为synthetic的合成材料。城市管理部门在B区围绕生活垃圾暴露点开展辅助巡查，形成标注影像，所有疑似结果均须人工复核；样例版本1只用于需求工程和检索评测。",
+      "jurisdiction_id": "B区",
+      "department_id": "城市管理部门",
+      "scenario_types": [
+        "urban_governance_inspection"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-02-2",
+      "title": "B区城市管理部门生活垃圾暴露点合成需求样例2",
+      "content": "这是明确标记为synthetic的合成材料。城市管理部门在B区围绕生活垃圾暴露点开展辅助巡查，形成标注影像，所有疑似结果均须人工复核；样例版本2只用于需求工程和检索评测。",
+      "jurisdiction_id": "B区",
+      "department_id": "城市管理部门",
+      "scenario_types": [
+        "urban_governance_inspection"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-03-1",
+      "title": "C区水务部门河道漂浮物合成需求样例1",
+      "content": "这是明确标记为synthetic的合成材料。水务部门在C区围绕河道漂浮物开展辅助巡查，形成巡查报告，所有疑似结果均须人工复核；样例版本1只用于需求工程和检索评测。",
+      "jurisdiction_id": "C区",
+      "department_id": "水务部门",
+      "scenario_types": [
+        "urban_governance_inspection"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-03-2",
+      "title": "C区水务部门河道漂浮物合成需求样例2",
+      "content": "这是明确标记为synthetic的合成材料。水务部门在C区围绕河道漂浮物开展辅助巡查，形成巡查报告，所有疑似结果均须人工复核；样例版本2只用于需求工程和检索评测。",
+      "jurisdiction_id": "C区",
+      "department_id": "水务部门",
+      "scenario_types": [
+        "urban_governance_inspection"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-04-1",
+      "title": "A区应急部门重点堤防合成需求样例1",
+      "content": "这是明确标记为synthetic的合成材料。应急部门在A区围绕重点堤防开展辅助巡查，形成灾情快报，所有疑似结果均须人工复核；样例版本1只用于需求工程和检索评测。",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_types": [
+        "emergency_flood_control"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-04-2",
+      "title": "A区应急部门重点堤防合成需求样例2",
+      "content": "这是明确标记为synthetic的合成材料。应急部门在A区围绕重点堤防开展辅助巡查，形成灾情快报，所有疑似结果均须人工复核；样例版本2只用于需求工程和检索评测。",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_types": [
+        "emergency_flood_control"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-05-1",
+      "title": "B区交通部门跨河桥梁合成需求样例1",
+      "content": "这是明确标记为synthetic的合成材料。交通部门在B区围绕跨河桥梁开展辅助巡查，形成缺陷清单，所有疑似结果均须人工复核；样例版本1只用于需求工程和检索评测。",
+      "jurisdiction_id": "B区",
+      "department_id": "交通部门",
+      "scenario_types": [
+        "infrastructure_inspection"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-05-2",
+      "title": "B区交通部门跨河桥梁合成需求样例2",
+      "content": "这是明确标记为synthetic的合成材料。交通部门在B区围绕跨河桥梁开展辅助巡查，形成缺陷清单，所有疑似结果均须人工复核；样例版本2只用于需求工程和检索评测。",
+      "jurisdiction_id": "B区",
+      "department_id": "交通部门",
+      "scenario_types": [
+        "infrastructure_inspection"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-06-1",
+      "title": "C区住建部门燃气管线合成需求样例1",
+      "content": "这是明确标记为synthetic的合成材料。住建部门在C区围绕燃气管线开展辅助巡查，形成标注影像，所有疑似结果均须人工复核；样例版本1只用于需求工程和检索评测。",
+      "jurisdiction_id": "C区",
+      "department_id": "住建部门",
+      "scenario_types": [
+        "infrastructure_inspection"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-06-2",
+      "title": "C区住建部门燃气管线合成需求样例2",
+      "content": "这是明确标记为synthetic的合成材料。住建部门在C区围绕燃气管线开展辅助巡查，形成标注影像，所有疑似结果均须人工复核；样例版本2只用于需求工程和检索评测。",
+      "jurisdiction_id": "C区",
+      "department_id": "住建部门",
+      "scenario_types": [
+        "infrastructure_inspection"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-07-1",
+      "title": "A区自然资源部门地质灾害隐患点合成需求样例1",
+      "content": "这是明确标记为synthetic的合成材料。自然资源部门在A区围绕地质灾害隐患点开展辅助巡查，形成现场影像，所有疑似结果均须人工复核；样例版本1只用于需求工程和检索评测。",
+      "jurisdiction_id": "A区",
+      "department_id": "自然资源部门",
+      "scenario_types": [
+        "emergency_flood_control"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-07-2",
+      "title": "A区自然资源部门地质灾害隐患点合成需求样例2",
+      "content": "这是明确标记为synthetic的合成材料。自然资源部门在A区围绕地质灾害隐患点开展辅助巡查，形成现场影像，所有疑似结果均须人工复核；样例版本2只用于需求工程和检索评测。",
+      "jurisdiction_id": "A区",
+      "department_id": "自然资源部门",
+      "scenario_types": [
+        "emergency_flood_control"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-08-1",
+      "title": "B区农业农村部门高标准农田合成需求样例1",
+      "content": "这是明确标记为synthetic的合成材料。农业农村部门在B区围绕高标准农田开展辅助巡查，形成长势记录，所有疑似结果均须人工复核；样例版本1只用于需求工程和检索评测。",
+      "jurisdiction_id": "B区",
+      "department_id": "农业农村部门",
+      "scenario_types": [
+        "urban_governance_inspection"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-08-2",
+      "title": "B区农业农村部门高标准农田合成需求样例2",
+      "content": "这是明确标记为synthetic的合成材料。农业农村部门在B区围绕高标准农田开展辅助巡查，形成长势记录，所有疑似结果均须人工复核；样例版本2只用于需求工程和检索评测。",
+      "jurisdiction_id": "B区",
+      "department_id": "农业农村部门",
+      "scenario_types": [
+        "urban_governance_inspection"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-09-1",
+      "title": "C区林业部门森林火情风险点合成需求样例1",
+      "content": "这是明确标记为synthetic的合成材料。林业部门在C区围绕森林火情风险点开展辅助巡查，形成风险点清单，所有疑似结果均须人工复核；样例版本1只用于需求工程和检索评测。",
+      "jurisdiction_id": "C区",
+      "department_id": "林业部门",
+      "scenario_types": [
+        "emergency_flood_control"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-09-2",
+      "title": "C区林业部门森林火情风险点合成需求样例2",
+      "content": "这是明确标记为synthetic的合成材料。林业部门在C区围绕森林火情风险点开展辅助巡查，形成风险点清单，所有疑似结果均须人工复核；样例版本2只用于需求工程和检索评测。",
+      "jurisdiction_id": "C区",
+      "department_id": "林业部门",
+      "scenario_types": [
+        "emergency_flood_control"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-10-1",
+      "title": "A区生态环境部门重点排污口合成需求样例1",
+      "content": "这是明确标记为synthetic的合成材料。生态环境部门在A区围绕重点排污口开展辅助巡查，形成巡查报告，所有疑似结果均须人工复核；样例版本1只用于需求工程和检索评测。",
+      "jurisdiction_id": "A区",
+      "department_id": "生态环境部门",
+      "scenario_types": [
+        "urban_governance_inspection"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-10-2",
+      "title": "A区生态环境部门重点排污口合成需求样例2",
+      "content": "这是明确标记为synthetic的合成材料。生态环境部门在A区围绕重点排污口开展辅助巡查，形成巡查报告，所有疑似结果均须人工复核；样例版本2只用于需求工程和检索评测。",
+      "jurisdiction_id": "A区",
+      "department_id": "生态环境部门",
+      "scenario_types": [
+        "urban_governance_inspection"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-11-1",
+      "title": "B区运维单位输电线路合成需求样例1",
+      "content": "这是明确标记为synthetic的合成材料。运维单位在B区围绕输电线路开展辅助巡查，形成缺陷清单，所有疑似结果均须人工复核；样例版本1只用于需求工程和检索评测。",
+      "jurisdiction_id": "B区",
+      "department_id": "运维单位",
+      "scenario_types": [
+        "infrastructure_inspection"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-11-2",
+      "title": "B区运维单位输电线路合成需求样例2",
+      "content": "这是明确标记为synthetic的合成材料。运维单位在B区围绕输电线路开展辅助巡查，形成缺陷清单，所有疑似结果均须人工复核；样例版本2只用于需求工程和检索评测。",
+      "jurisdiction_id": "B区",
+      "department_id": "运维单位",
+      "scenario_types": [
+        "infrastructure_inspection"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-12-1",
+      "title": "C区交通部门低空物流节点合成需求样例1",
+      "content": "这是明确标记为synthetic的合成材料。交通部门在C区围绕低空物流节点开展辅助巡查，形成运行记录，所有疑似结果均须人工复核；样例版本1只用于需求工程和检索评测。",
+      "jurisdiction_id": "C区",
+      "department_id": "交通部门",
+      "scenario_types": [
+        "urban_governance_inspection"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-12-2",
+      "title": "C区交通部门低空物流节点合成需求样例2",
+      "content": "这是明确标记为synthetic的合成材料。交通部门在C区围绕低空物流节点开展辅助巡查，形成运行记录，所有疑似结果均须人工复核；样例版本2只用于需求工程和检索评测。",
+      "jurisdiction_id": "C区",
+      "department_id": "交通部门",
+      "scenario_types": [
+        "urban_governance_inspection"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-13-1",
+      "title": "A区应急部门医疗救援转运点合成需求样例1",
+      "content": "这是明确标记为synthetic的合成材料。应急部门在A区围绕医疗救援转运点开展辅助巡查，形成响应记录，所有疑似结果均须人工复核；样例版本1只用于需求工程和检索评测。",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_types": [
+        "emergency_flood_control"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    },
+    {
+      "document_id": "synthetic-13-2",
+      "title": "A区应急部门医疗救援转运点合成需求样例2",
+      "content": "这是明确标记为synthetic的合成材料。应急部门在A区围绕医疗救援转运点开展辅助巡查，形成响应记录，所有疑似结果均须人工复核；样例版本2只用于需求工程和检索评测。",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_types": [
+        "emergency_flood_control"
+      ],
+      "data_classification": "synthetic",
+      "source_url": null
+    }
+  ],
+  "queries": [
+    {
+      "query_id": "q-uav-regulation-1",
+      "text": "无人驾驶航空器 分类 空域 识别信息有哪些要求？",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_type": "general",
+      "relevant_document_ids": {
+        "uav-regulation": 3
+      }
+    },
+    {
+      "query_id": "q-uav-regulation-2",
+      "text": "请检索无人驾驶航空器 分类 空域 识别信息的依据。",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_type": "general",
+      "relevant_document_ids": {
+        "uav-regulation": 3
+      }
+    },
+    {
+      "query_id": "q-uav-regulation-3",
+      "text": "开展无人驾驶航空器 分类 空域 识别信息时需要关注什么？",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_type": "general",
+      "relevant_document_ids": {
+        "uav-regulation": 3
+      }
+    },
+    {
+      "query_id": "q-uav-regulation-4",
+      "text": "哪个材料说明了无人驾驶航空器 分类 空域 识别信息？",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_type": "general",
+      "relevant_document_ids": {
+        "uav-regulation": 3
+      }
+    },
+    {
+      "query_id": "q-ccar-92-1",
+      "text": "CCAR-92 运行合格证 登记 操控员有哪些要求？",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_type": "general",
+      "relevant_document_ids": {
+        "ccar-92": 3
+      }
+    },
+    {
+      "query_id": "q-ccar-92-2",
+      "text": "请检索CCAR-92 运行合格证 登记 操控员的依据。",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_type": "general",
+      "relevant_document_ids": {
+        "ccar-92": 3
+      }
+    },
+    {
+      "query_id": "q-ccar-92-3",
+      "text": "开展CCAR-92 运行合格证 登记 操控员时需要关注什么？",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_type": "general",
+      "relevant_document_ids": {
+        "ccar-92": 3
+      }
+    },
+    {
+      "query_id": "q-ccar-92-4",
+      "text": "哪个材料说明了CCAR-92 运行合格证 登记 操控员？",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_type": "general",
+      "relevant_document_ids": {
+        "ccar-92": 3
+      }
+    },
+    {
+      "query_id": "q-airspace-classification-1",
+      "text": "空域分类 A B C D E G W有哪些要求？",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_type": "general",
+      "relevant_document_ids": {
+        "airspace-classification": 3
+      }
+    },
+    {
+      "query_id": "q-airspace-classification-2",
+      "text": "请检索空域分类 A B C D E G W的依据。",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_type": "general",
+      "relevant_document_ids": {
+        "airspace-classification": 3
+      }
+    },
+    {
+      "query_id": "q-airspace-classification-3",
+      "text": "开展空域分类 A B C D E G W时需要关注什么？",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_type": "general",
+      "relevant_document_ids": {
+        "airspace-classification": 3
+      }
+    },
+    {
+      "query_id": "q-airspace-classification-4",
+      "text": "哪个材料说明了空域分类 A B C D E G W？",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_type": "general",
+      "relevant_document_ids": {
+        "airspace-classification": 3
+      }
+    },
+    {
+      "query_id": "q-general-aviation-plan-1",
+      "text": "通用航空装备 应急救援 物流配送 城市空中交通有哪些要求？",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_type": "general",
+      "relevant_document_ids": {
+        "general-aviation-plan": 3
+      }
+    },
+    {
+      "query_id": "q-general-aviation-plan-2",
+      "text": "请检索通用航空装备 应急救援 物流配送 城市空中交通的依据。",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_type": "general",
+      "relevant_document_ids": {
+        "general-aviation-plan": 3
+      }
+    },
+    {
+      "query_id": "q-general-aviation-plan-3",
+      "text": "开展通用航空装备 应急救援 物流配送 城市空中交通时需要关注什么？",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_type": "general",
+      "relevant_document_ids": {
+        "general-aviation-plan": 3
+      }
+    },
+    {
+      "query_id": "q-general-aviation-plan-4",
+      "text": "哪个材料说明了通用航空装备 应急救援 物流配送 城市空中交通？",
+      "jurisdiction_id": "national",
+      "department_id": null,
+      "scenario_type": "general",
+      "relevant_document_ids": {
+        "general-aviation-plan": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-01-1-1",
+      "text": "城市管理部门 违法建设点位 问题清单 样例版本1有哪些要求？",
+      "jurisdiction_id": "A区",
+      "department_id": "城市管理部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-01-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-01-1-2",
+      "text": "请检索城市管理部门 违法建设点位 问题清单 样例版本1的依据。",
+      "jurisdiction_id": "A区",
+      "department_id": "城市管理部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-01-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-01-1-3",
+      "text": "开展城市管理部门 违法建设点位 问题清单 样例版本1时需要关注什么？",
+      "jurisdiction_id": "A区",
+      "department_id": "城市管理部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-01-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-01-1-4",
+      "text": "哪个材料说明了城市管理部门 违法建设点位 问题清单 样例版本1？",
+      "jurisdiction_id": "A区",
+      "department_id": "城市管理部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-01-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-01-2-1",
+      "text": "城市管理部门 违法建设点位 问题清单 样例版本2有哪些要求？",
+      "jurisdiction_id": "A区",
+      "department_id": "城市管理部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-01-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-01-2-2",
+      "text": "请检索城市管理部门 违法建设点位 问题清单 样例版本2的依据。",
+      "jurisdiction_id": "A区",
+      "department_id": "城市管理部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-01-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-01-2-3",
+      "text": "开展城市管理部门 违法建设点位 问题清单 样例版本2时需要关注什么？",
+      "jurisdiction_id": "A区",
+      "department_id": "城市管理部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-01-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-01-2-4",
+      "text": "哪个材料说明了城市管理部门 违法建设点位 问题清单 样例版本2？",
+      "jurisdiction_id": "A区",
+      "department_id": "城市管理部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-01-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-02-1-1",
+      "text": "城市管理部门 生活垃圾暴露点 标注影像 样例版本1有哪些要求？",
+      "jurisdiction_id": "B区",
+      "department_id": "城市管理部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-02-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-02-1-2",
+      "text": "请检索城市管理部门 生活垃圾暴露点 标注影像 样例版本1的依据。",
+      "jurisdiction_id": "B区",
+      "department_id": "城市管理部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-02-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-02-1-3",
+      "text": "开展城市管理部门 生活垃圾暴露点 标注影像 样例版本1时需要关注什么？",
+      "jurisdiction_id": "B区",
+      "department_id": "城市管理部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-02-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-02-1-4",
+      "text": "哪个材料说明了城市管理部门 生活垃圾暴露点 标注影像 样例版本1？",
+      "jurisdiction_id": "B区",
+      "department_id": "城市管理部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-02-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-02-2-1",
+      "text": "城市管理部门 生活垃圾暴露点 标注影像 样例版本2有哪些要求？",
+      "jurisdiction_id": "B区",
+      "department_id": "城市管理部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-02-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-02-2-2",
+      "text": "请检索城市管理部门 生活垃圾暴露点 标注影像 样例版本2的依据。",
+      "jurisdiction_id": "B区",
+      "department_id": "城市管理部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-02-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-02-2-3",
+      "text": "开展城市管理部门 生活垃圾暴露点 标注影像 样例版本2时需要关注什么？",
+      "jurisdiction_id": "B区",
+      "department_id": "城市管理部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-02-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-02-2-4",
+      "text": "哪个材料说明了城市管理部门 生活垃圾暴露点 标注影像 样例版本2？",
+      "jurisdiction_id": "B区",
+      "department_id": "城市管理部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-02-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-03-1-1",
+      "text": "水务部门 河道漂浮物 巡查报告 样例版本1有哪些要求？",
+      "jurisdiction_id": "C区",
+      "department_id": "水务部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-03-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-03-1-2",
+      "text": "请检索水务部门 河道漂浮物 巡查报告 样例版本1的依据。",
+      "jurisdiction_id": "C区",
+      "department_id": "水务部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-03-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-03-1-3",
+      "text": "开展水务部门 河道漂浮物 巡查报告 样例版本1时需要关注什么？",
+      "jurisdiction_id": "C区",
+      "department_id": "水务部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-03-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-03-1-4",
+      "text": "哪个材料说明了水务部门 河道漂浮物 巡查报告 样例版本1？",
+      "jurisdiction_id": "C区",
+      "department_id": "水务部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-03-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-03-2-1",
+      "text": "水务部门 河道漂浮物 巡查报告 样例版本2有哪些要求？",
+      "jurisdiction_id": "C区",
+      "department_id": "水务部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-03-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-03-2-2",
+      "text": "请检索水务部门 河道漂浮物 巡查报告 样例版本2的依据。",
+      "jurisdiction_id": "C区",
+      "department_id": "水务部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-03-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-03-2-3",
+      "text": "开展水务部门 河道漂浮物 巡查报告 样例版本2时需要关注什么？",
+      "jurisdiction_id": "C区",
+      "department_id": "水务部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-03-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-03-2-4",
+      "text": "哪个材料说明了水务部门 河道漂浮物 巡查报告 样例版本2？",
+      "jurisdiction_id": "C区",
+      "department_id": "水务部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-03-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-04-1-1",
+      "text": "应急部门 重点堤防 灾情快报 样例版本1有哪些要求？",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-04-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-04-1-2",
+      "text": "请检索应急部门 重点堤防 灾情快报 样例版本1的依据。",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-04-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-04-1-3",
+      "text": "开展应急部门 重点堤防 灾情快报 样例版本1时需要关注什么？",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-04-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-04-1-4",
+      "text": "哪个材料说明了应急部门 重点堤防 灾情快报 样例版本1？",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-04-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-04-2-1",
+      "text": "应急部门 重点堤防 灾情快报 样例版本2有哪些要求？",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-04-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-04-2-2",
+      "text": "请检索应急部门 重点堤防 灾情快报 样例版本2的依据。",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-04-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-04-2-3",
+      "text": "开展应急部门 重点堤防 灾情快报 样例版本2时需要关注什么？",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-04-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-04-2-4",
+      "text": "哪个材料说明了应急部门 重点堤防 灾情快报 样例版本2？",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-04-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-05-1-1",
+      "text": "交通部门 跨河桥梁 缺陷清单 样例版本1有哪些要求？",
+      "jurisdiction_id": "B区",
+      "department_id": "交通部门",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-05-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-05-1-2",
+      "text": "请检索交通部门 跨河桥梁 缺陷清单 样例版本1的依据。",
+      "jurisdiction_id": "B区",
+      "department_id": "交通部门",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-05-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-05-1-3",
+      "text": "开展交通部门 跨河桥梁 缺陷清单 样例版本1时需要关注什么？",
+      "jurisdiction_id": "B区",
+      "department_id": "交通部门",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-05-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-05-1-4",
+      "text": "哪个材料说明了交通部门 跨河桥梁 缺陷清单 样例版本1？",
+      "jurisdiction_id": "B区",
+      "department_id": "交通部门",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-05-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-05-2-1",
+      "text": "交通部门 跨河桥梁 缺陷清单 样例版本2有哪些要求？",
+      "jurisdiction_id": "B区",
+      "department_id": "交通部门",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-05-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-05-2-2",
+      "text": "请检索交通部门 跨河桥梁 缺陷清单 样例版本2的依据。",
+      "jurisdiction_id": "B区",
+      "department_id": "交通部门",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-05-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-05-2-3",
+      "text": "开展交通部门 跨河桥梁 缺陷清单 样例版本2时需要关注什么？",
+      "jurisdiction_id": "B区",
+      "department_id": "交通部门",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-05-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-05-2-4",
+      "text": "哪个材料说明了交通部门 跨河桥梁 缺陷清单 样例版本2？",
+      "jurisdiction_id": "B区",
+      "department_id": "交通部门",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-05-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-06-1-1",
+      "text": "住建部门 燃气管线 标注影像 样例版本1有哪些要求？",
+      "jurisdiction_id": "C区",
+      "department_id": "住建部门",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-06-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-06-1-2",
+      "text": "请检索住建部门 燃气管线 标注影像 样例版本1的依据。",
+      "jurisdiction_id": "C区",
+      "department_id": "住建部门",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-06-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-06-1-3",
+      "text": "开展住建部门 燃气管线 标注影像 样例版本1时需要关注什么？",
+      "jurisdiction_id": "C区",
+      "department_id": "住建部门",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-06-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-06-1-4",
+      "text": "哪个材料说明了住建部门 燃气管线 标注影像 样例版本1？",
+      "jurisdiction_id": "C区",
+      "department_id": "住建部门",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-06-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-06-2-1",
+      "text": "住建部门 燃气管线 标注影像 样例版本2有哪些要求？",
+      "jurisdiction_id": "C区",
+      "department_id": "住建部门",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-06-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-06-2-2",
+      "text": "请检索住建部门 燃气管线 标注影像 样例版本2的依据。",
+      "jurisdiction_id": "C区",
+      "department_id": "住建部门",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-06-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-06-2-3",
+      "text": "开展住建部门 燃气管线 标注影像 样例版本2时需要关注什么？",
+      "jurisdiction_id": "C区",
+      "department_id": "住建部门",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-06-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-06-2-4",
+      "text": "哪个材料说明了住建部门 燃气管线 标注影像 样例版本2？",
+      "jurisdiction_id": "C区",
+      "department_id": "住建部门",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-06-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-07-1-1",
+      "text": "自然资源部门 地质灾害隐患点 现场影像 样例版本1有哪些要求？",
+      "jurisdiction_id": "A区",
+      "department_id": "自然资源部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-07-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-07-1-2",
+      "text": "请检索自然资源部门 地质灾害隐患点 现场影像 样例版本1的依据。",
+      "jurisdiction_id": "A区",
+      "department_id": "自然资源部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-07-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-07-1-3",
+      "text": "开展自然资源部门 地质灾害隐患点 现场影像 样例版本1时需要关注什么？",
+      "jurisdiction_id": "A区",
+      "department_id": "自然资源部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-07-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-07-1-4",
+      "text": "哪个材料说明了自然资源部门 地质灾害隐患点 现场影像 样例版本1？",
+      "jurisdiction_id": "A区",
+      "department_id": "自然资源部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-07-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-07-2-1",
+      "text": "自然资源部门 地质灾害隐患点 现场影像 样例版本2有哪些要求？",
+      "jurisdiction_id": "A区",
+      "department_id": "自然资源部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-07-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-07-2-2",
+      "text": "请检索自然资源部门 地质灾害隐患点 现场影像 样例版本2的依据。",
+      "jurisdiction_id": "A区",
+      "department_id": "自然资源部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-07-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-07-2-3",
+      "text": "开展自然资源部门 地质灾害隐患点 现场影像 样例版本2时需要关注什么？",
+      "jurisdiction_id": "A区",
+      "department_id": "自然资源部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-07-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-07-2-4",
+      "text": "哪个材料说明了自然资源部门 地质灾害隐患点 现场影像 样例版本2？",
+      "jurisdiction_id": "A区",
+      "department_id": "自然资源部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-07-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-08-1-1",
+      "text": "农业农村部门 高标准农田 长势记录 样例版本1有哪些要求？",
+      "jurisdiction_id": "B区",
+      "department_id": "农业农村部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-08-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-08-1-2",
+      "text": "请检索农业农村部门 高标准农田 长势记录 样例版本1的依据。",
+      "jurisdiction_id": "B区",
+      "department_id": "农业农村部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-08-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-08-1-3",
+      "text": "开展农业农村部门 高标准农田 长势记录 样例版本1时需要关注什么？",
+      "jurisdiction_id": "B区",
+      "department_id": "农业农村部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-08-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-08-1-4",
+      "text": "哪个材料说明了农业农村部门 高标准农田 长势记录 样例版本1？",
+      "jurisdiction_id": "B区",
+      "department_id": "农业农村部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-08-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-08-2-1",
+      "text": "农业农村部门 高标准农田 长势记录 样例版本2有哪些要求？",
+      "jurisdiction_id": "B区",
+      "department_id": "农业农村部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-08-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-08-2-2",
+      "text": "请检索农业农村部门 高标准农田 长势记录 样例版本2的依据。",
+      "jurisdiction_id": "B区",
+      "department_id": "农业农村部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-08-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-08-2-3",
+      "text": "开展农业农村部门 高标准农田 长势记录 样例版本2时需要关注什么？",
+      "jurisdiction_id": "B区",
+      "department_id": "农业农村部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-08-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-08-2-4",
+      "text": "哪个材料说明了农业农村部门 高标准农田 长势记录 样例版本2？",
+      "jurisdiction_id": "B区",
+      "department_id": "农业农村部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-08-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-09-1-1",
+      "text": "林业部门 森林火情风险点 风险点清单 样例版本1有哪些要求？",
+      "jurisdiction_id": "C区",
+      "department_id": "林业部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-09-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-09-1-2",
+      "text": "请检索林业部门 森林火情风险点 风险点清单 样例版本1的依据。",
+      "jurisdiction_id": "C区",
+      "department_id": "林业部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-09-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-09-1-3",
+      "text": "开展林业部门 森林火情风险点 风险点清单 样例版本1时需要关注什么？",
+      "jurisdiction_id": "C区",
+      "department_id": "林业部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-09-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-09-1-4",
+      "text": "哪个材料说明了林业部门 森林火情风险点 风险点清单 样例版本1？",
+      "jurisdiction_id": "C区",
+      "department_id": "林业部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-09-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-09-2-1",
+      "text": "林业部门 森林火情风险点 风险点清单 样例版本2有哪些要求？",
+      "jurisdiction_id": "C区",
+      "department_id": "林业部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-09-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-09-2-2",
+      "text": "请检索林业部门 森林火情风险点 风险点清单 样例版本2的依据。",
+      "jurisdiction_id": "C区",
+      "department_id": "林业部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-09-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-09-2-3",
+      "text": "开展林业部门 森林火情风险点 风险点清单 样例版本2时需要关注什么？",
+      "jurisdiction_id": "C区",
+      "department_id": "林业部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-09-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-09-2-4",
+      "text": "哪个材料说明了林业部门 森林火情风险点 风险点清单 样例版本2？",
+      "jurisdiction_id": "C区",
+      "department_id": "林业部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-09-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-10-1-1",
+      "text": "生态环境部门 重点排污口 巡查报告 样例版本1有哪些要求？",
+      "jurisdiction_id": "A区",
+      "department_id": "生态环境部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-10-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-10-1-2",
+      "text": "请检索生态环境部门 重点排污口 巡查报告 样例版本1的依据。",
+      "jurisdiction_id": "A区",
+      "department_id": "生态环境部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-10-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-10-1-3",
+      "text": "开展生态环境部门 重点排污口 巡查报告 样例版本1时需要关注什么？",
+      "jurisdiction_id": "A区",
+      "department_id": "生态环境部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-10-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-10-1-4",
+      "text": "哪个材料说明了生态环境部门 重点排污口 巡查报告 样例版本1？",
+      "jurisdiction_id": "A区",
+      "department_id": "生态环境部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-10-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-10-2-1",
+      "text": "生态环境部门 重点排污口 巡查报告 样例版本2有哪些要求？",
+      "jurisdiction_id": "A区",
+      "department_id": "生态环境部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-10-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-10-2-2",
+      "text": "请检索生态环境部门 重点排污口 巡查报告 样例版本2的依据。",
+      "jurisdiction_id": "A区",
+      "department_id": "生态环境部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-10-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-10-2-3",
+      "text": "开展生态环境部门 重点排污口 巡查报告 样例版本2时需要关注什么？",
+      "jurisdiction_id": "A区",
+      "department_id": "生态环境部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-10-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-10-2-4",
+      "text": "哪个材料说明了生态环境部门 重点排污口 巡查报告 样例版本2？",
+      "jurisdiction_id": "A区",
+      "department_id": "生态环境部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-10-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-11-1-1",
+      "text": "运维单位 输电线路 缺陷清单 样例版本1有哪些要求？",
+      "jurisdiction_id": "B区",
+      "department_id": "运维单位",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-11-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-11-1-2",
+      "text": "请检索运维单位 输电线路 缺陷清单 样例版本1的依据。",
+      "jurisdiction_id": "B区",
+      "department_id": "运维单位",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-11-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-11-1-3",
+      "text": "开展运维单位 输电线路 缺陷清单 样例版本1时需要关注什么？",
+      "jurisdiction_id": "B区",
+      "department_id": "运维单位",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-11-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-11-1-4",
+      "text": "哪个材料说明了运维单位 输电线路 缺陷清单 样例版本1？",
+      "jurisdiction_id": "B区",
+      "department_id": "运维单位",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-11-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-11-2-1",
+      "text": "运维单位 输电线路 缺陷清单 样例版本2有哪些要求？",
+      "jurisdiction_id": "B区",
+      "department_id": "运维单位",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-11-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-11-2-2",
+      "text": "请检索运维单位 输电线路 缺陷清单 样例版本2的依据。",
+      "jurisdiction_id": "B区",
+      "department_id": "运维单位",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-11-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-11-2-3",
+      "text": "开展运维单位 输电线路 缺陷清单 样例版本2时需要关注什么？",
+      "jurisdiction_id": "B区",
+      "department_id": "运维单位",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-11-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-11-2-4",
+      "text": "哪个材料说明了运维单位 输电线路 缺陷清单 样例版本2？",
+      "jurisdiction_id": "B区",
+      "department_id": "运维单位",
+      "scenario_type": "infrastructure_inspection",
+      "relevant_document_ids": {
+        "synthetic-11-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-12-1-1",
+      "text": "交通部门 低空物流节点 运行记录 样例版本1有哪些要求？",
+      "jurisdiction_id": "C区",
+      "department_id": "交通部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-12-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-12-1-2",
+      "text": "请检索交通部门 低空物流节点 运行记录 样例版本1的依据。",
+      "jurisdiction_id": "C区",
+      "department_id": "交通部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-12-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-12-1-3",
+      "text": "开展交通部门 低空物流节点 运行记录 样例版本1时需要关注什么？",
+      "jurisdiction_id": "C区",
+      "department_id": "交通部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-12-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-12-1-4",
+      "text": "哪个材料说明了交通部门 低空物流节点 运行记录 样例版本1？",
+      "jurisdiction_id": "C区",
+      "department_id": "交通部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-12-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-12-2-1",
+      "text": "交通部门 低空物流节点 运行记录 样例版本2有哪些要求？",
+      "jurisdiction_id": "C区",
+      "department_id": "交通部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-12-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-12-2-2",
+      "text": "请检索交通部门 低空物流节点 运行记录 样例版本2的依据。",
+      "jurisdiction_id": "C区",
+      "department_id": "交通部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-12-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-12-2-3",
+      "text": "开展交通部门 低空物流节点 运行记录 样例版本2时需要关注什么？",
+      "jurisdiction_id": "C区",
+      "department_id": "交通部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-12-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-12-2-4",
+      "text": "哪个材料说明了交通部门 低空物流节点 运行记录 样例版本2？",
+      "jurisdiction_id": "C区",
+      "department_id": "交通部门",
+      "scenario_type": "urban_governance_inspection",
+      "relevant_document_ids": {
+        "synthetic-12-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-13-1-1",
+      "text": "应急部门 医疗救援转运点 响应记录 样例版本1有哪些要求？",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-13-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-13-1-2",
+      "text": "请检索应急部门 医疗救援转运点 响应记录 样例版本1的依据。",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-13-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-13-1-3",
+      "text": "开展应急部门 医疗救援转运点 响应记录 样例版本1时需要关注什么？",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-13-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-13-1-4",
+      "text": "哪个材料说明了应急部门 医疗救援转运点 响应记录 样例版本1？",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-13-1": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-13-2-1",
+      "text": "应急部门 医疗救援转运点 响应记录 样例版本2有哪些要求？",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-13-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-13-2-2",
+      "text": "请检索应急部门 医疗救援转运点 响应记录 样例版本2的依据。",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-13-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-13-2-3",
+      "text": "开展应急部门 医疗救援转运点 响应记录 样例版本2时需要关注什么？",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-13-2": 3
+      }
+    },
+    {
+      "query_id": "q-synthetic-13-2-4",
+      "text": "哪个材料说明了应急部门 医疗救援转运点 响应记录 样例版本2？",
+      "jurisdiction_id": "A区",
+      "department_id": "应急部门",
+      "scenario_type": "emergency_flood_control",
+      "relevant_document_ids": {
+        "synthetic-13-2": 3
+      }
+    }
+  ]
+}

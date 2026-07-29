@@ -1,0 +1,55 @@
+services:
+  db:
+    image: pgvector/pgvector:0.8.2-pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-low_altitude}
+      POSTGRES_USER: ${POSTGRES_USER:-low_altitude}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-only}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+
+  api:
+    build:
+      context: .
+      target: runtime
+    environment:
+      LARA_ENVIRONMENT: development
+      LARA_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-low_altitude}:${POSTGRES_PASSWORD:-local-development-only}@db:5432/${POSTGRES_DB:-low_altitude}
+      LARA_LLM_PROVIDER: fake
+      LARA_LLM_MODEL: fake-deterministic-v1
+    command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  frontend:
+    build:
+      context: ./frontend
+      target: runtime
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5173:8080"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  postgres_data:

@@ -1,0 +1,60 @@
+{
+  "phase": "phase-1-baseline",
+  "generated_at": "2026-07-29T06:08:02.670694+00:00",
+  "git": {
+    "branch": "unknown",
+    "commit": "unknown",
+    "commit_full": "unknown"
+  },
+  "environment": {
+    "python_version": "3.12.7",
+    "node_version": "v22.22.2",
+    "operating_system": "Windows-11-10.0.26200-SP0"
+  },
+  "provider": {
+    "llm_provider": "fake",
+    "llm_model": "fake-deterministic-v1",
+    "embedding_provider": "fake",
+    "embedding_model": "fake-hash-embedding-v1",
+    "embedding_dimensions": 16,
+    "reranker_provider": "none"
+  },
+  "data_hashes": {
+    "golden_requirements_sha256": "59d3955cfd3b0df3054925e282912a8f6cdfad3a4e723f97be50ca2e937faf03",
+    "retrieval_benchmark_sha256": "ec6bb06ba78fbc703a4a51777a7ac29fdd7f9651cd33ecd1a34da817a046131a",
+    "department_scenarios_sha256": "05d14dc3520af32d169ad4f6d3c81ee00fce577f311f0cbb148b0a55ea8926bf",
+    "policy_manifest_sha256": "1e12669907d688e9be5ba7d2aaada2cc17644f1d400838b1cf26b1fe2f2ff67d",
+    "phase8_sources_sha256": "0d965a794aefc34770699bf6c2c3b9fddea8f6fc9620f9d407f310c00ddb7b3a"
+  },
+  "database_migration_version": "0006",
+  "test_results": {
+    "backend": {
+      "passed": true,
+      "output_tail": "........................................................................ [ 53%]\n...............................................................          [100%]\n135 passed in 15.20s\n"
+    },
+    "frontend": {
+      "passed": true,
+      "output_tail": "\n> low-altitude-requirement-agent-frontend@0.1.0 test\n> vitest run\n\n\n\u001b[1m\u001b[30m\u001b[46m RUN \u001b[49m\u001b[39m\u001b[22m \u001b[36mv4.1.10 \u001b[39m\u001b[90mC:/Users/zhaowenbo/Desktop/vibecoding/low-altitude-requirement-agent/frontend\u001b[39m\n\n \u001b[32m✓\u001b[39m src/lib/api.test.ts \u001b[2m(\u001b[22m\u001b[2m2 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 10\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m✓\u001b[39m src/features/EvaluationPage.test.tsx \u001b[2m(\u001b[22m\u001b[2m1 test\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 91\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m✓\u001b[39m src/App.test.tsx \u001b[2m(\u001b[22m\u001b[2m2 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[33m 363\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m✓\u001b[39m src/features/WorkspacePage.test.tsx \u001b[2m(\u001b[22m\u001b[2m2 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[33m 1313\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[33m\u001b[2m✓\u001b[22m\u001b[39m shows the user message immediately while the AI response is pending \u001b[33m 599\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[33m\u001b[2m✓\u001b[22m\u001b[39m renders missing optional facts as pending instead of crashing \u001b[33m 712\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m\n\u001b[2m   Start at \u001b[22m 14:08:21\n\u001b[2m   Duration \u001b[22m 3.97s\u001b[2m (transform 374ms, setup 1.31s, import 763ms, tests 1.78s, environment 6.81s)\u001b[22m\n\n"
+    }
+  },
+  "evaluation": {
+    "status": "unavailable",
+    "output_tail": "usage: cli.py [-h] --dataset DATASET --json-output JSON_OUTPUT\n              --markdown-output MARKDOWN_OUTPUT\ncli.py: error: the following arguments are required: --json-output, --markdown-output\n"
+  },
+  "docker": {
+    "compose_config_valid": true,
+    "daemon_running": false,
+    "images_built": "unavailable",
+    "containers_started": "unavailable"
+  },
+  "notes": [
+    "This is a phase-1 frozen baseline, not final competition results.",
+    "All metrics use Fake providers and offline data; they do not represent real model performance.",
+    "Retrieval benchmark metrics may be saturated (100%) on the current dataset and cannot prove semantic model gains.",
+    "Docker image build and container start are marked unavailable when the daemon is not running."
+  ],
+  "incomplete": [
+    "docker_image_build",
+    "docker_container_start"
+  ]
+}

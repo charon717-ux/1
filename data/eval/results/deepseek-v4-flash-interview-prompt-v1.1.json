@@ -1,0 +1,447 @@
+{
+  "run_id": "bd2fd4f7-1821-404c-bdf1-3c90ce41602a",
+  "dataset_version": "golden-requirements-v1.1/interview-subset",
+  "evaluator_version": "real-llm-interview-v1:deepseek-v4-flash",
+  "started_at": "2026-07-20T05:55:06.856152Z",
+  "completed_at": "2026-07-20T05:55:37.111505Z",
+  "total_cases": 18,
+  "passed_cases": 1,
+  "failed_cases": 17,
+  "readiness": "needs_review",
+  "metrics": [
+    {
+      "key": "invocation_success_rate",
+      "label": "真实模型调用成功率",
+      "value": 1.0,
+      "numerator": 18.0,
+      "denominator": 18.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 1.0,
+      "notes": null
+    },
+    {
+      "key": "scenario_classification_accuracy",
+      "label": "场景分类准确率",
+      "value": 1.0,
+      "numerator": 18.0,
+      "denominator": 18.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 0.85,
+      "notes": null
+    },
+    {
+      "key": "key_field_extraction_accuracy",
+      "label": "关键字段抽取准确率",
+      "value": 0.725,
+      "numerator": 87.0,
+      "denominator": 120.0,
+      "unit": "ratio",
+      "status": "fail",
+      "threshold": 0.8,
+      "notes": null
+    },
+    {
+      "key": "missing_information_recall",
+      "label": "必填缺失信息召回率",
+      "value": 0.9333333333333333,
+      "numerator": 14.0,
+      "denominator": 15.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 0.9,
+      "notes": null
+    },
+    {
+      "key": "missing_information_exact_match",
+      "label": "缺失字段集合完全匹配率",
+      "value": 0.16666666666666666,
+      "numerator": 3.0,
+      "denominator": 18.0,
+      "unit": "ratio",
+      "status": "fail",
+      "threshold": 0.8,
+      "notes": null
+    },
+    {
+      "key": "schema_pass_rate",
+      "label": "Pydantic Schema 通过率",
+      "value": 1.0,
+      "numerator": 18.0,
+      "denominator": 18.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 1.0,
+      "notes": null
+    },
+    {
+      "key": "prompt_tokens",
+      "label": "输入 Token 总数",
+      "value": 14212.0,
+      "numerator": 14212.0,
+      "denominator": 1.0,
+      "unit": "tokens",
+      "status": "informational",
+      "threshold": null,
+      "notes": null
+    },
+    {
+      "key": "prompt_cache_hit_tokens",
+      "label": "缓存命中输入 Token",
+      "value": 10624.0,
+      "numerator": 10624.0,
+      "denominator": 1.0,
+      "unit": "tokens",
+      "status": "informational",
+      "threshold": null,
+      "notes": null
+    },
+    {
+      "key": "prompt_cache_miss_tokens",
+      "label": "缓存未命中输入 Token",
+      "value": 3588.0,
+      "numerator": 3588.0,
+      "denominator": 1.0,
+      "unit": "tokens",
+      "status": "informational",
+      "threshold": null,
+      "notes": null
+    },
+    {
+      "key": "completion_tokens",
+      "label": "输出 Token 总数",
+      "value": 2339.0,
+      "numerator": 2339.0,
+      "denominator": 1.0,
+      "unit": "tokens",
+      "status": "informational",
+      "threshold": null,
+      "notes": null
+    },
+    {
+      "key": "reasoning_tokens",
+      "label": "推理 Token 总数",
+      "value": 0.0,
+      "numerator": 0.0,
+      "denominator": 1.0,
+      "unit": "tokens",
+      "status": "informational",
+      "threshold": null,
+      "notes": null
+    },
+    {
+      "key": "average_tokens_per_case",
+      "label": "平均 Token 消耗",
+      "value": 919.5,
+      "numerator": 16551.0,
+      "denominator": 18.0,
+      "unit": "tokens",
+      "status": "informational",
+      "threshold": null,
+      "notes": "来自上游 usage；不包含价格推算"
+    },
+    {
+      "key": "average_latency_ms",
+      "label": "平均延迟",
+      "value": 1680.8266222219067,
+      "numerator": null,
+      "denominator": null,
+      "unit": "milliseconds",
+      "status": "informational",
+      "threshold": null,
+      "notes": "串行墙钟时间，不是生产 SLA"
+    },
+    {
+      "key": "p95_latency_ms",
+      "label": "P95 延迟",
+      "value": 2272.49540000048,
+      "numerator": null,
+      "denominator": null,
+      "unit": "milliseconds",
+      "status": "informational",
+      "threshold": null,
+      "notes": "串行墙钟时间，不是生产 SLA"
+    }
+  ],
+  "case_results": [
+    {
+      "case_id": "interview-urban-complete-a",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 2272.49540000048,
+      "checks": {
+        "execution": true,
+        "scenario": true,
+        "fields": false,
+        "missing_information": false,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-urban-missing-region",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 1811.8441999977222,
+      "checks": {
+        "execution": true,
+        "scenario": true,
+        "fields": false,
+        "missing_information": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-urban-missing-frequency",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 1560.9659000001557,
+      "checks": {
+        "execution": true,
+        "scenario": true,
+        "fields": false,
+        "missing_information": false,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-urban-missing-output",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 1605.2568000013707,
+      "checks": {
+        "execution": true,
+        "scenario": true,
+        "fields": false,
+        "missing_information": false,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-urban-missing-owner",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 1890.5398999995668,
+      "checks": {
+        "execution": true,
+        "scenario": true,
+        "fields": false,
+        "missing_information": false,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-urban-complete-b",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 1759.237900001608,
+      "checks": {
+        "execution": true,
+        "scenario": true,
+        "fields": false,
+        "missing_information": false,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-urban-missing-area",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 1631.6500999964774,
+      "checks": {
+        "execution": true,
+        "scenario": true,
+        "fields": false,
+        "missing_information": false,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-emergency-complete-with-constraint",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 1707.0887000008952,
+      "checks": {
+        "execution": true,
+        "scenario": true,
+        "fields": false,
+        "missing_information": false,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-emergency-missing-region",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 1598.7234999993234,
+      "checks": {
+        "execution": true,
+        "scenario": true,
+        "fields": false,
+        "missing_information": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-emergency-missing-output",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 1634.005600000819,
+      "checks": {
+        "execution": true,
+        "scenario": true,
+        "fields": false,
+        "missing_information": false,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-emergency-missing-constraint",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 1726.4721999999892,
+      "checks": {
+        "execution": true,
+        "scenario": true,
+        "fields": false,
+        "missing_information": false,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-emergency-region-b",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 1612.937800000509,
+      "checks": {
+        "execution": true,
+        "scenario": true,
+        "fields": false,
+        "missing_information": false,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-infrastructure-bridge-complete",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 1678.5476000004564,
+      "checks": {
+        "execution": true,
+        "scenario": true,
+        "fields": false,
+        "missing_information": false,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-infrastructure-missing-frequency",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 1523.8739999986137,
+      "checks": {
+        "execution": true,
+        "scenario": true,
+        "fields": false,
+        "missing_information": false,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-infrastructure-missing-region",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 1698.7058999984583,
+      "checks": {
+        "execution": true,
+        "scenario": true,
+        "fields": true,
+        "missing_information": false,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-infrastructure-pipeline-complete",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 1421.4049000001978,
+      "checks": {
+        "execution": true,
+        "scenario": true,
+        "fields": false,
+        "missing_information": false,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-infrastructure-power-complete",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 1689.727999997558,
+      "checks": {
+        "execution": true,
+        "scenario": true,
+        "fields": false,
+        "missing_information": false,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-unknown-vague",
+      "kind": "interview",
+      "passed": true,
+      "latency_ms": 1431.4008000001195,
+      "checks": {
+        "execution": true,
+        "scenario": true,
+        "fields": true,
+        "missing_information": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    }
+  ],
+  "limitations": [
+    "实际响应模型：deepseek-v4-flash；密钥、原始提示词和模型原文未写入报告。",
+    "需求抽取 Prompt 版本：interview-extraction-1.1.0。",
+    "仅评测黄金集中的需求访谈抽取案例，不代表 RAG 检索、Embedding 或 Reranker 效果。",
+    "字段指标采用单人标注的严格字符串/列表完全匹配，同义改写也可能被判错。",
+    "延迟为当前机器串行请求的墙钟时间，不是并发容量或生产 SLA。",
+    "Token 来自提供商 usage；本报告不固化可能变化的价格，因此不推算费用。"
+  ]
+}

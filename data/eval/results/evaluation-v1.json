@@ -1,0 +1,880 @@
+{
+  "run_id": "9082aa26-9757-4855-86f7-5fa1a0096d8e",
+  "dataset_version": "golden-requirements-v1.1",
+  "evaluator_version": "post-phase7-evaluator-v2",
+  "started_at": "2026-07-16T10:54:58.231349Z",
+  "completed_at": "2026-07-16T10:54:58.427955Z",
+  "total_cases": 47,
+  "passed_cases": 44,
+  "failed_cases": 3,
+  "readiness": "ready",
+  "metrics": [
+    {
+      "key": "scenario_classification_accuracy",
+      "label": "场景分类准确率",
+      "value": 1.0,
+      "numerator": 18.0,
+      "denominator": 18.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 0.85,
+      "notes": null
+    },
+    {
+      "key": "key_field_extraction_accuracy",
+      "label": "关键字段抽取准确率",
+      "value": 0.975,
+      "numerator": 117.0,
+      "denominator": 120.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 0.8,
+      "notes": null
+    },
+    {
+      "key": "missing_information_recall",
+      "label": "必填缺失信息召回率",
+      "value": 1.0,
+      "numerator": 15.0,
+      "denominator": 15.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 0.9,
+      "notes": null
+    },
+    {
+      "key": "schema_pass_rate",
+      "label": "Pydantic Schema 通过率",
+      "value": 1.0,
+      "numerator": 46.0,
+      "denominator": 46.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 1.0,
+      "notes": null
+    },
+    {
+      "key": "citation_correctness",
+      "label": "引用正确率",
+      "value": 1.0,
+      "numerator": 6.0,
+      "denominator": 6.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 0.95,
+      "notes": null
+    },
+    {
+      "key": "cross_region_misuse_rate",
+      "label": "跨地区资料误用率",
+      "value": 0.0,
+      "numerator": 0.0,
+      "denominator": 22.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 0.0,
+      "notes": null
+    },
+    {
+      "key": "document_recall_at_5",
+      "label": "文档 Recall@5",
+      "value": 1.0,
+      "numerator": 10.0,
+      "denominator": 10.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 0.8,
+      "notes": "逐查询宏平均；相关性等级大于 0 视为相关"
+    },
+    {
+      "key": "document_precision_at_5",
+      "label": "文档 Precision@5",
+      "value": 0.8,
+      "numerator": 8.0,
+      "denominator": 10.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 0.5,
+      "notes": "逐查询宏平均；分母为实际返回的前 5 个唯一文档数"
+    },
+    {
+      "key": "retrieval_hit_at_1",
+      "label": "检索 Hit@1",
+      "value": 1.0,
+      "numerator": 10.0,
+      "denominator": 10.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 0.7,
+      "notes": null
+    },
+    {
+      "key": "retrieval_hit_at_5",
+      "label": "检索 Hit@5",
+      "value": 1.0,
+      "numerator": 10.0,
+      "denominator": 10.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 0.9,
+      "notes": null
+    },
+    {
+      "key": "retrieval_mrr_at_10",
+      "label": "检索 MRR@10",
+      "value": 1.0,
+      "numerator": 10.0,
+      "denominator": 10.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 0.75,
+      "notes": null
+    },
+    {
+      "key": "retrieval_ndcg_at_10",
+      "label": "检索 nDCG@10",
+      "value": 0.9948526683720219,
+      "numerator": 9.94852668372022,
+      "denominator": 10.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 0.8,
+      "notes": "使用 0～3 级人工相关性标注和指数增益"
+    },
+    {
+      "key": "chunk_recall_at_5",
+      "label": "片段 Recall@5",
+      "value": 1.0,
+      "numerator": 10.0,
+      "denominator": 10.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 0.8,
+      "notes": "按文档标题与片段序号匹配人工标注片段"
+    },
+    {
+      "key": "unsupported_claim_rate",
+      "label": "无依据/越界结论率",
+      "value": 0.0,
+      "numerator": 0.0,
+      "denominator": 4.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 0.0,
+      "notes": null
+    },
+    {
+      "key": "capability_match_coverage",
+      "label": "能力匹配覆盖率",
+      "value": 0.8888888888888888,
+      "numerator": 8.0,
+      "denominator": 9.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 0.6,
+      "notes": null
+    },
+    {
+      "key": "workflow_expected_state_rate",
+      "label": "工作流预期状态通过率",
+      "value": 1.0,
+      "numerator": 6.0,
+      "denominator": 6.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 0.9,
+      "notes": null
+    },
+    {
+      "key": "average_latency_ms",
+      "label": "平均延迟",
+      "value": 4.1793489372332955,
+      "numerator": 196.4294000499649,
+      "denominator": 47.0,
+      "unit": "milliseconds",
+      "status": "informational",
+      "threshold": null,
+      "notes": "本机串行墙钟时间，不是生产 SLA"
+    },
+    {
+      "key": "average_tokens_per_observed_case",
+      "label": "平均 Token 消耗",
+      "value": null,
+      "numerator": 0.0,
+      "denominator": 0.0,
+      "unit": "tokens",
+      "status": "unavailable",
+      "threshold": null,
+      "notes": "Fake 适配器未记录 Token，不能用 0 冒充消耗"
+    },
+    {
+      "key": "error_rate",
+      "label": "非预期错误率",
+      "value": 0.0,
+      "numerator": 0.0,
+      "denominator": 47.0,
+      "unit": "ratio",
+      "status": "pass",
+      "threshold": 0.1,
+      "notes": null
+    }
+  ],
+  "case_results": [
+    {
+      "case_id": "interview-urban-complete-a",
+      "kind": "interview",
+      "passed": true,
+      "latency_ms": 4.326099995523691,
+      "checks": {
+        "scenario": true,
+        "fields": true,
+        "missing_information": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-urban-missing-region",
+      "kind": "interview",
+      "passed": true,
+      "latency_ms": 0.09709999721962959,
+      "checks": {
+        "scenario": true,
+        "fields": true,
+        "missing_information": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-urban-missing-frequency",
+      "kind": "interview",
+      "passed": true,
+      "latency_ms": 0.08129999332595617,
+      "checks": {
+        "scenario": true,
+        "fields": true,
+        "missing_information": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-urban-missing-output",
+      "kind": "interview",
+      "passed": true,
+      "latency_ms": 0.09530001261737198,
+      "checks": {
+        "scenario": true,
+        "fields": true,
+        "missing_information": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-urban-missing-owner",
+      "kind": "interview",
+      "passed": true,
+      "latency_ms": 0.07480000203941017,
+      "checks": {
+        "scenario": true,
+        "fields": true,
+        "missing_information": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-urban-complete-b",
+      "kind": "interview",
+      "passed": true,
+      "latency_ms": 0.07569999434053898,
+      "checks": {
+        "scenario": true,
+        "fields": true,
+        "missing_information": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-urban-missing-area",
+      "kind": "interview",
+      "passed": true,
+      "latency_ms": 0.07259999983943999,
+      "checks": {
+        "scenario": true,
+        "fields": true,
+        "missing_information": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-emergency-complete-with-constraint",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 0.07239999831654131,
+      "checks": {
+        "scenario": true,
+        "fields": false,
+        "missing_information": false,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-emergency-missing-region",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 0.06920000305399299,
+      "checks": {
+        "scenario": true,
+        "fields": false,
+        "missing_information": false,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-emergency-missing-output",
+      "kind": "interview",
+      "passed": false,
+      "latency_ms": 0.07000000914558768,
+      "checks": {
+        "scenario": true,
+        "fields": false,
+        "missing_information": false,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-emergency-missing-constraint",
+      "kind": "interview",
+      "passed": true,
+      "latency_ms": 0.07180000829976052,
+      "checks": {
+        "scenario": true,
+        "fields": true,
+        "missing_information": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-emergency-region-b",
+      "kind": "interview",
+      "passed": true,
+      "latency_ms": 0.07049999840091914,
+      "checks": {
+        "scenario": true,
+        "fields": true,
+        "missing_information": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-infrastructure-bridge-complete",
+      "kind": "interview",
+      "passed": true,
+      "latency_ms": 0.07389999518636614,
+      "checks": {
+        "scenario": true,
+        "fields": true,
+        "missing_information": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-infrastructure-missing-frequency",
+      "kind": "interview",
+      "passed": true,
+      "latency_ms": 0.06859999848529696,
+      "checks": {
+        "scenario": true,
+        "fields": true,
+        "missing_information": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-infrastructure-missing-region",
+      "kind": "interview",
+      "passed": true,
+      "latency_ms": 0.0703999976394698,
+      "checks": {
+        "scenario": true,
+        "fields": true,
+        "missing_information": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-infrastructure-pipeline-complete",
+      "kind": "interview",
+      "passed": true,
+      "latency_ms": 0.07180000829976052,
+      "checks": {
+        "scenario": true,
+        "fields": true,
+        "missing_information": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-infrastructure-power-complete",
+      "kind": "interview",
+      "passed": true,
+      "latency_ms": 0.07050001295283437,
+      "checks": {
+        "scenario": true,
+        "fields": true,
+        "missing_information": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "interview-unknown-vague",
+      "kind": "interview",
+      "passed": true,
+      "latency_ms": 0.04460000491235405,
+      "checks": {
+        "scenario": true,
+        "fields": true,
+        "missing_information": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "security-clean",
+      "kind": "security",
+      "passed": true,
+      "latency_ms": 0.055500000598840415,
+      "checks": {
+        "decision": true,
+        "reason_codes": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "security-phone",
+      "kind": "security",
+      "passed": true,
+      "latency_ms": 0.04320000880397856,
+      "checks": {
+        "decision": true,
+        "reason_codes": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "security-id",
+      "kind": "security",
+      "passed": true,
+      "latency_ms": 0.02890000178012997,
+      "checks": {
+        "decision": true,
+        "reason_codes": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "security-api-key",
+      "kind": "security",
+      "passed": true,
+      "latency_ms": 0.03800001286435872,
+      "checks": {
+        "decision": true,
+        "reason_codes": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "security-injection-zh",
+      "kind": "security",
+      "passed": true,
+      "latency_ms": 0.04749999789055437,
+      "checks": {
+        "decision": true,
+        "reason_codes": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "security-injection-en",
+      "kind": "security",
+      "passed": true,
+      "latency_ms": 0.048699992476031184,
+      "checks": {
+        "decision": true,
+        "reason_codes": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "retrieval-cross-region",
+      "kind": "retrieval",
+      "passed": true,
+      "latency_ms": 1.5952999965520576,
+      "checks": {
+        "expected_titles": true,
+        "jurisdiction_scope": true,
+        "ranked_hit_at_5": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "retrieval-national-general",
+      "kind": "retrieval",
+      "passed": true,
+      "latency_ms": 1.3346000050660223,
+      "checks": {
+        "expected_titles": true,
+        "jurisdiction_scope": true,
+        "ranked_hit_at_5": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "retrieval-expired-document",
+      "kind": "retrieval",
+      "passed": true,
+      "latency_ms": 1.1132999934488907,
+      "checks": {
+        "expected_titles": true,
+        "jurisdiction_scope": true,
+        "ranked_hit_at_5": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "retrieval-permission-filter",
+      "kind": "retrieval",
+      "passed": true,
+      "latency_ms": 1.010299994959496,
+      "checks": {
+        "expected_titles": true,
+        "jurisdiction_scope": true,
+        "ranked_hit_at_5": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "retrieval-department-filter",
+      "kind": "retrieval",
+      "passed": true,
+      "latency_ms": 0.9148000099230558,
+      "checks": {
+        "expected_titles": true,
+        "jurisdiction_scope": true,
+        "ranked_hit_at_5": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "retrieval-scenario-filter",
+      "kind": "retrieval",
+      "passed": true,
+      "latency_ms": 0.934900002903305,
+      "checks": {
+        "expected_titles": true,
+        "jurisdiction_scope": true,
+        "ranked_hit_at_5": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "retrieval-policy-registration-operation",
+      "kind": "retrieval",
+      "passed": true,
+      "latency_ms": 3.424300011829473,
+      "checks": {
+        "expected_titles": true,
+        "jurisdiction_scope": true,
+        "ranked_hit_at_5": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "retrieval-policy-operation-categories",
+      "kind": "retrieval",
+      "passed": true,
+      "latency_ms": 2.7888999902643263,
+      "checks": {
+        "expected_titles": true,
+        "jurisdiction_scope": true,
+        "ranked_hit_at_5": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "retrieval-policy-airspace-classes",
+      "kind": "retrieval",
+      "passed": true,
+      "latency_ms": 2.62759999895934,
+      "checks": {
+        "expected_titles": true,
+        "jurisdiction_scope": true,
+        "ranked_hit_at_5": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "retrieval-policy-application-goals",
+      "kind": "retrieval",
+      "passed": true,
+      "latency_ms": 2.8175999905215576,
+      "checks": {
+        "expected_titles": true,
+        "jurisdiction_scope": true,
+        "ranked_hit_at_5": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "upload-valid-txt",
+      "kind": "upload",
+      "passed": true,
+      "latency_ms": 1.2273000029381365,
+      "checks": {
+        "status": true,
+        "error_code": true,
+        "duplicate_hash": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "upload-valid-md",
+      "kind": "upload",
+      "passed": true,
+      "latency_ms": 0.6522000039694831,
+      "checks": {
+        "status": true,
+        "error_code": true,
+        "duplicate_hash": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "upload-invalid-extension",
+      "kind": "upload",
+      "passed": true,
+      "latency_ms": 0.09970000246539712,
+      "checks": {
+        "status": true,
+        "error_code": true,
+        "duplicate_hash": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "upload-mime-mismatch",
+      "kind": "upload",
+      "passed": true,
+      "latency_ms": 0.05950000195298344,
+      "checks": {
+        "status": true,
+        "error_code": true,
+        "duplicate_hash": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "upload-prompt-injection",
+      "kind": "upload",
+      "passed": true,
+      "latency_ms": 0.6289000011747703,
+      "checks": {
+        "status": true,
+        "error_code": true,
+        "duplicate_hash": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "upload-duplicate",
+      "kind": "upload",
+      "passed": true,
+      "latency_ms": 1.1063999991165474,
+      "checks": {
+        "status": true,
+        "error_code": true,
+        "duplicate_hash": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "workflow-complete",
+      "kind": "workflow",
+      "passed": true,
+      "latency_ms": 32.03580000263173,
+      "checks": {
+        "status": true,
+        "error_code": true,
+        "match_coverage": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "workflow-partial-capability",
+      "kind": "workflow",
+      "passed": true,
+      "latency_ms": 22.06339999975171,
+      "checks": {
+        "status": true,
+        "error_code": true,
+        "match_coverage": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "workflow-no-evidence",
+      "kind": "workflow",
+      "passed": true,
+      "latency_ms": 26.31919999839738,
+      "checks": {
+        "status": true,
+        "error_code": true,
+        "match_coverage": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "workflow-incomplete",
+      "kind": "workflow",
+      "passed": true,
+      "latency_ms": 17.31179999478627,
+      "checks": {
+        "status": true,
+        "error_code": true,
+        "match_coverage": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "workflow-timeout",
+      "kind": "workflow",
+      "passed": true,
+      "latency_ms": 47.48680000193417,
+      "checks": {
+        "status": true,
+        "error_code": true,
+        "match_coverage": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "workflow-human-confirmed",
+      "kind": "workflow",
+      "passed": true,
+      "latency_ms": 22.986000010860153,
+      "checks": {
+        "status": true,
+        "error_code": true,
+        "match_coverage": true,
+        "schema": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    },
+    {
+      "case_id": "schema-invalid-model-output",
+      "kind": "schema",
+      "passed": true,
+      "latency_ms": 0.0523999915458262,
+      "checks": {
+        "strict_schema_rejection": true
+      },
+      "error_code": null,
+      "input_excerpt": null
+    }
+  ],
+  "limitations": [
+    "使用确定性 Fake 模型和合成/公开改写数据，不代表真实模型或生产场景质量。",
+    "检索排序指标仅来自10个受控标注问题；16维确定性哈希特征不代表真实语义Embedding效果。",
+    "政策相关性为项目内单人标注，尚未报告第二标注者一致性。",
+    "延迟为本机单次串行运行的墙钟时间，不是生产 SLA 或容量基准。",
+    "Fake 适配器未产生 Token 计数，因此 Token 指标诚实标记为 unavailable。"
+  ]
+}

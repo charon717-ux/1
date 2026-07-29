@@ -1,0 +1,80 @@
+{
+  "dataset_version": "retrieval-benchmark-v2.0.0",
+  "dataset_sha256": "ec6bb06ba78fbc703a4a51777a7ac29fdd7f9651cd33ecd1a34da817a046131a",
+  "evaluator_version": "retrieval-ablation-v2",
+  "runtime_profile": "offline_diagnostic",
+  "generated_at": "2026-07-20T03:52:37.505956Z",
+  "document_count": 30,
+  "query_count": 120,
+  "strategies": [
+    {
+      "strategy": "keyword",
+      "provider": "deterministic_offline",
+      "embedding_model": "fake-hash-embedding-v1",
+      "reranker_model": null,
+      "query_count": 120,
+      "metrics": {
+        "recall_at_5": 1.0,
+        "precision_at_5": 0.20666666666666667,
+        "hit_at_1": 1.0,
+        "hit_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0,
+        "average_latency_ms": 3.2264316668261017
+      }
+    },
+    {
+      "strategy": "vector",
+      "provider": "deterministic_offline",
+      "embedding_model": "fake-hash-embedding-v1",
+      "reranker_model": null,
+      "query_count": 120,
+      "metrics": {
+        "recall_at_5": 1.0,
+        "precision_at_5": 0.20666666666666667,
+        "hit_at_1": 1.0,
+        "hit_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0,
+        "average_latency_ms": 3.233892499944583
+      }
+    },
+    {
+      "strategy": "hybrid",
+      "provider": "deterministic_offline",
+      "embedding_model": "fake-hash-embedding-v1",
+      "reranker_model": null,
+      "query_count": 120,
+      "metrics": {
+        "recall_at_5": 1.0,
+        "precision_at_5": 0.20666666666666667,
+        "hit_at_1": 1.0,
+        "hit_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0,
+        "average_latency_ms": 3.883096666701628
+      }
+    },
+    {
+      "strategy": "hybrid_rerank",
+      "provider": "deterministic_offline",
+      "embedding_model": "fake-hash-embedding-v1",
+      "reranker_model": "deterministic-lexical-reranker-v1",
+      "query_count": 120,
+      "metrics": {
+        "recall_at_5": 1.0,
+        "precision_at_5": 0.20666666666666667,
+        "hit_at_1": 1.0,
+        "hit_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0,
+        "average_latency_ms": 3.7218633332789373
+      }
+    }
+  ],
+  "limitations": [
+    "This is a deterministic offline ablation, not a real semantic-model result.",
+    "Public entries use bounded official summaries; synthetic entries are clearly labeled.",
+    "The lexical reranker only validates the rerank path and is not a production reranker."
+  ]
+}

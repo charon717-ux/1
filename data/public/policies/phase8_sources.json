@@ -1,0 +1,217 @@
+{
+  "corpus_id": "low-altitude-public-source-expansion",
+  "corpus_version": "2.0.0",
+  "retrieved_on": "2026-07-20",
+  "sources": [
+    {
+      "source_id": "low-altitude-information-infrastructure-2026",
+      "title": "关于加强信息通信业能力建设支撑低空基础设施发展的实施意见",
+      "url": "https://www.cac.gov.cn/2026-02/12/c_1772636107182872.htm",
+      "jurisdiction_id": "national",
+      "document_type": "joint_ministerial_policy",
+      "published_on": "2026-02-12"
+    },
+    {
+      "source_id": "uav-computer-operation-control-2026",
+      "title": "基于计算机的民用无人驾驶航空器运行控制系统管理办法",
+      "url": "https://www.caac.gov.cn/PHONE/XXGK_17/XXGK/GFXWJ/202602/t20260202_229945.html",
+      "jurisdiction_id": "national",
+      "document_type": "normative_document",
+      "published_on": "2026-01-16"
+    },
+    {
+      "source_id": "civil-aviation-law-2026",
+      "title": "中华人民共和国民用航空法（2026年修订）",
+      "url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "jurisdiction_id": "national",
+      "document_type": "law",
+      "published_on": "2025-12-27"
+    },
+    {
+      "source_id": "beijing-low-altitude-plan-2024-2027",
+      "title": "北京市促进低空经济产业高质量发展行动方案（2024—2027年）",
+      "url": "https://www.beijing.gov.cn/zhengce/zhengcefagui/202409/t20240930_3910685.html",
+      "jurisdiction_id": "beijing",
+      "document_type": "expired_local_policy",
+      "published_on": "2024-09-30",
+      "effective_to": "2026-07-03"
+    },
+    {
+      "source_id": "hubei-low-altitude-plan-2024-2027",
+      "title": "湖北省加快低空经济高质量发展行动方案（2024—2027年）",
+      "url": "https://www.hbhr.gov.cn/ztzl/hrqhqzcfwzl/sj/zcwj/jrfw/202410/t20241024_658207.html",
+      "jurisdiction_id": "hubei",
+      "document_type": "local_policy",
+      "published_on": "2024-07-20"
+    },
+    {
+      "source_id": "guangdong-low-altitude-plan-2024-2026",
+      "title": "广东省推动低空经济高质量发展行动方案（2024—2026年）解读",
+      "url": "https://www.gd.gov.cn/zzzq/zcjd/content/post_4427843.html",
+      "jurisdiction_id": "guangdong",
+      "document_type": "policy_interpretation",
+      "published_on": "2024-05-23"
+    },
+    {
+      "source_id": "guangzhou-low-altitude-plan-2024",
+      "title": "广州市低空经济发展实施方案",
+      "url": "https://www.gz.gov.cn/gzzcwjk/gzdata/content/post_9681691.html",
+      "jurisdiction_id": "guangzhou",
+      "document_type": "local_policy",
+      "published_on": "2024-05-29"
+    },
+    {
+      "source_id": "chongqing-low-altitude-plan-2024-2027",
+      "title": "重庆市推动低空空域管理改革促进低空经济高质量发展行动方案（2024—2027年）",
+      "url": "https://www.cq.gov.cn/zwgk/zfxxgkml/zfgb/2024/d18q/202410/W020241012547472981363.pdf",
+      "jurisdiction_id": "chongqing",
+      "document_type": "local_policy",
+      "published_on": "2024-09-21"
+    },
+    {
+      "source_id": "caac-uav-management-reference-2018",
+      "title": "民用无人驾驶航空器管理有关规定汇编（2018年公开管理文件）",
+      "url": "https://www.caac.gov.cn/PHONE/XXGK_17/XXGK/GFXWJ/201804/P020180409336678475193.pdf",
+      "jurisdiction_id": "national",
+      "document_type": "historical_management_reference",
+      "published_on": "2018-03-21",
+      "effective_to": "2023-12-31"
+    },
+    {
+      "source_id": "jinan-low-altitude-regulation-2026",
+      "title": "济南市低空经济发展促进办法",
+      "url": "https://www.jinan.gov.cn/api-gateway/jpaas-jpolicy-web-server/front/info/detail?iid=111435_17799",
+      "jurisdiction_id": "jinan",
+      "document_type": "local_government_rule",
+      "published_on": "2026-01-01"
+    },
+    {
+      "source_id": "nanan-low-altitude-scenarios-2025",
+      "title": "南安市促进低空产业场景应用若干措施",
+      "url": "https://www.nanan.gov.cn/zwgk/zfxxgkzl/zfxxgkml/fggzhgf/202507/t20250730_3194979.htm",
+      "jurisdiction_id": "nanan",
+      "document_type": "local_policy",
+      "published_on": "2025-07-30"
+    },
+    {
+      "source_id": "harbin-low-altitude-plan-2024-2027",
+      "title": "哈尔滨市低空经济高质量发展实施方案（2024—2027年）发布说明",
+      "url": "https://www.hlj.gov.cn/hljapp/c116059/202411/c00_31782839.shtml",
+      "jurisdiction_id": "harbin",
+      "document_type": "official_policy_release",
+      "published_on": "2024-11-06"
+    },
+    {
+      "source_id": "wuhu-low-altitude-plan-2023-2025",
+      "title": "芜湖市低空经济高质量发展行动方案政策解读",
+      "url": "https://www.wuhu.gov.cn/openness/public/6596211/39049494.html",
+      "jurisdiction_id": "wuhu",
+      "document_type": "policy_interpretation",
+      "published_on": "2023-10-07"
+    },
+    {
+      "source_id": "guizhou-low-altitude-plan",
+      "title": "贵州省低空经济高质量发展三年行动方案",
+      "url": "https://fgw.guizhou.gov.cn/IGI/upload/file/2024/12/18/20241218104543353xq6.pdf",
+      "jurisdiction_id": "guizhou",
+      "document_type": "local_policy",
+      "published_on": "2024-12-18"
+    },
+    {
+      "source_id": "zhanjiang-low-altitude-plan-2024-2026",
+      "title": "湛江市推动低空经济高质量发展行动方案（2024—2026年）",
+      "url": "https://www.zhanjiang.gov.cn/attachment/0/255/255218/1981829.pdf",
+      "jurisdiction_id": "zhanjiang",
+      "document_type": "local_policy",
+      "published_on": "2024-12-01"
+    },
+    {
+      "source_id": "caac-specific-category-consultation-2026",
+      "title": "民用无人驾驶航空器特定类标准场景管理办法等文件征求意见通知",
+      "url": "https://www.caac.gov.cn/HDJL/YJZJ/202604/t20260416_230556.html",
+      "jurisdiction_id": "national",
+      "document_type": "consultation_draft_notice",
+      "published_on": "2026-04-16"
+    },
+    {
+      "source_id": "caac-uav-flight-data-reporting-2024",
+      "title": "关于发布民用无人驾驶航空器飞行动态数据报送要求的公告",
+      "url": "https://www.caac.gov.cn/XXGK/XXGK/TZTG/202411/t20241115_225851.html",
+      "jurisdiction_id": "national",
+      "document_type": "regulatory_notice",
+      "published_on": "2024-11-15"
+    },
+    {
+      "source_id": "shanghai-low-altitude-plan-2024-2027",
+      "title": "上海市低空经济产业高质量发展行动方案（2024—2027年）",
+      "url": "https://www.shanghai.gov.cn/cmsres/e2/e2e47877f08a4b878fddd191068c26f7/14ef45d670de55fec17372bdfba5adae.pdf",
+      "jurisdiction_id": "shanghai",
+      "document_type": "local_policy",
+      "published_on": "2024-08-16"
+    },
+    {
+      "source_id": "caac-uav-regulatory-services-2023",
+      "title": "中国民用航空局关于民用无人驾驶航空器监管服务有关事宜的公告",
+      "url": "https://www.caac.gov.cn/PHONE/XXGK_17/XXGK/TZTG/202312/t20231231_222550.html",
+      "jurisdiction_id": "national",
+      "document_type": "regulatory_notice",
+      "published_on": "2023-12-31"
+    },
+    {
+      "source_id": "changzhou-low-altitude-plan-2024-2026",
+      "title": "常州低空经济高质量发展三年行动方案（2024—2026年）发布说明",
+      "url": "https://www.ndrc.gov.cn/fggz/202407/t20240726_1391990.html",
+      "jurisdiction_id": "changzhou",
+      "document_type": "official_policy_release",
+      "published_on": "2024-07-26"
+    },
+    {
+      "source_id": "tianjin-port-low-altitude-plan-2024",
+      "title": "天津港保税区推进低空经济高质量发展行动方案发布说明",
+      "url": "https://www.teda.gov.cn/contents/26/67805.html",
+      "jurisdiction_id": "tianjin-bonded",
+      "document_type": "official_policy_release",
+      "published_on": "2024-08-23"
+    },
+    {
+      "source_id": "zhongshan-low-altitude-plan-2024-2027",
+      "title": "中山市低空经济高质量发展行动方案（2024—2027年）解读",
+      "url": "https://www.zs.gov.cn/zwgk/zcjd/jd/content/post_2422714.html",
+      "jurisdiction_id": "zhongshan",
+      "document_type": "policy_interpretation",
+      "published_on": "2024-07-01"
+    },
+    {
+      "source_id": "henan-low-altitude-plan-2024-2027",
+      "title": "河南省促进低空经济高质量发展实施方案（2024—2027年）",
+      "url": "https://www.ayx.gov.cn/2024/08-22/3344081.html",
+      "jurisdiction_id": "henan",
+      "document_type": "local_policy_official_mirror",
+      "published_on": "2024-07-05"
+    },
+    {
+      "source_id": "jiyuan-low-altitude-plan-2024-2027",
+      "title": "济源示范区低空经济高质量发展实施方案政策解读",
+      "url": "https://fgw.jiyuan.gov.cn/14186/17304/17321/t972046.html",
+      "jurisdiction_id": "jiyuan",
+      "document_type": "policy_interpretation",
+      "published_on": "2024-12-01"
+    },
+    {
+      "source_id": "shangyu-low-altitude-actions-2024-2027",
+      "title": "上虞区推进低空经济高质量发展六大行动方案（2024—2027年）",
+      "url": "https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web2328/site/attach/0/82f3058c9ccc44fc95b81c0fbeed51ce.pdf",
+      "jurisdiction_id": "shaoxing-shangyu",
+      "document_type": "local_policy",
+      "published_on": "2025-01-01"
+    },
+    {
+      "source_id": "caac-network-remote-id-notice-2026",
+      "title": "关于民用无人驾驶航空器系统网络式运行识别有关事项的公告",
+      "url": "https://www.caac.gov.cn/XXGK/XXGK/TZTG/202603/t20260306_230233.html",
+      "jurisdiction_id": "national",
+      "document_type": "regulatory_notice",
+      "published_on": "2026-03-06"
+    }
+  ]
+}

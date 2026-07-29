@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.pytest-tmp/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Frontend
+node_modules/
+dist/
+coverage/
+.npm-cache/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.playwright-cli/
+output/playwright/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Runtime data
+uploads/
+artifacts/*
+!artifacts/baseline/
+*.log
+*.db
+*.sqlite
+*.sqlite3
+data/public/policies/raw/**/*
+!data/public/policies/raw/README.md
+data/public/policies/processed/**/*
+!data/public/policies/processed/README.md
+
+# IDE and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# WorkBuddy session data and personal study notes (not project artifacts)
+.workbuddy/
+study/

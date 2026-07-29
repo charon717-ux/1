@@ -1,0 +1,116 @@
+{
+  "version": "department-scenarios-v1",
+  "description": "10类代表性低空需求主体的合成用户提问与场景要求，用于诊断当前三模板访谈抽取覆盖，不代表真实部门正式需求。",
+  "cases": [
+    {
+      "case_id": "dept-urban-management",
+      "department": "城市管理部门",
+      "data_classification": "synthetic",
+      "template_fit": "partial",
+      "template_gap": "当前城市治理模板可承载流程，但 Fake 抽取词表尚不识别城市管理部门、违法建设点位和生活垃圾暴露点。",
+      "user_question": "我们想由城市管理部门开展城市治理巡查，区域为A区，范围为A区重点街区，每天2次，20分钟内告警，巡查违法建设点位和生活垃圾暴露点，交付问题清单和标注影像，由城市管理部门处置。",
+      "expected_scenario": "urban_governance_inspection",
+      "expected_fields": {"department_alias": "城市管理部门", "jurisdiction_id": "A区", "task_objects": ["违法建设点位", "生活垃圾暴露点"], "area_description": "A区重点街区", "frequency": "每天2次", "timeliness_requirement": "20分钟内", "expected_outputs": ["问题清单", "标注影像"], "stakeholders": ["城市管理部门"]},
+      "scenario_requirements": {"objective": "提高重点街区问题发现覆盖率并形成可人工派单的问题清单", "required_capabilities": ["可见光巡查", "点位标注", "变化发现"], "required_data": ["公开底图", "人工维护的重点区域清单"], "expected_outputs": ["问题清单", "标注影像"], "constraints": ["所有疑似问题必须人工复核", "不输出执法结论"]}
+    },
+    {
+      "case_id": "dept-water-affairs",
+      "department": "水务部门",
+      "data_classification": "synthetic",
+      "template_fit": "direct",
+      "template_gap": null,
+      "user_question": "我们想由水务部门巡查河道，区域为A区，范围为A区主干河道，每周2次，30分钟内告警，交付巡查报告和标注影像，由水务部门处置。",
+      "expected_scenario": "urban_governance_inspection",
+      "expected_fields": {"department_alias": "水务部门", "jurisdiction_id": "A区", "task_objects": ["河道"], "area_description": "A区主干河道", "frequency": "每周2次", "timeliness_requirement": "30分钟内", "expected_outputs": ["巡查报告", "标注影像"], "stakeholders": ["水务部门"]},
+      "scenario_requirements": {"objective": "发现河面漂浮物、岸线异常等疑似问题并支持人工复核", "required_capabilities": ["河道影像采集", "异常点标注", "周期性对比"], "required_data": ["公开河道范围", "人工确认的巡查清单"], "expected_outputs": ["巡查报告", "标注影像"], "constraints": ["不替代现场核查", "不输出水质检测结论"]}
+    },
+    {
+      "case_id": "dept-emergency-management",
+      "department": "应急部门",
+      "data_classification": "synthetic",
+      "template_fit": "direct",
+      "template_gap": "当前 Fake 抽取器尚未提取自然语言中的约束字段。",
+      "user_question": "我们需要由应急部门开展防汛堤防应急巡查，区域为B区，范围为B区重点堤防，15分钟内响应，交付灾情快报和现场影像，由应急部门处置，约束为结果必须人工研判。",
+      "expected_scenario": "emergency_flood_control",
+      "expected_fields": {"department_alias": "应急部门", "jurisdiction_id": "B区", "task_objects": ["堤防"], "area_description": "B区重点堤防", "timeliness_requirement": "15分钟内", "expected_outputs": ["现场影像", "灾情快报"], "stakeholders": ["应急部门"], "constraints": ["结果必须人工研判"]},
+      "scenario_requirements": {"objective": "在防汛响应期间快速形成现场态势材料", "required_capabilities": ["快速影像采集", "重点部位复拍", "任务状态回传"], "required_data": ["公开应急预案摘要", "人工确认的重点堤防范围"], "expected_outputs": ["灾情快报", "现场影像"], "constraints": ["不替代应急指挥决策", "结果必须人工研判"]}
+    },
+    {
+      "case_id": "dept-transportation",
+      "department": "交通部门",
+      "data_classification": "synthetic",
+      "template_fit": "direct",
+      "template_gap": null,
+      "user_question": "我们想由交通部门巡检桥梁，区域为A区，范围为A区跨河桥梁，每月1次，交付问题清单和现场影像，由运维单位处置。",
+      "expected_scenario": "infrastructure_inspection",
+      "expected_fields": {"department_alias": "交通部门", "jurisdiction_id": "A区", "task_objects": ["桥梁"], "area_description": "A区跨河桥梁", "frequency": "每月1次", "expected_outputs": ["现场影像", "问题清单"], "stakeholders": ["运维单位"]},
+      "scenario_requirements": {"objective": "辅助桥梁外观巡检并定位疑似缺陷", "required_capabilities": ["近距影像采集", "缺陷位置标注", "历史影像对比"], "required_data": ["公开桥梁清单", "人工确认的巡检部位"], "expected_outputs": ["问题清单", "现场影像"], "constraints": ["不输出结构安全鉴定结论", "疑似缺陷由专业人员复核"]}
+    },
+    {
+      "case_id": "dept-housing-construction",
+      "department": "住建部门",
+      "data_classification": "synthetic",
+      "template_fit": "direct",
+      "template_gap": null,
+      "user_question": "需要由住建部门巡检管线，区域为B区，范围为B区燃气管线，每周2次，交付巡查报告和标注影像，由运维单位处置。",
+      "expected_scenario": "infrastructure_inspection",
+      "expected_fields": {"department_alias": "住建部门", "jurisdiction_id": "B区", "task_objects": ["管线"], "area_description": "B区燃气管线", "frequency": "每周2次", "expected_outputs": ["巡查报告", "标注影像"], "stakeholders": ["运维单位"]},
+      "scenario_requirements": {"objective": "辅助发现管线沿线施工占压和地表异常", "required_capabilities": ["走廊影像采集", "变化发现", "点位标注"], "required_data": ["经授权的管线走廊范围", "公开施工信息"], "expected_outputs": ["巡查报告", "标注影像"], "constraints": ["不暴露敏感管线坐标", "不替代专业检测"]}
+    },
+    {
+      "case_id": "dept-natural-resources",
+      "department": "自然资源部门",
+      "data_classification": "synthetic",
+      "template_fit": "partial",
+      "template_gap": "现有应急模板可复用响应流程，但缺少地质灾害隐患点对象和自然资源部门词表。",
+      "user_question": "我们需要由自然资源部门开展地质灾害应急巡查，区域为C区，范围为C区公开登记隐患点，30分钟内响应，巡查地质灾害隐患点，交付现场影像和问题清单，由自然资源部门处置，约束为只提供辅助研判材料。",
+      "expected_scenario": "emergency_flood_control",
+      "expected_fields": {"department_alias": "自然资源部门", "jurisdiction_id": "C区", "task_objects": ["地质灾害隐患点"], "area_description": "C区公开登记隐患点", "timeliness_requirement": "30分钟内", "expected_outputs": ["现场影像", "问题清单"], "stakeholders": ["自然资源部门"], "constraints": ["只提供辅助研判材料"]},
+      "scenario_requirements": {"objective": "在强降雨后快速复拍公开登记隐患点", "required_capabilities": ["定点复拍", "影像对比", "风险迹象标注"], "required_data": ["公开或授权的隐患点清单", "历史影像"], "expected_outputs": ["现场影像", "问题清单"], "constraints": ["不输出地质灾害等级结论", "必须由专业人员研判"]}
+    },
+    {
+      "case_id": "dept-agriculture-rural",
+      "department": "农业农村部门",
+      "data_classification": "synthetic",
+      "template_fit": "partial",
+      "template_gap": "当前城市治理模板缺少农田、农作物和农业农村部门领域词表。",
+      "user_question": "我们想由农业农村部门开展低空巡查，区域为A区，范围为A区高标准农田，每周1次，60分钟内交付，巡查高标准农田和农作物，交付标注影像和问题清单，由农业农村部门处置。",
+      "expected_scenario": "urban_governance_inspection",
+      "expected_fields": {"department_alias": "农业农村部门", "jurisdiction_id": "A区", "task_objects": ["高标准农田", "农作物"], "area_description": "A区高标准农田", "frequency": "每周1次", "timeliness_requirement": "60分钟内", "expected_outputs": ["标注影像", "问题清单"], "stakeholders": ["农业农村部门"]},
+      "scenario_requirements": {"objective": "形成农田长势异常和设施损坏的人工核查线索", "required_capabilities": ["农田影像采集", "区域对比", "疑似异常标注"], "required_data": ["公开或授权的农田边界", "人工确认的作物类型"], "expected_outputs": ["标注影像", "问题清单"], "constraints": ["不直接给出农药或施肥决策", "结果需农技人员复核"]}
+    },
+    {
+      "case_id": "dept-forestry",
+      "department": "林业部门",
+      "data_classification": "synthetic",
+      "template_fit": "partial",
+      "template_gap": "现有应急模板缺少林区、火情风险点和林业部门领域词表。",
+      "user_question": "我们需要由林业部门开展森林防火应急巡查，区域为B区，范围为B区公开林区，10分钟内响应，巡查林区和火情风险点，交付现场影像和问题清单，由林业部门处置，约束为疑似火情必须人工确认。",
+      "expected_scenario": "emergency_flood_control",
+      "expected_fields": {"department_alias": "林业部门", "jurisdiction_id": "B区", "task_objects": ["林区", "火情风险点"], "area_description": "B区公开林区", "timeliness_requirement": "10分钟内", "expected_outputs": ["现场影像", "问题清单"], "stakeholders": ["林业部门"], "constraints": ["疑似火情必须人工确认"]},
+      "scenario_requirements": {"objective": "快速获取重点林区疑似烟点或火情的现场材料", "required_capabilities": ["快速巡查", "可见光影像采集", "疑似点位回传"], "required_data": ["公开林区范围", "人工确认的重点巡查区"], "expected_outputs": ["现场影像", "问题清单"], "constraints": ["不替代火情确认和应急指挥", "不得保证发现全部火点"]}
+    },
+    {
+      "case_id": "dept-ecology-environment",
+      "department": "生态环境部门",
+      "data_classification": "synthetic",
+      "template_fit": "partial",
+      "template_gap": "城市治理模板可承载巡查流程，但 Fake 抽取器不识别生态环境部门和排污口对象。",
+      "user_question": "我们想由生态环境部门开展城市治理巡查，区域为C区，范围为C区重点河道，每周3次，45分钟内告警，巡查河道和排污口，交付巡查报告和标注影像，由生态环境部门处置。",
+      "expected_scenario": "urban_governance_inspection",
+      "expected_fields": {"department_alias": "生态环境部门", "jurisdiction_id": "C区", "task_objects": ["河道", "排污口"], "area_description": "C区重点河道", "frequency": "每周3次", "timeliness_requirement": "45分钟内", "expected_outputs": ["巡查报告", "标注影像"], "stakeholders": ["生态环境部门"]},
+      "scenario_requirements": {"objective": "形成疑似排污和水面异常的人工核查线索", "required_capabilities": ["河道影像采集", "疑似排口标注", "周期变化对比"], "required_data": ["公开河道范围", "公开排污口清单"], "expected_outputs": ["巡查报告", "标注影像"], "constraints": ["不输出污染认定结论", "不替代采样检测"]}
+    },
+    {
+      "case_id": "dept-power-operations",
+      "department": "电力运维单位",
+      "data_classification": "synthetic",
+      "template_fit": "direct",
+      "template_gap": null,
+      "user_question": "希望由运维单位巡检电力线路，区域为A区，范围为A区输电走廊，每月2次，交付现场影像和问题清单，由运维单位处置。",
+      "expected_scenario": "infrastructure_inspection",
+      "expected_fields": {"department_alias": "运维单位", "jurisdiction_id": "A区", "task_objects": ["电力线路"], "area_description": "A区输电走廊", "frequency": "每月2次", "expected_outputs": ["现场影像", "问题清单"], "stakeholders": ["运维单位"]},
+      "scenario_requirements": {"objective": "辅助发现线路走廊异物和外观异常", "required_capabilities": ["线路走廊影像采集", "异常点标注", "历史对比"], "required_data": ["经授权的线路走廊范围", "人工维护的杆塔清单"], "expected_outputs": ["现场影像", "问题清单"], "constraints": ["不输出设备安全状态保证", "疑似缺陷由专业人员复核"]}
+    }
+  ]
+}

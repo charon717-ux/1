@@ -1,0 +1,130 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import Depends, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.agents.matching_agent import CapabilityMatcher, RegionalCapabilityMatchingAgent
+from app.agents.review_agent import EvidenceSafetyReviewAgent
+from app.config import Settings
+from app.db.session import get_database, get_db_session
+from app.evaluation.service import EvaluationService
+from app.provider_factory import (
+    build_embedding_provider,
+    build_interview_dialogue_model,
+    build_interview_model,
+    build_reranker,
+)
+from app.repositories.agent_runs import SqlAlchemyAgentRunRepository
+from app.repositories.capabilities import SqlAlchemyCapabilityRepository
+from app.repositories.documents import SqlAlchemyDocumentRepository
+from app.repositories.interviews import SqlAlchemyInterviewRepository
+from app.repositories.knowledge import SqlAlchemyKnowledgeRepository
+from app.repositories.requirements import SqlAlchemyRequirementRepository
+from app.schemas.agents import CapabilityMatchWeights
+from app.security.uploads import UploadPolicy
+from app.services.agent_workflow import AgentWorkflowService
+from app.services.document_ingestion import DocumentIngestionService
+from app.services.interviews import InterviewService
+from app.services.knowledge import KnowledgeRetrievalService
+from app.services.readiness import DatabaseReadinessProbe, ReadinessProbe
+
+
+def get_readiness_probe() -> ReadinessProbe:
+    return DatabaseReadinessProbe(get_database())
+
+
+def get_app_settings(request: Request) -> Settings:
+    settings: Settings = request.app.state.settings
+    return settings
+
+
+def get_evaluation_service(
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> EvaluationService:
+    return EvaluationService(
+        dataset_path=Path(settings.evaluation_dataset_path),
+        baseline_report_path=Path(settings.evaluation_baseline_report_path),
+        artifact_directory=Path(settings.evaluation_artifact_directory),
+    )
+
+
+def get_document_service(
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> DocumentIngestionService:
+    return DocumentIngestionService(
+        repository=SqlAlchemyDocumentRepository(session),
+        upload_policy=UploadPolicy(
+            max_bytes=settings.max_upload_bytes,
+            max_archive_entries=settings.max_archive_entries,
+            max_archive_uncompressed_bytes=settings.max_archive_uncompressed_bytes,
+            max_compression_ratio=settings.max_archive_compression_ratio,
+        ),
+    )
+
+
+def get_interview_service(
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> InterviewService:
+    return InterviewService(
+        repository=SqlAlchemyInterviewRepository(session),
+        document_repository=SqlAlchemyDocumentRepository(session),
+        extraction_model=build_interview_model(settings),
+        dialogue_model=build_interview_dialogue_model(settings),
+    )
+
+
+def get_knowledge_service(
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> KnowledgeRetrievalService:
+    return KnowledgeRetrievalService(
+        repository=SqlAlchemyKnowledgeRepository(
+            session,
+            global_jurisdiction_ids=settings.global_jurisdiction_ids,
+            general_scenario_types=settings.general_scenario_types,
+        ),
+        embedding_provider=build_embedding_provider(settings),
+        reranker=build_reranker(settings),
+        reranker_candidate_limit=settings.reranker_candidate_limit,
+    )
+
+
+def get_agent_workflow_service(
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> AgentWorkflowService:
+    knowledge_service = get_knowledge_service(session, settings)
+    weights = CapabilityMatchWeights(
+        scenario=settings.agent_match_scenario_weight,
+        region=settings.agent_match_region_weight,
+        capability=settings.agent_match_capability_weight,
+        case=settings.agent_match_case_weight,
+        evidence=settings.agent_match_evidence_weight,
+        integration=settings.agent_match_integration_weight,
+        conflict_penalty=settings.agent_match_conflict_penalty,
+    )
+    capability_repository = SqlAlchemyCapabilityRepository(session)
+    matching_agent = RegionalCapabilityMatchingAgent(
+        capability_repository=capability_repository,
+        matcher=CapabilityMatcher(
+            weights=weights,
+            global_region_ids=settings.global_jurisdiction_ids,
+        ),
+        knowledge_service=knowledge_service,
+    )
+    return AgentWorkflowService(
+        requirement_repository=SqlAlchemyRequirementRepository(session),
+        capability_repository=capability_repository,
+        run_repository=SqlAlchemyAgentRunRepository(session),
+        matching_agent=matching_agent,
+        review_agent=EvidenceSafetyReviewAgent(
+            global_jurisdiction_ids=settings.global_jurisdiction_ids
+        ),
+        node_timeout_seconds=settings.agent_node_timeout_seconds,
+        max_node_retries=settings.agent_max_node_retries,
+    )

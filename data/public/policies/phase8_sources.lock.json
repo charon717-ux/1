@@ -1,0 +1,293 @@
+{
+  "corpus_id": "low-altitude-public-source-expansion",
+  "corpus_version": "2.0.0",
+  "retrieved_on": "2026-07-20",
+  "sources": [
+    {
+      "source_id": "low-altitude-information-infrastructure-2026",
+      "source_url": "https://www.cac.gov.cn/2026-02/12/c_1772636107182872.htm",
+      "final_url": "https://www.cac.gov.cn/2026-02/12/c_1772636107182872.htm",
+      "filename": "low-altitude-information-infrastructure-2026.html",
+      "content_type": "text/html",
+      "sha256": "f0d368bcd4915f242bfc12857c91b74d41832584b281abe7d201a994c05a6133",
+      "extracted_sha256": "994c16c8ff4440c36cff2f9976ca049381b0c16a3120f4087e51fa5aac643f28",
+      "byte_count": 23298,
+      "extracted_char_count": 3382
+    },
+    {
+      "source_id": "uav-computer-operation-control-2026",
+      "source_url": "https://www.caac.gov.cn/PHONE/XXGK_17/XXGK/GFXWJ/202602/t20260202_229945.html",
+      "final_url": "https://www.caac.gov.cn/PHONE/XXGK_17/XXGK/GFXWJ/202602/t20260202_229945.html",
+      "filename": "uav-computer-operation-control-2026.html",
+      "content_type": "text/html",
+      "sha256": "5572e8b371c8c9328a73ab5880c74b9dc2904b39e2c39698a798bc67daa7c266",
+      "extracted_sha256": "0ec0fe435a210b5ac70a621065cc7f522b058c6ca9e13d3cc020b3a887712112",
+      "byte_count": 11385,
+      "extracted_char_count": 317
+    },
+    {
+      "source_id": "civil-aviation-law-2026",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "final_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "filename": "civil-aviation-law-2026.html",
+      "content_type": "text/html",
+      "sha256": "d195c72aae252b8faf3bd64cfc814c98003d6ea8efbd61911d1c7fb1482ea602",
+      "extracted_sha256": "f3614889a2c9356650e48c4ad8129a0e291aa0f53e14c84e384aba06deccc7b6",
+      "byte_count": 157318,
+      "extracted_char_count": 34959
+    },
+    {
+      "source_id": "beijing-low-altitude-plan-2024-2027",
+      "source_url": "https://www.beijing.gov.cn/zhengce/zhengcefagui/202409/t20240930_3910685.html",
+      "final_url": "https://www.beijing.gov.cn/zhengce/zhengcefagui/202409/t20240930_3910685.html",
+      "filename": "beijing-low-altitude-plan-2024-2027.html",
+      "content_type": "text/html",
+      "sha256": "a02ffc2b468589cd39412b7e0c10e5ca7d1152de5d6ab78159bb2ba3e41be3ba",
+      "extracted_sha256": "8a0d850c8e64631c32883448fc6cc29dfd124429e6700a9c716301ac42e68550",
+      "byte_count": 43039,
+      "extracted_char_count": 5885
+    },
+    {
+      "source_id": "hubei-low-altitude-plan-2024-2027",
+      "source_url": "https://www.hbhr.gov.cn/ztzl/hrqhqzcfwzl/sj/zcwj/jrfw/202410/t20241024_658207.html",
+      "final_url": "https://www.hbhr.gov.cn/ztzl/hrqhqzcfwzl/sj/zcwj/jrfw/202410/t20241024_658207.html",
+      "filename": "hubei-low-altitude-plan-2024-2027.html",
+      "content_type": "text/html",
+      "sha256": "5958b9529153e4b630f736a1ad7d27b95279f99c667e3ac58354afbcf0f9ced3",
+      "extracted_sha256": "5ef68af6a0ba2d522228171239c68daf5b70a8bf2a0e79efcb49041271fc434a",
+      "byte_count": 178944,
+      "extracted_char_count": 6447
+    },
+    {
+      "source_id": "guangdong-low-altitude-plan-2024-2026",
+      "source_url": "https://www.gd.gov.cn/zzzq/zcjd/content/post_4427843.html",
+      "final_url": "https://www.gd.gov.cn/zzzq/zcjd/content/post_4427843.html",
+      "filename": "guangdong-low-altitude-plan-2024-2026.html",
+      "content_type": "text/html",
+      "sha256": "c8eeaf0998b427540e66862bcfe0ac28ebdc45524e8250e43096dcf5324db529",
+      "extracted_sha256": "df477e2898dbc53c39a0280b017e6f8f5b5a50371c32da94c7b50d570519d534",
+      "byte_count": 23838,
+      "extracted_char_count": 2011
+    },
+    {
+      "source_id": "guangzhou-low-altitude-plan-2024",
+      "source_url": "https://www.gz.gov.cn/gzzcwjk/gzdata/content/post_9681691.html",
+      "final_url": "https://www.gz.gov.cn/gzzcwjk/gzdata/content/post_9681691.html",
+      "filename": "guangzhou-low-altitude-plan-2024.html",
+      "content_type": "text/html",
+      "sha256": "e06084bb6658ceab5741aee6d07ae3d418c34d1698e9e745594acdcbdc323e2c",
+      "extracted_sha256": "02a5743e7b1ebc72ccb747729f6628bc77788ad5d929b4831b0cc65004237756",
+      "byte_count": 90905,
+      "extracted_char_count": 6695
+    },
+    {
+      "source_id": "chongqing-low-altitude-plan-2024-2027",
+      "source_url": "https://www.cq.gov.cn/zwgk/zfxxgkml/zfgb/2024/d18q/202410/W020241012547472981363.pdf",
+      "final_url": "https://www.cq.gov.cn/zwgk/zfxxgkml/zfgb/2024/d18q/202410/W020241012547472981363.pdf",
+      "filename": "chongqing-low-altitude-plan-2024-2027.pdf",
+      "content_type": "application/pdf",
+      "sha256": "ecf5436cd0383436ce4e40455e9a606ed949fbe5f6634fa8cce4ac511a17c215",
+      "extracted_sha256": "dd43288b32e7b8443cb301ab4b783d075ac23e9c43b9d854b5800ddf48a73989",
+      "byte_count": 1528246,
+      "extracted_char_count": 31565
+    },
+    {
+      "source_id": "caac-uav-management-reference-2018",
+      "source_url": "https://www.caac.gov.cn/PHONE/XXGK_17/XXGK/GFXWJ/201804/P020180409336678475193.pdf",
+      "final_url": "https://www.caac.gov.cn/PHONE/XXGK_17/XXGK/GFXWJ/201804/P020180409336678475193.pdf",
+      "filename": "caac-uav-management-reference-2018.pdf",
+      "content_type": "application/pdf",
+      "sha256": "10b98d1d47b4fb7bbd1d4c64c11a8c68fb63640d92a0290433aeb79a737c4740",
+      "extracted_sha256": "106fe208d5a16559a808c6d235f3bb17bd8b5c08720a5b501cfb963283e787a2",
+      "byte_count": 257166,
+      "extracted_char_count": 2853
+    },
+    {
+      "source_id": "jinan-low-altitude-regulation-2026",
+      "source_url": "https://www.jinan.gov.cn/api-gateway/jpaas-jpolicy-web-server/front/info/detail?iid=111435_17799",
+      "final_url": "https://www.jinan.gov.cn/api-gateway/jpaas-jpolicy-web-server/front/info/detail?iid=111435_17799",
+      "filename": "jinan-low-altitude-regulation-2026.html",
+      "content_type": "text/html",
+      "sha256": "edbc6af8968fad5a35d0e2a6205f37c759a5428621170e8363e604c22ac5b065",
+      "extracted_sha256": "506bb452ce4c6842f268499e109b22eb02d754ddd8f187b0b227c7caee94248c",
+      "byte_count": 38137,
+      "extracted_char_count": 4450
+    },
+    {
+      "source_id": "nanan-low-altitude-scenarios-2025",
+      "source_url": "https://www.nanan.gov.cn/zwgk/zfxxgkzl/zfxxgkml/fggzhgf/202507/t20250730_3194979.htm",
+      "final_url": "https://www.nanan.gov.cn/zwgk/zfxxgkzl/zfxxgkml/fggzhgf/202507/t20250730_3194979.htm",
+      "filename": "nanan-low-altitude-scenarios-2025.html",
+      "content_type": "text/html",
+      "sha256": "298320620230907642012f18d7d533e8389b398ed657fd5b966e85d80934e636",
+      "extracted_sha256": "9f36e513ec65eac1436413b62f6531fd1fc9002dee79ba25746ec74ce7fdefc1",
+      "byte_count": 70651,
+      "extracted_char_count": 3428
+    },
+    {
+      "source_id": "harbin-low-altitude-plan-2024-2027",
+      "source_url": "https://www.hlj.gov.cn/hljapp/c116059/202411/c00_31782839.shtml",
+      "final_url": "https://www.hlj.gov.cn/hljapp/c116059/202411/c00_31782839.shtml",
+      "filename": "harbin-low-altitude-plan-2024-2027.html",
+      "content_type": "text/html",
+      "sha256": "91ffa36ec654332c0d9e68e99b84a89503b7c3980a5cba98e13694fe42d8bd64",
+      "extracted_sha256": "fc5222cb0f4bee28de40fd46e71532b267473abfa65236dd41f6d7f6366c7f01",
+      "byte_count": 18825,
+      "extracted_char_count": 1784
+    },
+    {
+      "source_id": "wuhu-low-altitude-plan-2023-2025",
+      "source_url": "https://www.wuhu.gov.cn/openness/public/6596211/39049494.html",
+      "final_url": "https://www.wuhu.gov.cn/openness/public/6596211/39049494.html",
+      "filename": "wuhu-low-altitude-plan-2023-2025.html",
+      "content_type": "text/html",
+      "sha256": "83ad86b2ff6589be07f5f399148641508e3d69864ddc01280b3b5c25bc0f1ee2",
+      "extracted_sha256": "39a335f1e5e4cc5757d4107704f9d8b4a019acffa6e013e59a0b0e893ff9f02e",
+      "byte_count": 41724,
+      "extracted_char_count": 2928
+    },
+    {
+      "source_id": "guizhou-low-altitude-plan",
+      "source_url": "https://fgw.guizhou.gov.cn/IGI/upload/file/2024/12/18/20241218104543353xq6.pdf",
+      "final_url": "https://fgw.guizhou.gov.cn/IGI/upload/file/2024/12/18/20241218104543353xq6.pdf",
+      "filename": "guizhou-low-altitude-plan.pdf",
+      "content_type": "application/pdf",
+      "sha256": "90b7a3254b7c789d94e5186c706dc78c5aebd1233279d14defe60b41326f08c0",
+      "extracted_sha256": "c3686f39896dfe5312ba6c31babd58952d941ec53043fc223a5ab096352a6859",
+      "byte_count": 314728,
+      "extracted_char_count": 6365
+    },
+    {
+      "source_id": "zhanjiang-low-altitude-plan-2024-2026",
+      "source_url": "https://www.zhanjiang.gov.cn/attachment/0/255/255218/1981829.pdf",
+      "final_url": "https://www.zhanjiang.gov.cn/attachment/0/255/255218/1981829.pdf",
+      "filename": "zhanjiang-low-altitude-plan-2024-2026.pdf",
+      "content_type": "application/pdf",
+      "sha256": "afb11abf5154fa8a50674eba6d24c60c6b6838c7f66dc41e44d0b1a361790d9c",
+      "extracted_sha256": "ba97893895b66e80e2b302d0cfacf9627d51076c73f9015f2ebc659f5abbe8ab",
+      "byte_count": 7130172,
+      "extracted_char_count": 36176
+    },
+    {
+      "source_id": "caac-specific-category-consultation-2026",
+      "source_url": "https://www.caac.gov.cn/HDJL/YJZJ/202604/t20260416_230556.html",
+      "final_url": "https://www.caac.gov.cn/HDJL/YJZJ/202604/t20260416_230556.html",
+      "filename": "caac-specific-category-consultation-2026.html",
+      "content_type": "text/html",
+      "sha256": "f620bb1e8718e347a88c026c604449cfcab647e215f778c8f29f7f43633fc36e",
+      "extracted_sha256": "ebb487b11e6a3b2ee9c9e247669ad572871e9f097be1c0bc0b3ed806fd16ff27",
+      "byte_count": 49562,
+      "extracted_char_count": 1908
+    },
+    {
+      "source_id": "caac-uav-flight-data-reporting-2024",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/TZTG/202411/t20241115_225851.html",
+      "final_url": "https://www.caac.gov.cn/XXGK/XXGK/TZTG/202411/t20241115_225851.html",
+      "filename": "caac-uav-flight-data-reporting-2024.html",
+      "content_type": "text/html",
+      "sha256": "428dada3976a536d9276ffb380ddb68ef1fa8608b7c5ac01bb2c6c91070f01ff",
+      "extracted_sha256": "f64159cf76aaa0db4321769900b993ad8e31c744d9fd83d0a84b439737b9c5c3",
+      "byte_count": 49897,
+      "extracted_char_count": 1893
+    },
+    {
+      "source_id": "shanghai-low-altitude-plan-2024-2027",
+      "source_url": "https://www.shanghai.gov.cn/cmsres/e2/e2e47877f08a4b878fddd191068c26f7/14ef45d670de55fec17372bdfba5adae.pdf",
+      "final_url": "https://www.shanghai.gov.cn/cmsres/e2/e2e47877f08a4b878fddd191068c26f7/14ef45d670de55fec17372bdfba5adae.pdf",
+      "filename": "shanghai-low-altitude-plan-2024-2027.pdf",
+      "content_type": "application/pdf",
+      "sha256": "20d06a381e7bfa749dc47f635ad022ba42ef81bda5572344acc5896b97f1c6fa",
+      "extracted_sha256": "fe1a7eceed15213d31a19c689631fff387288c74a789ba900b1aa8b3444688fb",
+      "byte_count": 326897,
+      "extracted_char_count": 5514
+    },
+    {
+      "source_id": "caac-uav-regulatory-services-2023",
+      "source_url": "https://www.caac.gov.cn/PHONE/XXGK_17/XXGK/TZTG/202312/t20231231_222550.html",
+      "final_url": "https://www.caac.gov.cn/PHONE/XXGK_17/XXGK/TZTG/202312/t20231231_222550.html",
+      "filename": "caac-uav-regulatory-services-2023.html",
+      "content_type": "text/html",
+      "sha256": "60589d1e2840c85416f55a6aa9316c86702f6491d6774e2b78e3123fb1b02462",
+      "extracted_sha256": "e2cb600bc995535d57aaec8d5b9fefd49cb54d95e557de93b26a8f41f3072a53",
+      "byte_count": 15600,
+      "extracted_char_count": 1691
+    },
+    {
+      "source_id": "changzhou-low-altitude-plan-2024-2026",
+      "source_url": "https://www.ndrc.gov.cn/fggz/202407/t20240726_1391990.html",
+      "final_url": "https://www.ndrc.gov.cn/fggz/202407/t20240726_1391990.html",
+      "filename": "changzhou-low-altitude-plan-2024-2026.html",
+      "content_type": "text/html",
+      "sha256": "bd7140ab28de878746761f44aa0d55f89757f853402a98554b19cd893cfd7892",
+      "extracted_sha256": "abf76dd821f055040ce56bfc6cda96ea63c8fd55d6263cc57cb27720284a11f6",
+      "byte_count": 8864,
+      "extracted_char_count": 1502
+    },
+    {
+      "source_id": "tianjin-port-low-altitude-plan-2024",
+      "source_url": "https://www.teda.gov.cn/contents/26/67805.html",
+      "final_url": "https://www.teda.gov.cn/contents/26/67805.html",
+      "filename": "tianjin-port-low-altitude-plan-2024.html",
+      "content_type": "text/html",
+      "sha256": "bb303dc936076f36df2b3b628472e5428235f9fc6c3ab53a07607dcc41b61eaf",
+      "extracted_sha256": "13cbfa2383c5e9e0959fe6622b175e5e1682aea8626f5690f60690e92a288a46",
+      "byte_count": 78818,
+      "extracted_char_count": 3344
+    },
+    {
+      "source_id": "zhongshan-low-altitude-plan-2024-2027",
+      "source_url": "https://www.zs.gov.cn/zwgk/zcjd/jd/content/post_2422714.html",
+      "final_url": "https://www.zs.gov.cn/zwgk/zcjd/jd/content/post_2422714.html",
+      "filename": "zhongshan-low-altitude-plan-2024-2027.html",
+      "content_type": "text/html",
+      "sha256": "05e75b310c093da0638dffafa2ba168a91d4420f69544f34ad256cf30df3fc55",
+      "extracted_sha256": "83d875b769a6c00ef03022c1e4d3c2f7e77600ae056e3e3505d659f685ee791e",
+      "byte_count": 23469,
+      "extracted_char_count": 2648
+    },
+    {
+      "source_id": "henan-low-altitude-plan-2024-2027",
+      "source_url": "https://www.ayx.gov.cn/2024/08-22/3344081.html",
+      "final_url": "https://www.ayx.gov.cn/2024/08-22/3344081.html",
+      "filename": "henan-low-altitude-plan-2024-2027.html",
+      "content_type": "text/html",
+      "sha256": "e9614877302afb17e16999e6e326af13ca53f407b10761542c48dea918580d2d",
+      "extracted_sha256": "dec1f7f6e8013f3673bc2d29bfdd55a132d5b3f813f0ab36d0b15d6591282396",
+      "byte_count": 96199,
+      "extracted_char_count": 8674
+    },
+    {
+      "source_id": "jiyuan-low-altitude-plan-2024-2027",
+      "source_url": "https://fgw.jiyuan.gov.cn/14186/17304/17321/t972046.html",
+      "final_url": "https://fgw.jiyuan.gov.cn/14186/17304/17321/t972046.html",
+      "filename": "jiyuan-low-altitude-plan-2024-2027.html",
+      "content_type": "text/html",
+      "sha256": "7919a473b17de658cbbda10ada828da79f1b8981b5eac5686aed61f340268491",
+      "extracted_sha256": "c96a0f817d9c7754c58903765b4b48ae62e1402211a50a84c4b5fbc17a2469fb",
+      "byte_count": 16317,
+      "extracted_char_count": 2123
+    },
+    {
+      "source_id": "shangyu-low-altitude-actions-2024-2027",
+      "source_url": "https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web2328/site/attach/0/82f3058c9ccc44fc95b81c0fbeed51ce.pdf",
+      "final_url": "https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web2328/site/attach/0/82f3058c9ccc44fc95b81c0fbeed51ce.pdf",
+      "filename": "shangyu-low-altitude-actions-2024-2027.pdf",
+      "content_type": "application/pdf",
+      "sha256": "6d619e399b29dbb4bfbff144085e745e955a2a559baf28265310b30a5042981f",
+      "extracted_sha256": "4eb452ad2895a5d73432f81bd3e8750fd3b1db75ebd2a2cf135b6eef62a782fa",
+      "byte_count": 655060,
+      "extracted_char_count": 15270
+    },
+    {
+      "source_id": "caac-network-remote-id-notice-2026",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/TZTG/202603/t20260306_230233.html",
+      "final_url": "https://www.caac.gov.cn/XXGK/XXGK/TZTG/202603/t20260306_230233.html",
+      "filename": "caac-network-remote-id-notice-2026.html",
+      "content_type": "text/html",
+      "sha256": "2df442c49ea3a81e6c9d2dbc7e23fe4a36b06d74ea35d8e6437d2d779c3fdccf",
+      "extracted_sha256": "9b24ccadbfa05c9908c8aee2ddadf6e81d431670665fcd3b552007a88668392e",
+      "byte_count": 48424,
+      "extracted_char_count": 1332
+    }
+  ]
+}
