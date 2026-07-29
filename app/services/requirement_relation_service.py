@@ -63,13 +63,17 @@ class RequirementRelationService:
         self._engine = engine or build_default_engine()
         self._deferred = deferred if deferred is not None else deferred_checks()
 
-    async def load_normalized(self, requirement_ids: list[str]) -> list[NormalizedRequirement]:
+    async def load_normalized(
+        self, requirement_ids: list[str], *, minimum: int = 2
+    ) -> list[NormalizedRequirement]:
         """Load and normalize requirements (shared with the phase-3 workflow).
 
         Reuses the exact validation and error codes of :meth:`analyze`.
+        ``minimum`` is additive for the hybrid API's single-requirement
+        completeness-only path; the default (2) keeps phase-2 semantics.
         """
 
-        requirement_uuids = self._parse_requirement_ids(requirement_ids)
+        requirement_uuids = self._parse_requirement_ids(requirement_ids, minimum=minimum)
         drafts = await self._load_drafts(requirement_uuids)
         return normalize_requirement_drafts(drafts)
 
@@ -101,9 +105,9 @@ class RequirementRelationService:
         )
 
     @staticmethod
-    def _parse_requirement_ids(raw_ids: list[str]) -> list[UUID]:
+    def _parse_requirement_ids(raw_ids: list[str], *, minimum: int = 2) -> list[UUID]:
         unique_ids: list[str] = sorted(set(raw_ids))
-        if len(unique_ids) < 2:
+        if len(unique_ids) < minimum:
             raise RequirementRelationError(
                 code="RELATION_ANALYSIS_NEEDS_TWO_REQUIREMENTS",
                 message="跨部门关系分析至少需要两条互不相同的需求。",

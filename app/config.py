@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(default=30.0, gt=0.0, le=120.0)
     llm_max_retries: int = Field(default=1, ge=0, le=3)
     llm_thinking: Literal["provider_default", "enabled", "disabled"] = "provider_default"
+    # Hybrid semantic analysis over a *real* (paid) provider is opt-in only.
+    # ``false`` (default) means the hybrid API refuses live semantic analysis
+    # with a stable configuration error instead of silently falling back.
+    allow_live_semantic_analysis: bool = False
     embedding_provider: Literal["fake", "openai_compatible"] = "fake"
     embedding_model: str = "fake-hash-embedding-v1"
     embedding_dimensions: int = Field(default=16, ge=4, le=4_096)

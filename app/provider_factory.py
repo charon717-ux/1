@@ -7,6 +7,8 @@ from app.interview.dialogue import (
 )
 from app.interview.fake_model import DeterministicFakeInterviewModel, InterviewExtractionModel
 from app.interview.llm_model import LLMInterviewDialogueModel, LLMInterviewExtractionModel
+from app.llm.base import LLMClient
+from app.llm.fake import FakeLLMClient
 from app.llm.openai_compatible import OpenAICompatibleLLMClient
 from app.retrieval.embedding import DeterministicHashEmbeddingProvider, EmbeddingProvider
 from app.retrieval.openai_compatible import OpenAICompatibleEmbeddingProvider
@@ -23,6 +25,19 @@ def build_interview_dialogue_model(settings: Settings) -> InterviewDialogueModel
     if settings.llm_provider == "fake":
         return DeterministicInterviewDialogueModel()
     return LLMInterviewDialogueModel(_build_llm_client(settings))
+
+
+def build_semantic_llm_client(settings: Settings) -> LLMClient:
+    """LLM client for the hybrid semantic conflict agent.
+
+    Authorization (``allow_live_semantic_analysis``) is checked by the caller
+    *before* this factory runs — this function never decides policy, it only
+    builds the client matching ``llm_provider``.
+    """
+
+    if settings.llm_provider == "fake":
+        return FakeLLMClient()
+    return _build_llm_client(settings)
 
 
 def build_embedding_provider(settings: Settings) -> EmbeddingProvider:

@@ -27,6 +27,7 @@ from app.schemas.agents import CapabilityMatchWeights
 from app.security.uploads import UploadPolicy
 from app.services.agent_workflow import AgentWorkflowService
 from app.services.document_ingestion import DocumentIngestionService
+from app.services.hybrid_conflict_analysis_service import HybridConflictAnalysisService
 from app.services.interviews import InterviewService
 from app.services.knowledge import KnowledgeRetrievalService
 from app.services.readiness import DatabaseReadinessProbe, ReadinessProbe
@@ -100,6 +101,19 @@ def get_requirement_relation_service(
 ) -> RequirementRelationService:
     return RequirementRelationService(
         requirement_repository=SqlAlchemyRequirementRepository(session),
+    )
+
+
+def get_hybrid_conflict_analysis_service(
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> HybridConflictAnalysisService:
+    return HybridConflictAnalysisService(
+        relation_service=RequirementRelationService(
+            requirement_repository=SqlAlchemyRequirementRepository(session),
+        ),
+        settings=settings,
+        knowledge_service=get_knowledge_service(session, settings),
     )
 
 
