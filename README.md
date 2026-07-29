@@ -8,7 +8,9 @@
 
 **阶段一基线已冻结**：工程基线、安全修复与可复现性建设完成。默认使用 Fake Provider，可在无网络、无 API 密钥环境下完整运行。
 
-实施状态以 [项目计划](docs/PROJECT_PLAN.md) 和 [阶段一报告](docs/phase-1-baseline.md) 为准。
+**阶段二已完成**：统一需求约束模型与确定性跨部门关系分析内核（无 LLM 自由判断、无 Tool Calling、无外部图数据库），可在 Fake 离线模式完整运行。
+
+实施状态以 [项目计划](docs/PROJECT_PLAN.md)、[阶段一报告](docs/phase-1-baseline.md) 和 [阶段二报告](docs/phase-2-deterministic-conflict-core.md) 为准。
 
 ## 当前已实现功能
 
@@ -26,13 +28,20 @@
 - 31 份公开政策原文与 SHA-256 锁文件
 - React 前端（工作台、上传、评测、安全边界）
 - Docker Compose（PostgreSQL/pgvector + FastAPI + Nginx）
+- **统一需求约束模型与确定性跨部门关系分析内核（阶段二）**：
+  - 统一 `NormalizedRequirement` 模型与 `RequirementDraft → NormalizedRequirement` 适配器（无 LLM、无猜测）
+  - 确定性三态比较（未知→不判冲突）+ 17 条成对规则、7 条单元缺项规则（重复/时间/空间/资源/责任/政策/依赖）
+  - 依赖关系图与闭环检测（Kahn 拓扑 + 迭代环检测，无 Neo4j）
+  - `POST /api/requirement-relations/analyze` 结构化输出：关系、缺项、延期检查、人工复核标记、依赖图
+  - 合成黄金集（25 案例/51 需求）确定性评测，12 项指标全绿，可复现
 
 ## 当前未实现功能
 
 以下功能尚未实现，不应在展示中声称已具备：
 
 - **Agent 工具调用（Tool Calling）**：当前 Agent 是确定性 Python 函数，不支持 LLM 自主选择工具
-- **跨部门需求冲突分析**：聚类、合并、冲突识别、依赖关系、协调事项均未实现
+- **冲突协调 Agent**：阶段二已交付确定性分析内核与 API，但尚无第三个 Agent 消费该内核生成自然语言协调建议
+- **资源容量上限检查**：`RESOURCE_CAPACITY_EXCEEDED` 已设计，因无可靠容量数据源（内部未公开信息），阶段二按安全边界诚实延期，仅作为 `deferred_checks` 返回
 - **政策版本状态机**：现行/修订/废止状态、新旧关联、上下位关系未实现
 - **ReAct 自主反思循环**：当前修订节点仅做字段拼接，无 LLM 观察-再决策
 - **证据页码引用**：PDF 解析不保留页码
@@ -213,11 +222,12 @@ $env:LARA_LLM_API_KEY = "你的密钥"
 - `POST /api/agent-runs/{run_id}/confirm`：人工确认或退回
 - `POST /api/evaluations/run`：执行批量评测
 - `GET /api/evaluations/summary`：读取最新报告
+- `POST /api/requirement-relations/analyze`：确定性跨部门关系分析（重复/冲突/依赖/缺项/人工复核）
 - `GET /docs`：OpenAPI 页面
 
 ## 交付文档
 
-- [阶段一报告](docs/phase-1-baseline.md)、[人工操作清单](docs/manual-actions.md)
+- [阶段一报告](docs/phase-1-baseline.md)、[阶段二报告](docs/phase-2-deterministic-conflict-core.md)、[人工操作清单](docs/manual-actions.md)
 - [架构](docs/architecture.md)、[产品范围](docs/product-scope.md)、[数据政策](docs/data-policy.md)、[安全说明](docs/security.md)
 - [API 摘要](docs/api.md)、[评测计划](docs/evaluation-plan.md)、[评测报告](docs/evaluation-report.md)
 - [Demo 脚本](docs/demo-script.md)、[面试问答](docs/interview-guide.md)、[简历描述](docs/resume-description.md)
