@@ -4,10 +4,10 @@ from io import BytesIO
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
-from app.security.content import ContentSecurityGateway
-from app.security.uploads import FileValidationError, UploadPolicy
 
 from app.schemas.domain import DataClassification
+from app.security.content import ContentSecurityGateway
+from app.security.uploads import FileValidationError, UploadPolicy
 from tests.helpers.documents import make_docx
 
 
