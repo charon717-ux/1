@@ -1,0 +1,781 @@
+{
+  "version": "conflict-rules-v1",
+  "description": "确定性跨部门关系分析内核黄金评测集。全部为合成数据，不代表任何真实部门、真实空域或真实政策。每个用例给出标准化需求输入与期望的关系/依赖/环路判定，用于回归验证规则引擎。",
+  "data_classification": "synthetic",
+  "cases": [
+    {
+      "case_id": "dup-exact-01",
+      "category": "duplicate",
+      "description": "两个部门对同一区域同一对象提出完全一致的巡查需求，应判定为精确重复。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c01-r1",
+          "source_requirement_id": "c01-r1",
+          "department": "水务部门",
+          "action": "operate",
+          "object_name": "河道",
+          "spatial_scope": {"region_codes": ["A区"]},
+          "raw_text": "水务部门计划在A区开展河道巡查（合成数据）。"
+        },
+        {
+          "requirement_id": "c01-r2",
+          "source_requirement_id": "c01-r2",
+          "department": "城管部门",
+          "action": "operate",
+          "object_name": "河道",
+          "spatial_scope": {"region_codes": ["A区"]},
+          "raw_text": "城管部门也计划在A区开展河道巡查（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c01-r1", "c01-r2"], "relation_type": "duplicate", "rule_id": "DUPLICATE_EXACT_NORMALIZED"}
+      ]
+    },
+    {
+      "case_id": "dup-overlap-02",
+      "category": "duplicate",
+      "description": "两条需求动作一致且关键字段高度重叠但空间范围不完全相同，应判定为疑似重复并要求人工复核。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c02-r1",
+          "source_requirement_id": "c02-r1",
+          "department": "城管部门",
+          "scenario_type": "urban_governance_inspection",
+          "action": "operate",
+          "object_name": "公园绿地",
+          "spatial_scope": {"region_codes": ["A区"]},
+          "constraints": ["所有结果必须人工复核"],
+          "raw_text": "城管部门计划巡查A区公园绿地（合成数据）。"
+        },
+        {
+          "requirement_id": "c02-r2",
+          "source_requirement_id": "c02-r2",
+          "department": "园林部门",
+          "scenario_type": "urban_governance_inspection",
+          "action": "operate",
+          "object_name": "公园绿地",
+          "spatial_scope": {"region_codes": ["A区"], "named_areas": ["滨江段"]},
+          "constraints": ["所有结果必须人工复核"],
+          "raw_text": "园林部门计划巡查A区滨江段公园绿地（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c02-r1", "c02-r2"], "relation_type": "duplicate", "rule_id": "DUPLICATE_HIGH_FIELD_OVERLAP"}
+      ]
+    },
+    {
+      "case_id": "temporal-prohibit-03",
+      "category": "temporal",
+      "description": "禁止类需求与运行类需求针对同一对象且时间窗口重叠，应判定为时间性冲突。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c03-r1",
+          "source_requirement_id": "c03-r1",
+          "department": "生态环境部门",
+          "action": "prohibit",
+          "object_name": "无人机飞行活动",
+          "time_window": {"start_date": "2026-07-01", "end_date": "2026-07-31"},
+          "raw_text": "候鸟迁徙期内禁止无人机飞行活动（合成数据）。"
+        },
+        {
+          "requirement_id": "c03-r2",
+          "source_requirement_id": "c03-r2",
+          "department": "文旅部门",
+          "action": "operate",
+          "object_name": "无人机飞行活动",
+          "time_window": {"start_date": "2026-07-15", "end_date": "2026-08-15"},
+          "raw_text": "暑期开展无人机飞行活动展演（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c03-r1", "c03-r2"], "relation_type": "temporal_conflict", "rule_id": "TEMPORAL_ALLOW_PROHIBIT_OVERLAP"}
+      ]
+    },
+    {
+      "case_id": "temporal-resource-04",
+      "category": "temporal",
+      "description": "同一起降场被一方独占、另一方共享使用且时间窗口重叠，应判定为时间性冲突。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c04-r1",
+          "source_requirement_id": "c04-r1",
+          "department": "应急部门",
+          "action": "operate",
+          "object_name": "应急演练",
+          "spatial_scope": {"region_codes": ["A区"]},
+          "time_window": {"start_date": "2026-05-01", "end_date": "2026-05-31"},
+          "resources": [{"resource_type": "起降场", "resource_id": "LZ-01", "usage_mode": "exclusive"}],
+          "raw_text": "应急演练期间独占使用LZ-01起降场（合成数据）。"
+        },
+        {
+          "requirement_id": "c04-r2",
+          "source_requirement_id": "c04-r2",
+          "department": "交通部门",
+          "action": "operate",
+          "object_name": "物流试点航线",
+          "spatial_scope": {"region_codes": ["B区"]},
+          "time_window": {"start_date": "2026-05-20", "end_date": "2026-06-10"},
+          "resources": [{"resource_type": "起降场", "resource_id": "LZ-01", "usage_mode": "shared"}],
+          "raw_text": "物流试点航线共享使用LZ-01起降场（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c04-r1", "c04-r2"], "relation_type": "temporal_conflict", "rule_id": "TEMPORAL_SHARED_EXCLUSIVE_RESOURCE_OVERLAP"}
+      ]
+    },
+    {
+      "case_id": "temporal-order-05",
+      "category": "temporal",
+      "description": "依赖方显式引用前置需求但开始日期早于前置需求结束日期，应同时产出依赖关系与时序冲突。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c05-r1",
+          "source_requirement_id": "c05-r1",
+          "department": "住建部门",
+          "action": "build",
+          "object_name": "通信基站",
+          "time_window": {"start_date": "2026-01-01", "end_date": "2026-06-30"},
+          "raw_text": "上半年完成通信基站建设（合成数据）。"
+        },
+        {
+          "requirement_id": "c05-r2",
+          "source_requirement_id": "c05-r2",
+          "department": "交通部门",
+          "action": "operate",
+          "object_name": "巡检航线",
+          "prerequisites": ["c05-r1"],
+          "time_window": {"start_date": "2026-03-01", "end_date": "2026-12-31"},
+          "raw_text": "巡检航线运营依赖通信基站建成，但计划3月启动（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c05-r1", "c05-r2"], "relation_type": "dependency", "rule_id": "DEPENDENCY_EXPLICIT_REFERENCE"},
+        {"pair": ["c05-r1", "c05-r2"], "relation_type": "temporal_conflict", "rule_id": "TEMPORAL_PREREQUISITE_ORDER_VIOLATION"}
+      ],
+      "expected_dependency_edges": [
+        {"prerequisite_id": "c05-r1", "dependent_id": "c05-r2"}
+      ]
+    },
+    {
+      "case_id": "spatial-prohibit-06",
+      "category": "spatial",
+      "description": "禁止类与运行类需求空间范围重叠但双方时间未知，应保留空间冲突并标记人工复核。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c06-r1",
+          "source_requirement_id": "c06-r1",
+          "department": "文物部门",
+          "action": "prohibit",
+          "object_name": "低空飞行",
+          "spatial_scope": {"named_areas": ["古城墙保护区"]},
+          "raw_text": "古城墙保护区内禁止低空飞行（合成数据）。"
+        },
+        {
+          "requirement_id": "c06-r2",
+          "source_requirement_id": "c06-r2",
+          "department": "文旅部门",
+          "action": "operate",
+          "object_name": "夜景航拍",
+          "spatial_scope": {"named_areas": ["古城墙保护区"]},
+          "raw_text": "计划在古城墙保护区开展夜景航拍（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c06-r1", "c06-r2"], "relation_type": "spatial_conflict", "rule_id": "SPATIAL_ALLOW_PROHIBIT_OVERLAP"}
+      ]
+    },
+    {
+      "case_id": "spatial-excluded-07",
+      "category": "spatial",
+      "description": "一方要求使用的命名区域被另一方显式排除，应判定为空间性冲突。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c07-r1",
+          "source_requirement_id": "c07-r1",
+          "department": "工信部门",
+          "action": "operate",
+          "object_name": "危化品巡检",
+          "spatial_scope": {"named_areas": ["化工园区"]},
+          "raw_text": "在化工园区开展危化品巡检（合成数据）。"
+        },
+        {
+          "requirement_id": "c07-r2",
+          "source_requirement_id": "c07-r2",
+          "department": "生态环境部门",
+          "action": "operate",
+          "object_name": "大气监测",
+          "spatial_scope": {"named_areas": ["沿江航道"], "excluded_areas": ["化工园区"]},
+          "raw_text": "沿江航道大气监测，明确排除化工园区（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c07-r1", "c07-r2"], "relation_type": "spatial_conflict", "rule_id": "SPATIAL_REQUIRED_EXCLUDED_OVERLAP"}
+      ]
+    },
+    {
+      "case_id": "spatial-exclusive-08",
+      "category": "spatial",
+      "description": "一方声明独占空域且另一方空间与时间均重叠，应判定为空间性冲突。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c08-r1",
+          "source_requirement_id": "c08-r1",
+          "department": "文旅部门",
+          "action": "operate",
+          "object_name": "灯光秀表演",
+          "spatial_scope": {"named_areas": ["会展中心上空"], "exclusive_use": true},
+          "time_window": {"start_date": "2026-09-01", "end_date": "2026-09-07", "start_time": "19:00:00", "end_time": "22:00:00"},
+          "raw_text": "会展中心上空独占开展无人机灯光秀（合成数据）。"
+        },
+        {
+          "requirement_id": "c08-r2",
+          "source_requirement_id": "c08-r2",
+          "department": "宣传部门",
+          "action": "operate",
+          "object_name": "航拍直播",
+          "spatial_scope": {"named_areas": ["会展中心上空"]},
+          "time_window": {"start_date": "2026-09-05", "end_date": "2026-09-10", "start_time": "20:00:00", "end_time": "21:00:00"},
+          "raw_text": "会展中心上空同期开展航拍直播（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c08-r1", "c08-r2"], "relation_type": "spatial_conflict", "rule_id": "SPATIAL_EXCLUSIVE_USE_OVERLAP"}
+      ]
+    },
+    {
+      "case_id": "resource-double-09",
+      "category": "resource",
+      "description": "同一空域走廊被两条需求在重叠时间内同时要求独占使用，应判定为资源双重占用。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c09-r1",
+          "source_requirement_id": "c09-r1",
+          "department": "公安部门",
+          "action": "operate",
+          "object_name": "安保巡逻",
+          "spatial_scope": {"region_codes": ["A区"]},
+          "time_window": {"start_date": "2026-10-01", "end_date": "2026-10-07"},
+          "resources": [{"resource_type": "空域走廊", "resource_id": "C-01", "usage_mode": "exclusive", "purpose": "安保巡逻"}],
+          "raw_text": "重大活动期间独占使用C-01空域走廊执行安保巡逻（合成数据）。"
+        },
+        {
+          "requirement_id": "c09-r2",
+          "source_requirement_id": "c09-r2",
+          "department": "交通部门",
+          "action": "operate",
+          "object_name": "物流配送",
+          "spatial_scope": {"region_codes": ["B区"]},
+          "time_window": {"start_date": "2026-10-05", "end_date": "2026-10-12"},
+          "resources": [{"resource_type": "空域走廊", "resource_id": "C-01", "usage_mode": "exclusive", "purpose": "物流配送"}],
+          "raw_text": "物流配送同期要求独占使用C-01空域走廊（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c09-r1", "c09-r2"], "relation_type": "resource_conflict", "rule_id": "RESOURCE_EXCLUSIVE_DOUBLE_BOOKING"}
+      ]
+    },
+    {
+      "case_id": "resource-double-review-10",
+      "category": "resource",
+      "description": "同一起降场被双方要求独占但时间信息缺失，应保留资源冲突并标记人工复核。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c10-r1",
+          "source_requirement_id": "c10-r1",
+          "department": "应急部门",
+          "action": "operate",
+          "object_name": "应急备勤",
+          "resources": [{"resource_type": "起降场", "resource_id": "LZ-02", "usage_mode": "exclusive"}],
+          "raw_text": "应急备勤要求独占LZ-02起降场，未明确时间（合成数据）。"
+        },
+        {
+          "requirement_id": "c10-r2",
+          "source_requirement_id": "c10-r2",
+          "department": "卫健部门",
+          "action": "operate",
+          "object_name": "医疗转运",
+          "resources": [{"resource_type": "起降场", "resource_id": "LZ-02", "usage_mode": "exclusive"}],
+          "raw_text": "医疗转运要求独占LZ-02起降场，未明确时间（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c10-r1", "c10-r2"], "relation_type": "resource_conflict", "rule_id": "RESOURCE_EXCLUSIVE_DOUBLE_BOOKING"}
+      ]
+    },
+    {
+      "case_id": "resource-incompatible-11",
+      "category": "resource",
+      "description": "同一频谱信道被声明用于两种不同用途，应判定为疑似用途不兼容并要求人工判断。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c11-r1",
+          "source_requirement_id": "c11-r1",
+          "department": "交通部门",
+          "action": "operate",
+          "object_name": "物流航线",
+          "spatial_scope": {"region_codes": ["A区"]},
+          "resources": [{"resource_type": "频谱信道", "resource_id": "CH-08", "usage_mode": "shared", "purpose": "物流数据回传"}],
+          "raw_text": "物流航线使用CH-08信道回传数据（合成数据）。"
+        },
+        {
+          "requirement_id": "c11-r2",
+          "source_requirement_id": "c11-r2",
+          "department": "公安部门",
+          "action": "operate",
+          "object_name": "治安巡逻",
+          "spatial_scope": {"region_codes": ["B区"]},
+          "resources": [{"resource_type": "频谱信道", "resource_id": "CH-08", "usage_mode": "shared", "purpose": "视频图传"}],
+          "raw_text": "治安巡逻使用CH-08信道进行视频图传（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c11-r1", "c11-r2"], "relation_type": "resource_conflict", "rule_id": "RESOURCE_INCOMPATIBLE_USE"}
+      ]
+    },
+    {
+      "case_id": "resp-leads-12",
+      "category": "responsibility",
+      "description": "两个部门对同一场景均声明唯一牵头，应判定为职责冲突。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c12-r1",
+          "source_requirement_id": "c12-r1",
+          "department": "城管部门",
+          "scenario_type": "urban_governance_inspection",
+          "object_name": "市容巡查",
+          "responsible_departments": ["城管部门"],
+          "exclusive_lead": true,
+          "raw_text": "城管部门声明唯一牵头城市治理巡查（合成数据）。"
+        },
+        {
+          "requirement_id": "c12-r2",
+          "source_requirement_id": "c12-r2",
+          "department": "水务部门",
+          "scenario_type": "urban_governance_inspection",
+          "object_name": "河道巡查",
+          "responsible_departments": ["水务部门"],
+          "exclusive_lead": true,
+          "raw_text": "水务部门声明唯一牵头城市治理巡查（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c12-r1", "c12-r2"], "relation_type": "responsibility_conflict", "rule_id": "RESPONSIBILITY_MULTIPLE_EXCLUSIVE_LEADS"}
+      ]
+    },
+    {
+      "case_id": "resp-approval-13",
+      "category": "responsibility",
+      "description": "两个部门对同一事项均声明独占审批权，应判定为审批归属冲突。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c13-r1",
+          "source_requirement_id": "c13-r1",
+          "department": "交通部门",
+          "action": "require",
+          "object_name": "无人机试飞活动审批",
+          "spatial_scope": {"region_codes": ["A区"]},
+          "responsible_departments": ["交通部门"],
+          "claims_sole_approval": true,
+          "raw_text": "交通部门声明独占无人机试飞活动审批权（合成数据）。"
+        },
+        {
+          "requirement_id": "c13-r2",
+          "source_requirement_id": "c13-r2",
+          "department": "应急部门",
+          "action": "require",
+          "object_name": "无人机试飞活动审批",
+          "spatial_scope": {"region_codes": ["B区"]},
+          "responsible_departments": ["应急部门"],
+          "claims_sole_approval": true,
+          "raw_text": "应急部门声明独占无人机试飞活动审批权（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c13-r1", "c13-r2"], "relation_type": "responsibility_conflict", "rule_id": "RESPONSIBILITY_APPROVAL_OWNERSHIP_CONFLICT"}
+      ]
+    },
+    {
+      "case_id": "dep-site-14",
+      "category": "dependency",
+      "description": "运营类需求依赖同一对象的建设类需求先行完成，应产出依赖关系与有向边。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c14-r1",
+          "source_requirement_id": "c14-r1",
+          "department": "住建部门",
+          "action": "build",
+          "object_name": "无人机起降场",
+          "raw_text": "住建部门负责建设无人机起降场（合成数据）。"
+        },
+        {
+          "requirement_id": "c14-r2",
+          "source_requirement_id": "c14-r2",
+          "department": "交通部门",
+          "action": "operate",
+          "object_name": "无人机起降场",
+          "raw_text": "交通部门计划运营无人机起降场（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c14-r1", "c14-r2"], "relation_type": "dependency", "rule_id": "DEPENDENCY_OPERATION_REQUIRES_SITE"}
+      ],
+      "expected_dependency_edges": [
+        {"prerequisite_id": "c14-r1", "dependent_id": "c14-r2"}
+      ]
+    },
+    {
+      "case_id": "dep-emergency-15",
+      "category": "dependency",
+      "description": "运营类需求的前置条件与另一需求提供的应急预案匹配，应产出依赖关系。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c15-r1",
+          "source_requirement_id": "c15-r1",
+          "department": "应急部门",
+          "action": "require",
+          "object_name": "应急预案",
+          "raw_text": "应急部门牵头编制低空飞行应急预案（合成数据）。"
+        },
+        {
+          "requirement_id": "c15-r2",
+          "source_requirement_id": "c15-r2",
+          "department": "交通部门",
+          "action": "operate",
+          "object_name": "城际物流航线",
+          "prerequisites": ["应急预案"],
+          "raw_text": "城际物流航线运营以应急预案落实为前置条件（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c15-r1", "c15-r2"], "relation_type": "dependency", "rule_id": "DEPENDENCY_OPERATION_REQUIRES_EMERGENCY_PLAN"}
+      ],
+      "expected_dependency_edges": [
+        {"prerequisite_id": "c15-r1", "dependent_id": "c15-r2"}
+      ]
+    },
+    {
+      "case_id": "dep-auth-16",
+      "category": "dependency",
+      "description": "数据共享类需求的前置条件与另一需求提供的数据共享协议匹配，应产出依赖关系。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c16-r1",
+          "source_requirement_id": "c16-r1",
+          "department": "政务数据部门",
+          "action": "require",
+          "object_name": "数据共享协议",
+          "raw_text": "政务数据部门负责签订数据共享协议（合成数据）。"
+        },
+        {
+          "requirement_id": "c16-r2",
+          "source_requirement_id": "c16-r2",
+          "department": "交通部门",
+          "action": "share",
+          "object_name": "交通流量数据",
+          "prerequisites": ["数据共享协议"],
+          "raw_text": "交通流量数据共享以数据共享协议为前置条件（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c16-r1", "c16-r2"], "relation_type": "dependency", "rule_id": "DEPENDENCY_DATA_SHARE_REQUIRES_AUTHORIZATION"}
+      ],
+      "expected_dependency_edges": [
+        {"prerequisite_id": "c16-r1", "dependent_id": "c16-r2"}
+      ]
+    },
+    {
+      "case_id": "dep-cycle-17",
+      "category": "dependency",
+      "description": "三条需求通过显式引用构成循环依赖，应完整报告三条依赖关系并检出环路。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c17-r1",
+          "source_requirement_id": "c17-r1",
+          "department": "交通部门",
+          "object_name": "航线开通",
+          "prerequisites": ["c17-r2"],
+          "raw_text": "航线开通以场地建设完成为前置条件（合成数据）。"
+        },
+        {
+          "requirement_id": "c17-r2",
+          "source_requirement_id": "c17-r2",
+          "department": "住建部门",
+          "object_name": "场地建设",
+          "prerequisites": ["c17-r3"],
+          "raw_text": "场地建设以资金拨付到位为前置条件（合成数据）。"
+        },
+        {
+          "requirement_id": "c17-r3",
+          "source_requirement_id": "c17-r3",
+          "department": "财政部门",
+          "object_name": "资金拨付",
+          "prerequisites": ["c17-r1"],
+          "raw_text": "资金拨付以航线开通验收为前置条件（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c17-r1", "c17-r2"], "relation_type": "dependency", "rule_id": "DEPENDENCY_EXPLICIT_REFERENCE"},
+        {"pair": ["c17-r2", "c17-r3"], "relation_type": "dependency", "rule_id": "DEPENDENCY_EXPLICIT_REFERENCE"},
+        {"pair": ["c17-r1", "c17-r3"], "relation_type": "dependency", "rule_id": "DEPENDENCY_EXPLICIT_REFERENCE"}
+      ],
+      "expected_dependency_edges": [
+        {"prerequisite_id": "c17-r2", "dependent_id": "c17-r1"},
+        {"prerequisite_id": "c17-r3", "dependent_id": "c17-r2"},
+        {"prerequisite_id": "c17-r1", "dependent_id": "c17-r3"}
+      ],
+      "expected_has_cycle": true
+    },
+    {
+      "case_id": "policy-hard-18",
+      "category": "policy",
+      "description": "同一约束对象同时存在禁止类与强制要求类政策约束，应判定为政策冲突。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c18-r1",
+          "source_requirement_id": "c18-r1",
+          "department": "生态环境部门",
+          "policy_constraints": [
+            {"constraint_id": "pc-18-1", "kind": "prohibit", "subject": "夜间飞行", "policy_reference": "合成政策文件A", "evidence_available": true}
+          ],
+          "raw_text": "引用合成政策文件A：禁止夜间飞行（合成数据）。"
+        },
+        {
+          "requirement_id": "c18-r2",
+          "source_requirement_id": "c18-r2",
+          "department": "交通部门",
+          "policy_constraints": [
+            {"constraint_id": "pc-18-2", "kind": "must", "subject": "夜间飞行", "policy_reference": "合成政策文件B", "evidence_available": true}
+          ],
+          "raw_text": "引用合成政策文件B：夜间飞行必须开展（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c18-r1", "c18-r2"], "relation_type": "policy_conflict", "rule_id": "POLICY_ALLOW_PROHIBIT_CONFLICT"}
+      ]
+    },
+    {
+      "case_id": "policy-soft-19",
+      "category": "policy",
+      "description": "同一约束对象同时存在应当类与禁止类政策约束，应判定为政策冲突（非强制级）。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c19-r1",
+          "source_requirement_id": "c19-r1",
+          "department": "文旅部门",
+          "policy_constraints": [
+            {"constraint_id": "pc-19-1", "kind": "should", "subject": "景区低空游览", "policy_reference": "合成政策文件C", "evidence_available": true}
+          ],
+          "raw_text": "引用合成政策文件C：应当发展景区低空游览（合成数据）。"
+        },
+        {
+          "requirement_id": "c19-r2",
+          "source_requirement_id": "c19-r2",
+          "department": "文物部门",
+          "policy_constraints": [
+            {"constraint_id": "pc-19-2", "kind": "prohibit", "subject": "景区低空游览", "policy_reference": "合成政策文件D", "evidence_available": true}
+          ],
+          "raw_text": "引用合成政策文件D：禁止景区低空游览（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c19-r1", "c19-r2"], "relation_type": "policy_conflict", "rule_id": "POLICY_ALLOW_PROHIBIT_CONFLICT"}
+      ]
+    },
+    {
+      "case_id": "dep-chain-20",
+      "category": "dependency",
+      "description": "运营需求既显式引用又按对象匹配依赖建设需求，且时序满足前置约束，应产出两条依赖关系且无时序冲突。",
+      "is_negative": false,
+      "requirements": [
+        {
+          "requirement_id": "c20-r1",
+          "source_requirement_id": "c20-r1",
+          "department": "住建部门",
+          "action": "build",
+          "object_name": "无人机起降场",
+          "time_window": {"start_date": "2026-01-01", "end_date": "2026-06-30"},
+          "raw_text": "上半年完成无人机起降场建设（合成数据）。"
+        },
+        {
+          "requirement_id": "c20-r2",
+          "source_requirement_id": "c20-r2",
+          "department": "交通部门",
+          "action": "operate",
+          "object_name": "无人机起降场",
+          "prerequisites": ["c20-r1"],
+          "time_window": {"start_date": "2026-08-01", "end_date": "2026-12-31"},
+          "raw_text": "下半年启动无人机起降场运营（合成数据）。"
+        }
+      ],
+      "expected_relations": [
+        {"pair": ["c20-r1", "c20-r2"], "relation_type": "dependency", "rule_id": "DEPENDENCY_EXPLICIT_REFERENCE"},
+        {"pair": ["c20-r1", "c20-r2"], "relation_type": "dependency", "rule_id": "DEPENDENCY_OPERATION_REQUIRES_SITE"}
+      ],
+      "expected_dependency_edges": [
+        {"prerequisite_id": "c20-r1", "dependent_id": "c20-r2"}
+      ]
+    },
+    {
+      "case_id": "neg-disjoint-21",
+      "category": "negative",
+      "description": "两条需求区域不同、对象不同、无共享资源，不应产出任何关系。",
+      "is_negative": true,
+      "requirements": [
+        {
+          "requirement_id": "c21-r1",
+          "source_requirement_id": "c21-r1",
+          "department": "水务部门",
+          "action": "operate",
+          "object_name": "河道巡查",
+          "spatial_scope": {"region_codes": ["A区"]},
+          "constraints": ["结果人工复核"],
+          "raw_text": "A区河道巡查（合成数据）。"
+        },
+        {
+          "requirement_id": "c21-r2",
+          "source_requirement_id": "c21-r2",
+          "department": "交通部门",
+          "action": "operate",
+          "object_name": "桥梁巡检",
+          "spatial_scope": {"region_codes": ["B区"]},
+          "constraints": ["不输出结构鉴定结论"],
+          "raw_text": "B区桥梁巡检（合成数据）。"
+        }
+      ],
+      "expected_relations": []
+    },
+    {
+      "case_id": "neg-time-22",
+      "category": "negative",
+      "description": "禁止类与运行类需求空间重叠但日期区间完全错开，不应产出冲突。",
+      "is_negative": true,
+      "requirements": [
+        {
+          "requirement_id": "c22-r1",
+          "source_requirement_id": "c22-r1",
+          "department": "生态环境部门",
+          "action": "prohibit",
+          "object_name": "试飞活动",
+          "spatial_scope": {"named_areas": ["示范空域"]},
+          "time_window": {"start_date": "2026-01-01", "end_date": "2026-03-31"},
+          "raw_text": "一季度示范空域内禁止试飞活动（合成数据）。"
+        },
+        {
+          "requirement_id": "c22-r2",
+          "source_requirement_id": "c22-r2",
+          "department": "工信部门",
+          "action": "operate",
+          "object_name": "试飞活动",
+          "spatial_scope": {"named_areas": ["示范空域"]},
+          "time_window": {"start_date": "2026-04-01", "end_date": "2026-06-30"},
+          "raw_text": "二季度在示范空域开展试飞活动（合成数据）。"
+        }
+      ],
+      "expected_relations": []
+    },
+    {
+      "case_id": "neg-shared-23",
+      "category": "negative",
+      "description": "同一资源被双方以共享模式用于相同用途，不应产出资源冲突。",
+      "is_negative": true,
+      "requirements": [
+        {
+          "requirement_id": "c23-r1",
+          "source_requirement_id": "c23-r1",
+          "department": "交通部门",
+          "action": "operate",
+          "object_name": "干线物流",
+          "spatial_scope": {"region_codes": ["A区"]},
+          "resources": [{"resource_type": "频谱信道", "resource_id": "CH-09", "usage_mode": "shared", "purpose": "数据回传"}],
+          "raw_text": "干线物流共享使用CH-09信道回传数据（合成数据）。"
+        },
+        {
+          "requirement_id": "c23-r2",
+          "source_requirement_id": "c23-r2",
+          "department": "水务部门",
+          "action": "operate",
+          "object_name": "水情监测",
+          "spatial_scope": {"region_codes": ["B区"]},
+          "resources": [{"resource_type": "频谱信道", "resource_id": "CH-09", "usage_mode": "shared", "purpose": "数据回传"}],
+          "raw_text": "水情监测共享使用CH-09信道回传数据（合成数据）。"
+        }
+      ],
+      "expected_relations": []
+    },
+    {
+      "case_id": "neg-lead-24",
+      "category": "negative",
+      "description": "同一场景中仅一方声明唯一牵头，另一方明确为配合方，不应产出职责冲突。",
+      "is_negative": true,
+      "requirements": [
+        {
+          "requirement_id": "c24-r1",
+          "source_requirement_id": "c24-r1",
+          "department": "应急部门",
+          "scenario_type": "emergency_flood_control",
+          "object_name": "防汛巡查",
+          "responsible_departments": ["应急部门"],
+          "exclusive_lead": true,
+          "raw_text": "应急部门唯一牵头防汛巡查（合成数据）。"
+        },
+        {
+          "requirement_id": "c24-r2",
+          "source_requirement_id": "c24-r2",
+          "department": "水务部门",
+          "scenario_type": "emergency_flood_control",
+          "object_name": "堤防复核",
+          "responsible_departments": ["水务部门"],
+          "exclusive_lead": false,
+          "raw_text": "水务部门作为配合方开展堤防复核（合成数据）。"
+        }
+      ],
+      "expected_relations": []
+    },
+    {
+      "case_id": "neg-policy-25",
+      "category": "negative",
+      "description": "两条需求引用的政策约束同向（均为强制要求），不应产出政策冲突。",
+      "is_negative": true,
+      "requirements": [
+        {
+          "requirement_id": "c25-r1",
+          "source_requirement_id": "c25-r1",
+          "department": "交通部门",
+          "policy_constraints": [
+            {"constraint_id": "pc-25-1", "kind": "must", "subject": "无人机实名登记", "policy_reference": "合成政策文件E", "evidence_available": true}
+          ],
+          "raw_text": "引用合成政策文件E：无人机必须实名登记（合成数据）。"
+        },
+        {
+          "requirement_id": "c25-r2",
+          "source_requirement_id": "c25-r2",
+          "department": "公安部门",
+          "policy_constraints": [
+            {"constraint_id": "pc-25-2", "kind": "must", "subject": "无人机实名登记", "policy_reference": "合成政策文件F", "evidence_available": true}
+          ],
+          "raw_text": "引用合成政策文件F：无人机必须实名登记（合成数据）。"
+        }
+      ],
+      "expected_relations": []
+    }
+  ]
+}
