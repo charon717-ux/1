@@ -12,7 +12,10 @@ are deliberately separate from the internal workflow models
 * the response is a redacted, truthful projection of the workflow result —
   no full prompts, no API keys, no raw policy documents, no unsafe input;
 * ``final_status`` (business state) stays strictly separated from
-  ``error_code`` (machine-readable failure reason).
+  ``error_code`` (machine-readable failure reason). A non-empty ``error_code``
+  is required when ``final_status`` is ``failed``, forbidden when ``completed``,
+  and optional-but-known on the holding/degradation states
+  (``waiting_for_human`` / ``needs_more_information`` / ``manual_intervention_required``).
 """
 
 from __future__ import annotations
@@ -22,7 +25,7 @@ from typing import Self
 
 from pydantic import Field, field_validator, model_validator
 
-from app.schemas.hybrid_conflict import NodeTrace
+from app.schemas.hybrid_conflict import HybridWorkflowErrorCode, NodeTrace
 from app.schemas.requirement_analysis import AnalysisModel
 from app.schemas.semantic_conflict import (
     CoordinationSuggestion,
@@ -38,6 +41,10 @@ SERVER_MAX_LLM_CALLS = 3
 SERVER_MAX_TOOL_CALLS = 6
 SERVER_MAX_WORKFLOW_STEPS = 8
 SERVER_MAX_REVISION_COUNT = 1
+
+#: Every value the central workflow error-code enum can take. Used to reject
+#: arbitrary / generic reason strings on non-failed responses.
+_KNOWN_WORKFLOW_ERROR_CODES = frozenset(code.value for code in HybridWorkflowErrorCode)
 
 
 class HybridConflictAnalysisRequest(AnalysisModel):
@@ -132,7 +139,29 @@ class HybridConflictAnalysisResponse(AnalysisModel):
     notes: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def error_code_only_on_failure(self) -> Self:
-        if self.error_code is not None and self.final_status is not FinalStatus.FAILED:
-            raise ValueError("error_code may only be set when final_status is failed")
+    def error_code_state_consistency(self) -> Self:
+        """Reason codes are permitted on non-failed business states.
+
+        * ``COMPLETED`` must carry no ``error_code`` (it succeeded).
+        * ``FAILED`` must carry a non-empty ``error_code``.
+        * Holding/degradation states (``WAITING_FOR_HUMAN``,
+          ``NEEDS_MORE_INFORMATION``, ``MANUAL_INTERVENTION_REQUIRED``) may carry
+          a *known* workflow reason code so degraded runs stay debuggable. An
+          arbitrary or generic ``UNKNOWN_ERROR`` string is rejected, so callers
+          can trust the vocabulary — business reason codes are never rewritten
+          into a generic catch-all.
+        """
+
+        if self.final_status is FinalStatus.COMPLETED:
+            if self.error_code is not None:
+                raise ValueError("error_code must be null when final_status is completed")
+            return self
+        if self.final_status is FinalStatus.FAILED:
+            if not self.error_code:
+                raise ValueError("error_code must be set when final_status is failed")
+            return self
+        if self.error_code is not None and self.error_code not in _KNOWN_WORKFLOW_ERROR_CODES:
+            raise ValueError(
+                "error_code for a non-failed state must be a known workflow reason code"
+            )
         return self

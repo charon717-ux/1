@@ -47,7 +47,10 @@ async def analyze_requirement_relations(
         "未授权时返回稳定配置错误而非静默降级。"
         "预算耗尽、语义弃权等属于业务降级状态（HTTP 200，"
         "由 `final_status` 表达），仅请求/资源类错误映射为 4xx。"
-        "`error_code` 只在 `final_status=failed` 时出现。"
+        "`error_code` 仅在 `final_status=failed` 时必填；在 `completed` 时必须为"
+        "空；在 `waiting_for_human` / `needs_more_information` / "
+        "`manual_intervention_required` 等持有态中可携带已知工作流原因码"
+        "（如预算耗尽、证据不足、注入命中），不得改写为通用 UNKNOWN_ERROR。"
         "接口幂等：不落库、不修改任何需求。"
     ),
     responses={
@@ -55,6 +58,12 @@ async def analyze_requirement_relations(
         403: {"description": "实时语义分析未获服务端授权"},
         404: {"description": "部分需求不存在"},
         422: {"description": "请求体校验失败（空白/重复标识、越界预算、未知字段）"},
+        503: {
+            "description": (
+                "真实模型 Provider 未正确配置（SEMANTIC_PROVIDER_NOT_CONFIGURED）："
+                "缺少 API Key 或 API Base，无法执行实时语义分析。"
+            )
+        },
     },
 )
 async def analyze_hybrid_conflicts(

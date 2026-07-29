@@ -170,12 +170,58 @@ def test_response_rejects_unknown_fields() -> None:
         _minimal_response(system_prompt="leaked")
 
 
-def test_response_error_code_requires_failed_status() -> None:
+def test_response_completed_rejects_any_error_code() -> None:
+    # COMPLETED must be null regardless of whether the code is "known".
     with pytest.raises(ValidationError):
-        _minimal_response(error_code="WORKFLOW_TIMEOUT")
+        _minimal_response(final_status=FinalStatus.COMPLETED, error_code="WORKFLOW_TIMEOUT")
+    with pytest.raises(ValidationError):
+        _minimal_response(final_status=FinalStatus.COMPLETED, error_code="SOME_RANDOM_CODE")
+
+
+def test_response_failed_requires_non_empty_error_code() -> None:
+    with pytest.raises(ValidationError):
+        _minimal_response(final_status=FinalStatus.FAILED, error_code=None)
+    with pytest.raises(ValidationError):
+        _minimal_response(final_status=FinalStatus.FAILED, error_code="")
 
 
 def test_response_allows_error_code_when_failed() -> None:
     response = _minimal_response(final_status=FinalStatus.FAILED, error_code="WORKFLOW_TIMEOUT")
     assert response.error_code == "WORKFLOW_TIMEOUT"
     assert response.final_status is FinalStatus.FAILED
+
+
+def test_response_waiting_for_human_allows_known_reason_codes() -> None:
+    for code in ("LLM_CALL_BUDGET_EXHAUSTED", "TOOL_EXECUTION_FAILED"):
+        response = _minimal_response(final_status=FinalStatus.WAITING_FOR_HUMAN, error_code=code)
+        assert response.error_code == code
+        assert response.final_status is FinalStatus.WAITING_FOR_HUMAN
+
+
+def test_response_needs_more_information_allows_known_reason_code() -> None:
+    response = _minimal_response(
+        final_status=FinalStatus.NEEDS_MORE_INFORMATION,
+        error_code="POLICY_EVIDENCE_INSUFFICIENT",
+    )
+    assert response.error_code == "POLICY_EVIDENCE_INSUFFICIENT"
+    assert response.final_status is FinalStatus.NEEDS_MORE_INFORMATION
+
+
+def test_response_manual_intervention_allows_injection_code() -> None:
+    response = _minimal_response(
+        final_status=FinalStatus.MANUAL_INTERVENTION_REQUIRED,
+        error_code="PROMPT_INJECTION_SIGNAL_DETECTED",
+    )
+    assert response.error_code == "PROMPT_INJECTION_SIGNAL_DETECTED"
+    assert response.final_status is FinalStatus.MANUAL_INTERVENTION_REQUIRED
+
+
+def test_response_non_failed_rejects_unknown_reason_code() -> None:
+    # A generic catch-all / arbitrary string is never allowed on non-failed states.
+    with pytest.raises(ValidationError):
+        _minimal_response(final_status=FinalStatus.WAITING_FOR_HUMAN, error_code="UNKNOWN_ERROR")
+    with pytest.raises(ValidationError):
+        _minimal_response(
+            final_status=FinalStatus.MANUAL_INTERVENTION_REQUIRED,
+            error_code="GENERIC_FAILURE",
+        )
