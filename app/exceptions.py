@@ -12,6 +12,7 @@ from app.services.agent_workflow import AgentWorkflowError
 from app.services.document_ingestion import DocumentProcessingError
 from app.services.interviews import InterviewError
 from app.services.knowledge import KnowledgeRetrievalError
+from app.services.requirement_relation_service import RequirementRelationError
 
 
 class ApiError(Exception):
@@ -72,6 +73,15 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AgentWorkflowError)
     async def handle_agent_workflow_error(
         _request: Request, exc: AgentWorkflowError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"error": {"code": exc.code, "message": exc.message}},
+        )
+
+    @app.exception_handler(RequirementRelationError)
+    async def handle_requirement_relation_error(
+        _request: Request, exc: RequirementRelationError
     ) -> JSONResponse:
         return JSONResponse(
             status_code=exc.status_code,

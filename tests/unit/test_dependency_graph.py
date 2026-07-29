@@ -56,9 +56,7 @@ class TestEdgesFromRelations:
         assert edges_from_relations([non_dependency_relation()]) == []
 
     def test_skips_relations_without_direction(self) -> None:
-        relation = dependency_relation("req-a", "req-b").model_copy(
-            update={"evidence_values": {}}
-        )
+        relation = dependency_relation("req-a", "req-b").model_copy(update={"evidence_values": {}})
         assert edges_from_relations([relation]) == []
 
     def test_deduplicates_identical_edges(self) -> None:
@@ -85,9 +83,7 @@ class TestBuildDependencyGraph:
             [dependency_relation("req-a", "req-b")],
         )
         assert set(graph.topological_order) == {"req-a", "req-b", "req-x"}
-        assert graph.topological_order.index("req-a") < graph.topological_order.index(
-            "req-b"
-        )
+        assert graph.topological_order.index("req-a") < graph.topological_order.index("req-b")
 
     def test_cycle_is_reported_not_raised(self) -> None:
         graph = build_dependency_graph(

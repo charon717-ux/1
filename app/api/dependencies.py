@@ -30,6 +30,7 @@ from app.services.document_ingestion import DocumentIngestionService
 from app.services.interviews import InterviewService
 from app.services.knowledge import KnowledgeRetrievalService
 from app.services.readiness import DatabaseReadinessProbe, ReadinessProbe
+from app.services.requirement_relation_service import RequirementRelationService
 
 
 def get_readiness_probe() -> ReadinessProbe:
@@ -91,6 +92,14 @@ def get_knowledge_service(
         embedding_provider=build_embedding_provider(settings),
         reranker=build_reranker(settings),
         reranker_candidate_limit=settings.reranker_candidate_limit,
+    )
+
+
+def get_requirement_relation_service(
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> RequirementRelationService:
+    return RequirementRelationService(
+        requirement_repository=SqlAlchemyRequirementRepository(session),
     )
 
 
