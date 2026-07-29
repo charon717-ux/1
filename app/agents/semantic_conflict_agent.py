@@ -121,6 +121,18 @@ class SemanticConflictAgent:
         self._temperature = temperature
         self._max_tokens = max_tokens
 
+    @property
+    def max_llm_calls_per_pair(self) -> int:
+        """Worst-case LLM calls for one pair (used for global budgeting)."""
+
+        return self._max_llm_calls
+
+    @property
+    def max_tool_calls_per_pair(self) -> int:
+        """Worst-case tool calls for one pair (used for global budgeting)."""
+
+        return self._max_tool_calls
+
     async def analyze_pair(
         self,
         left: NormalizedRequirement,
@@ -343,6 +355,7 @@ class SemanticConflictAgent:
                 responsible_parties=list(s.get("responsible_parties", [])),
                 related_relation_ids=list(s.get("related_relation_ids", [])),
                 evidence_refs=[],
+                generation_source="llm",
             )
             for s in parsed.get("coordination_suggestions", []) or []
             if s.get("suggestion_type")

@@ -31,6 +31,9 @@ class RelationType(StrEnum):
     POLICY_CONFLICT = "policy_conflict"
     DEPENDENCY = "dependency"
     INFORMATION_GAP = "information_gap"
+    #: Produced only by the semantic layer (judgment_source=llm); the
+    #: deterministic engine never emits this type.
+    OBJECTIVE_CONFLICT = "objective_conflict"
 
 
 class RelationSeverity(StrEnum):

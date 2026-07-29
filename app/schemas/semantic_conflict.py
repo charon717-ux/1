@@ -21,7 +21,7 @@ import hashlib
 import json
 from datetime import datetime
 from enum import StrEnum
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
@@ -94,12 +94,14 @@ class CoordinationSuggestionType(StrEnum):
 
 
 class CoordinationSuggestion(AnalysisModel):
+    suggestion_id: str | None = Field(default=None, max_length=128)
     suggestion_type: CoordinationSuggestionType
     related_relation_ids: list[str] = Field(default_factory=list)
     suggested_action: str = Field(min_length=1, max_length=1000)
     responsible_parties: list[str] = Field(default_factory=list)
     evidence_refs: list[EvidenceReference] = Field(default_factory=list)
     requires_human_confirmation: bool = True
+    generation_source: Literal["rule_template", "llm", "hybrid"] = "rule_template"
 
     @model_validator(mode="after")
     def reject_approval_language(self) -> Self:
@@ -336,10 +338,13 @@ class HybridAnalysisRequest(AnalysisModel):
 
 
 class FinalStatus(StrEnum):
+    """Business status of a hybrid analysis. Never abused as an error code."""
+
     COMPLETED = "completed"
-    COMPLETED_WITH_HUMAN_REVIEW = "completed_with_human_review"
+    WAITING_FOR_HUMAN = "waiting_for_human"
+    NEEDS_MORE_INFORMATION = "needs_more_information"
     MANUAL_INTERVENTION_REQUIRED = "manual_intervention_required"
-    REJECTED = "rejected"
+    FAILED = "failed"
 
 
 class HybridAnalysisResponse(AnalysisModel):

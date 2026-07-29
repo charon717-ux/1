@@ -22,6 +22,7 @@ from app.domain.dependency_graph import build_dependency_graph
 from app.domain.requirement_adapter import normalize_requirement_drafts
 from app.repositories.requirements import RequirementRepository
 from app.schemas.domain import RequirementDraft
+from app.schemas.requirement_analysis import NormalizedRequirement
 from app.schemas.requirement_relations import (
     ConflictAnalysisRequest,
     ConflictAnalysisResponse,
@@ -61,6 +62,16 @@ class RequirementRelationService:
         self._repository = requirement_repository
         self._engine = engine or build_default_engine()
         self._deferred = deferred if deferred is not None else deferred_checks()
+
+    async def load_normalized(self, requirement_ids: list[str]) -> list[NormalizedRequirement]:
+        """Load and normalize requirements (shared with the phase-3 workflow).
+
+        Reuses the exact validation and error codes of :meth:`analyze`.
+        """
+
+        requirement_uuids = self._parse_requirement_ids(requirement_ids)
+        drafts = await self._load_drafts(requirement_uuids)
+        return normalize_requirement_drafts(drafts)
 
     async def analyze(self, request: ConflictAnalysisRequest) -> ConflictAnalysisResponse:
         requirement_uuids = self._parse_requirement_ids(request.requirement_ids)
@@ -138,32 +149,39 @@ class RequirementRelationService:
         relations: list[RequirementRelation],
         issues: list[RequirementIssue],
     ) -> ConflictAnalysisSummary:
-        relations_by_type: dict[str, int] = {}
-        for relation in relations:
-            key = relation.relation_type.value
-            relations_by_type[key] = relations_by_type.get(key, 0) + 1
+        return summarize_relations(relations, issues)
 
-        conflict_count = sum(
-            1 for relation in relations if relation.relation_type in _CONFLICT_RELATION_TYPES
-        )
-        issue_conflicts = sum(
-            1 for issue in issues if issue.relation_type in _CONFLICT_RELATION_TYPES
-        )
-        policy_conflict_count = sum(
-            1 for relation in relations if relation.relation_type is RelationType.POLICY_CONFLICT
-        ) + sum(1 for issue in issues if issue.relation_type is RelationType.POLICY_CONFLICT)
-        human_review_count = sum(
-            1 for relation in relations if relation.requires_human_review
-        ) + sum(1 for issue in issues if issue.requires_human_review)
 
-        return ConflictAnalysisSummary(
-            conflict_count=conflict_count + issue_conflicts,
-            duplicate_count=relations_by_type.get(RelationType.DUPLICATE.value, 0),
-            dependency_count=relations_by_type.get(RelationType.DEPENDENCY.value, 0),
-            information_gap_count=sum(
-                1 for issue in issues if issue.relation_type is RelationType.INFORMATION_GAP
-            ),
-            policy_conflict_count=policy_conflict_count,
-            human_review_count=human_review_count,
-            relations_by_type=dict(sorted(relations_by_type.items())),
-        )
+def summarize_relations(
+    relations: list[RequirementRelation],
+    issues: list[RequirementIssue],
+) -> ConflictAnalysisSummary:
+    """Deterministic summary over relations/issues (shared with phase 3)."""
+
+    relations_by_type: dict[str, int] = {}
+    for relation in relations:
+        key = relation.relation_type.value
+        relations_by_type[key] = relations_by_type.get(key, 0) + 1
+
+    conflict_count = sum(
+        1 for relation in relations if relation.relation_type in _CONFLICT_RELATION_TYPES
+    )
+    issue_conflicts = sum(1 for issue in issues if issue.relation_type in _CONFLICT_RELATION_TYPES)
+    policy_conflict_count = sum(
+        1 for relation in relations if relation.relation_type is RelationType.POLICY_CONFLICT
+    ) + sum(1 for issue in issues if issue.relation_type is RelationType.POLICY_CONFLICT)
+    human_review_count = sum(1 for relation in relations if relation.requires_human_review) + sum(
+        1 for issue in issues if issue.requires_human_review
+    )
+
+    return ConflictAnalysisSummary(
+        conflict_count=conflict_count + issue_conflicts,
+        duplicate_count=relations_by_type.get(RelationType.DUPLICATE.value, 0),
+        dependency_count=relations_by_type.get(RelationType.DEPENDENCY.value, 0),
+        information_gap_count=sum(
+            1 for issue in issues if issue.relation_type is RelationType.INFORMATION_GAP
+        ),
+        policy_conflict_count=policy_conflict_count,
+        human_review_count=human_review_count,
+        relations_by_type=dict(sorted(relations_by_type.items())),
+    )
