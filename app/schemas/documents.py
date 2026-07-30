@@ -64,10 +64,26 @@ class ParsedTable(DocumentModel):
     rows: list[list[str | None]] = Field(default_factory=list)
 
 
+class ParsedPage(DocumentModel):
+    """A page's character span within the concatenated document text.
+
+    ``start_char``/``end_char`` are offsets into ``ParsedDocument.text`` so a
+    later chunk can recover its 1-based ``page_start``/``page_end`` without
+    re-parsing. PDFs must populate this; non-PDF formats may leave it empty and
+    use ``section``/``paragraph``/``character_range`` locators instead.
+    """
+
+    page_number: int = Field(ge=1)
+    start_char: int = Field(ge=0)
+    end_char: int = Field(ge=0)
+    text: str = Field(default="")
+
+
 class ParsedDocument(DocumentModel):
     text: str
     metadata: dict[str, Any] = Field(default_factory=dict)
     tables: list[ParsedTable] = Field(default_factory=list)
+    pages: list[ParsedPage] = Field(default_factory=list)
 
 
 class ValidatedUpload(DocumentModel):
