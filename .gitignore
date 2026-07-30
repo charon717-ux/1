@@ -32,6 +32,11 @@ output/playwright/
 uploads/
 artifacts/*
 !artifacts/baseline/
+!artifacts/evaluation/
+artifacts/evaluation/*
+!artifacts/evaluation/semantic-conflicts-v1/
+artifacts/evaluation/semantic-conflicts-v1/*
+!artifacts/evaluation/semantic-conflicts-v1/holdout-manifest.json
 *.log
 *.db
 *.sqlite
