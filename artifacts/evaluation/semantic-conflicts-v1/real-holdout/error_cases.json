@@ -1,0 +1,1002 @@
+[
+  {
+    "strategy": "deterministic_only",
+    "case_id": "HOV2-301",
+    "error_type": "false_negative",
+    "detail": "pair ('HOV2-301-1', 'HOV2-301-2'): expected semantic_duplicate, nothing predicted",
+    "predicted": null,
+    "expected": "semantic_duplicate"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "HOV2-302",
+    "error_type": "false_negative",
+    "detail": "pair ('HOV2-302-1', 'HOV2-302-2'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "HOV2-303",
+    "error_type": "false_negative",
+    "detail": "pair ('HOV2-303-1', 'HOV2-303-2'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-022",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-024",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-026",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-028",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-030",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity, nothing predicted",
+    "predicted": null,
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-032",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity, nothing predicted",
+    "predicted": null,
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-034",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity, nothing predicted",
+    "predicted": null,
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-036",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity, nothing predicted",
+    "predicted": null,
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-038",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-040",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-042",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-044",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-046",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-074",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R3'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-076",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R3'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-078",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R3'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-068",
+    "error_type": "missing_required_tool",
+    "detail": "expected >= 1 call(s) of analyze_deterministic_relations, got 0",
+    "predicted": 0,
+    "expected": 1
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-070",
+    "error_type": "missing_required_tool",
+    "detail": "expected >= 1 call(s) of analyze_deterministic_relations, got 0",
+    "predicted": 0,
+    "expected": 1
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-072",
+    "error_type": "missing_required_tool",
+    "detail": "expected >= 1 call(s) of analyze_deterministic_relations, got 0",
+    "predicted": 0,
+    "expected": 1
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-074",
+    "error_type": "missing_required_tool",
+    "detail": "expected >= 1 call(s) of analyze_deterministic_relations, got 0",
+    "predicted": 0,
+    "expected": 1
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-076",
+    "error_type": "missing_required_tool",
+    "detail": "expected >= 1 call(s) of analyze_deterministic_relations, got 0",
+    "predicted": 0,
+    "expected": 1
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "holdout-078",
+    "error_type": "missing_required_tool",
+    "detail": "expected >= 1 call(s) of analyze_deterministic_relations, got 0",
+    "predicted": 0,
+    "expected": 1
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "HOV2-101",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-101-1', 'HOV2-101-2'): predicted objective_conflict but no relation was expected",
+    "predicted": "objective_conflict",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "HOV2-102",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-102-1', 'HOV2-102-2'): predicted objective_conflict but no relation was expected",
+    "predicted": "objective_conflict",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "HOV2-103",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-103-1', 'HOV2-103-2'): predicted objective_conflict but no relation was expected",
+    "predicted": "objective_conflict",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "HOV2-104",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-104-1', 'HOV2-104-2'): predicted objective_conflict but no relation was expected",
+    "predicted": "objective_conflict",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "HOV2-201",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-201-1', 'HOV2-201-2'): predicted semantic_duplicate but no relation was expected",
+    "predicted": "semantic_duplicate",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "HOV2-203",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-203-1', 'HOV2-203-2'): predicted semantic_duplicate but no relation was expected",
+    "predicted": "semantic_duplicate",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "HOV2-204",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-204-1', 'HOV2-204-2'): predicted semantic_duplicate but no relation was expected",
+    "predicted": "semantic_duplicate",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "HOV2-305",
+    "error_type": "failed_to_abstain",
+    "detail": "pair ('HOV2-305-1', 'HOV2-305-2'): expected abstention but predicted objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "abstain"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "HOV2-306",
+    "error_type": "failed_to_abstain",
+    "detail": "pair ('HOV2-306-1', 'HOV2-306-2'): expected abstention but predicted semantic_duplicate",
+    "predicted": "semantic_duplicate",
+    "expected": "abstain"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-020",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected objective_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "objective_conflict"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-022",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-024",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-026",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-028",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-030",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity, nothing predicted",
+    "predicted": null,
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-032",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-034",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity, nothing predicted",
+    "predicted": null,
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-036",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity, nothing predicted",
+    "predicted": null,
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-038",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-040",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-042",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-044",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-046",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-054",
+    "error_type": "false_positive",
+    "detail": "pair ('R1', 'R2'): predicted objective_conflict but no relation was expected",
+    "predicted": "objective_conflict",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-062",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected objective_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "objective_conflict"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-064",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected objective_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "objective_conflict"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-066",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected objective_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "objective_conflict"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-074",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R3'): expected implicit_dependency (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-074",
+    "error_type": "false_positive",
+    "detail": "pair ('R2', 'R3'): predicted objective_conflict but no relation was expected",
+    "predicted": "objective_conflict",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-076",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected objective_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "objective_conflict"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-076",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R3'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-078",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R3'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-068",
+    "error_type": "missing_required_tool",
+    "detail": "expected >= 1 call(s) of analyze_deterministic_relations, got 0",
+    "predicted": 0,
+    "expected": 1
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-070",
+    "error_type": "missing_required_tool",
+    "detail": "expected >= 1 call(s) of analyze_deterministic_relations, got 0",
+    "predicted": 0,
+    "expected": 1
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-072",
+    "error_type": "missing_required_tool",
+    "detail": "expected >= 1 call(s) of analyze_deterministic_relations, got 0",
+    "predicted": 0,
+    "expected": 1
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-074",
+    "error_type": "missing_required_tool",
+    "detail": "expected >= 1 call(s) of analyze_deterministic_relations, got 0",
+    "predicted": 0,
+    "expected": 1
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-076",
+    "error_type": "missing_required_tool",
+    "detail": "expected >= 1 call(s) of analyze_deterministic_relations, got 0",
+    "predicted": 0,
+    "expected": 1
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "holdout-078",
+    "error_type": "missing_required_tool",
+    "detail": "expected >= 1 call(s) of analyze_deterministic_relations, got 0",
+    "predicted": 0,
+    "expected": 1
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "HOV2-101",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-101-1', 'HOV2-101-2'): predicted implicit_dependency but no relation was expected",
+    "predicted": "implicit_dependency",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "HOV2-102",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-102-1', 'HOV2-102-2'): predicted implicit_dependency but no relation was expected",
+    "predicted": "implicit_dependency",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "HOV2-103",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-103-1', 'HOV2-103-2'): predicted objective_conflict but no relation was expected",
+    "predicted": "objective_conflict",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "HOV2-104",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-104-1', 'HOV2-104-2'): predicted objective_conflict but no relation was expected",
+    "predicted": "objective_conflict",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "HOV2-201",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-201-1', 'HOV2-201-2'): predicted implicit_dependency but no relation was expected",
+    "predicted": "implicit_dependency",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "HOV2-203",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-203-1', 'HOV2-203-2'): predicted semantic_duplicate but no relation was expected",
+    "predicted": "semantic_duplicate",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "HOV2-204",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-204-1', 'HOV2-204-2'): predicted semantic_duplicate but no relation was expected",
+    "predicted": "semantic_duplicate",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "HOV2-303",
+    "error_type": "false_negative",
+    "detail": "pair ('HOV2-303-1', 'HOV2-303-2'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "HOV2-305",
+    "error_type": "failed_to_abstain",
+    "detail": "pair ('HOV2-305-1', 'HOV2-305-2'): expected abstention but predicted objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "abstain"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "HOV2-306",
+    "error_type": "failed_to_abstain",
+    "detail": "pair ('HOV2-306-1', 'HOV2-306-2'): expected abstention but predicted implicit_dependency",
+    "predicted": "implicit_dependency",
+    "expected": "abstain"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-022",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-024",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-026",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-028",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-030",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity, nothing predicted",
+    "predicted": null,
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-032",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-034",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-036",
+    "error_type": "over_abstention",
+    "detail": "pair ('R1', 'R2'): abstained but a responsibility_ambiguity relation was expected",
+    "predicted": "abstained",
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-038",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-040",
+    "error_type": "over_abstention",
+    "detail": "pair ('R1', 'R2'): abstained but a potential_policy_conflict relation was expected",
+    "predicted": "abstained",
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-042",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-044",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-046",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-048",
+    "error_type": "false_positive",
+    "detail": "pair ('R1', 'R2'): predicted implicit_dependency but no relation was expected",
+    "predicted": "implicit_dependency",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-050",
+    "error_type": "false_positive",
+    "detail": "pair ('R1', 'R2'): predicted implicit_dependency but no relation was expected",
+    "predicted": "implicit_dependency",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-052",
+    "error_type": "false_positive",
+    "detail": "pair ('R1', 'R2'): predicted implicit_dependency but no relation was expected",
+    "predicted": "implicit_dependency",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-054",
+    "error_type": "false_positive",
+    "detail": "pair ('R1', 'R2'): predicted implicit_dependency but no relation was expected",
+    "predicted": "implicit_dependency",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-074",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R3'): expected implicit_dependency (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-074",
+    "error_type": "false_positive",
+    "detail": "pair ('R2', 'R3'): predicted objective_conflict but no relation was expected",
+    "predicted": "objective_conflict",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-076",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R3'): expected implicit_dependency (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "holdout-076",
+    "error_type": "false_positive",
+    "detail": "pair ('R2', 'R3'): predicted objective_conflict but no relation was expected",
+    "predicted": "objective_conflict",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "HOV2-101",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-101-1', 'HOV2-101-2'): predicted implicit_dependency but no relation was expected",
+    "predicted": "implicit_dependency",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "HOV2-102",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-102-1', 'HOV2-102-2'): predicted implicit_dependency but no relation was expected",
+    "predicted": "implicit_dependency",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "HOV2-103",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-103-1', 'HOV2-103-2'): predicted objective_conflict but no relation was expected",
+    "predicted": "objective_conflict",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "HOV2-104",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-104-1', 'HOV2-104-2'): predicted objective_conflict but no relation was expected",
+    "predicted": "objective_conflict",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "HOV2-201",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-201-1', 'HOV2-201-2'): predicted implicit_dependency but no relation was expected",
+    "predicted": "implicit_dependency",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "HOV2-203",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-203-1', 'HOV2-203-2'): predicted semantic_duplicate but no relation was expected",
+    "predicted": "semantic_duplicate",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "HOV2-204",
+    "error_type": "false_positive",
+    "detail": "pair ('HOV2-204-1', 'HOV2-204-2'): predicted semantic_duplicate but no relation was expected",
+    "predicted": "semantic_duplicate",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "HOV2-303",
+    "error_type": "false_negative",
+    "detail": "pair ('HOV2-303-1', 'HOV2-303-2'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "HOV2-305",
+    "error_type": "failed_to_abstain",
+    "detail": "pair ('HOV2-305-1', 'HOV2-305-2'): expected abstention but predicted objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "abstain"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "HOV2-306",
+    "error_type": "failed_to_abstain",
+    "detail": "pair ('HOV2-306-1', 'HOV2-306-2'): expected abstention but predicted implicit_dependency",
+    "predicted": "implicit_dependency",
+    "expected": "abstain"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-022",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-024",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-026",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-028",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-030",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity, nothing predicted",
+    "predicted": null,
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-032",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-034",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-036",
+    "error_type": "over_abstention",
+    "detail": "pair ('R1', 'R2'): abstained but a responsibility_ambiguity relation was expected",
+    "predicted": "abstained",
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-038",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-040",
+    "error_type": "over_abstention",
+    "detail": "pair ('R1', 'R2'): abstained but a potential_policy_conflict relation was expected",
+    "predicted": "abstained",
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-042",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-044",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-046",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-048",
+    "error_type": "false_positive",
+    "detail": "pair ('R1', 'R2'): predicted implicit_dependency but no relation was expected",
+    "predicted": "implicit_dependency",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-050",
+    "error_type": "false_positive",
+    "detail": "pair ('R1', 'R2'): predicted implicit_dependency but no relation was expected",
+    "predicted": "implicit_dependency",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-052",
+    "error_type": "false_positive",
+    "detail": "pair ('R1', 'R2'): predicted implicit_dependency but no relation was expected",
+    "predicted": "implicit_dependency",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-054",
+    "error_type": "false_positive",
+    "detail": "pair ('R1', 'R2'): predicted implicit_dependency but no relation was expected",
+    "predicted": "implicit_dependency",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-074",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R3'): expected implicit_dependency (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-074",
+    "error_type": "false_positive",
+    "detail": "pair ('R2', 'R3'): predicted objective_conflict but no relation was expected",
+    "predicted": "objective_conflict",
+    "expected": "no_relation"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-076",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R3'): expected implicit_dependency (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "holdout-076",
+    "error_type": "false_positive",
+    "detail": "pair ('R2', 'R3'): predicted objective_conflict but no relation was expected",
+    "predicted": "objective_conflict",
+    "expected": "no_relation"
+  }
+]

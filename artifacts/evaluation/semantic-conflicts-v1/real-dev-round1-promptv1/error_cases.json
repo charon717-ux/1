@@ -1,0 +1,154 @@
+[
+  {
+    "strategy": "deterministic_only",
+    "case_id": "dev-014",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "dev-020",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity, nothing predicted",
+    "predicted": null,
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "deterministic_only",
+    "case_id": "dev-026",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected potential_policy_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "dev-002",
+    "error_type": "over_abstention",
+    "detail": "pair ('R1', 'R2'): abstained but a semantic_duplicate relation was expected",
+    "predicted": "abstained",
+    "expected": "semantic_duplicate"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "dev-004",
+    "error_type": "over_abstention",
+    "detail": "pair ('R1', 'R2'): abstained but a semantic_duplicate relation was expected",
+    "predicted": "abstained",
+    "expected": "semantic_duplicate"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "dev-006",
+    "error_type": "over_abstention",
+    "detail": "pair ('R1', 'R2'): abstained but a semantic_duplicate relation was expected",
+    "predicted": "abstained",
+    "expected": "semantic_duplicate"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "dev-008",
+    "error_type": "over_abstention",
+    "detail": "pair ('R1', 'R2'): abstained but a objective_conflict relation was expected",
+    "predicted": "abstained",
+    "expected": "objective_conflict"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "dev-010",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected objective_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "objective_conflict"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "dev-012",
+    "error_type": "over_abstention",
+    "detail": "pair ('R1', 'R2'): abstained but a objective_conflict relation was expected",
+    "predicted": "abstained",
+    "expected": "objective_conflict"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "dev-014",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency, nothing predicted",
+    "predicted": null,
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "dev-020",
+    "error_type": "over_abstention",
+    "detail": "pair ('R1', 'R2'): abstained but a responsibility_ambiguity relation was expected",
+    "predicted": "abstained",
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "dev-026",
+    "error_type": "over_abstention",
+    "detail": "pair ('R1', 'R2'): abstained but a potential_policy_conflict relation was expected",
+    "predicted": "abstained",
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "llm_direct",
+    "case_id": "dev-044",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected objective_conflict, nothing predicted",
+    "predicted": null,
+    "expected": "objective_conflict"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "dev-014",
+    "error_type": "wrong_relation_type",
+    "detail": "pair ('R1', 'R2'): expected implicit_dependency (alternatives []), got objective_conflict",
+    "predicted": "objective_conflict",
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "dev-020",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity, nothing predicted",
+    "predicted": null,
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "hybrid_without_evidence_review",
+    "case_id": "dev-026",
+    "error_type": "over_abstention",
+    "detail": "pair ('R1', 'R2'): abstained but a potential_policy_conflict relation was expected",
+    "predicted": "abstained",
+    "expected": "potential_policy_conflict"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "dev-014",
+    "error_type": "over_abstention",
+    "detail": "pair ('R1', 'R2'): abstained but a implicit_dependency relation was expected",
+    "predicted": "abstained",
+    "expected": "implicit_dependency"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "dev-020",
+    "error_type": "false_negative",
+    "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity, nothing predicted",
+    "predicted": null,
+    "expected": "responsibility_ambiguity"
+  },
+  {
+    "strategy": "hybrid_full",
+    "case_id": "dev-026",
+    "error_type": "over_abstention",
+    "detail": "pair ('R1', 'R2'): abstained but a potential_policy_conflict relation was expected",
+    "predicted": "abstained",
+    "expected": "potential_policy_conflict"
+  }
+]

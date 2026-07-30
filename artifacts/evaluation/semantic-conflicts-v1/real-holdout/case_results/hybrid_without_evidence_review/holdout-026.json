@@ -1,0 +1,49 @@
+{
+  "strategy": "hybrid_without_evidence_review",
+  "case_id": "holdout-026",
+  "predicted_relations": [],
+  "abstained_pairs": [],
+  "no_relation_pairs": [
+    [
+      "R1",
+      "R2"
+    ]
+  ],
+  "tool_calls": [
+    "validate_requirement_completeness",
+    "validate_requirement_completeness",
+    "analyze_deterministic_relations"
+  ],
+  "llm_calls_used": 1,
+  "candidate_pairs": [
+    [
+      "R1",
+      "R2"
+    ]
+  ],
+  "evidence_ref_count": 0,
+  "unsupported_claims": 0,
+  "notes": [
+    "workflow_steps_used=3"
+  ],
+  "final_status": "completed",
+  "error_code": null,
+  "usage": {
+    "prompt_tokens": 1258,
+    "completion_tokens": 212,
+    "total_tokens": 1470,
+    "latency_ms": 0,
+    "estimated_cost": null,
+    "cost_currency": null,
+    "cost_is_estimate": false,
+    "available": true
+  },
+  "provider": "deepseek",
+  "model": "deepseek-chat",
+  "prompt_version": null,
+  "engine_versions": {
+    "workflow": "hybrid-conflict-workflow-v1",
+    "deterministic": "2.0.0"
+  },
+  "simulated": false
+}

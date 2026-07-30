@@ -1,0 +1,53 @@
+{
+  "strategy": "llm_direct",
+  "case_id": "holdout-016",
+  "predicted_relations": [
+    {
+      "left_requirement_id": "R1",
+      "right_requirement_id": "R2",
+      "relation_type": "objective_conflict",
+      "judgment_source": "llm",
+      "requires_human_review": true,
+      "requires_policy_evidence": false,
+      "evidence_ref_count": 0,
+      "abstained": false,
+      "no_relation": false
+    }
+  ],
+  "abstained_pairs": [],
+  "no_relation_pairs": [],
+  "tool_calls": [],
+  "llm_calls_used": 1,
+  "candidate_pairs": [
+    [
+      "R1",
+      "R2"
+    ]
+  ],
+  "evidence_ref_count": 0,
+  "unsupported_claims": 0,
+  "notes": [
+    "llm_direct evaluates every pair without gate or tools"
+  ],
+  "final_status": "completed",
+  "error_code": null,
+  "usage": {
+    "prompt_tokens": 1243,
+    "completion_tokens": 294,
+    "total_tokens": 1537,
+    "latency_ms": 0,
+    "estimated_cost": null,
+    "cost_currency": null,
+    "cost_is_estimate": false,
+    "available": true
+  },
+  "provider": "deepseek",
+  "model": "deepseek-chat",
+  "prompt_version": "semantic_conflict_v1",
+  "engine_versions": {
+    "deterministic": "deterministic-engine-v1",
+    "hybrid_workflow": "hybrid-conflict-workflow-v1",
+    "prompt": "semantic_conflict_v1"
+  },
+  "simulated": false
+}

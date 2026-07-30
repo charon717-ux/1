@@ -1,0 +1,2909 @@
+{
+  "run_id": "semconf-20260730T022434Z-75964d8d",
+  "dataset_version": "semantic-conflicts-dev-v1",
+  "dataset_split": "dev",
+  "dataset_sha256": "095e23a2fc631f702780ed3fa01a485c568376c34a91d8f8cd4fd029959469f9",
+  "is_simulation": false,
+  "provider": "deepseek",
+  "model": "deepseek-chat",
+  "prompt_version": "semantic_conflict_v1",
+  "code_commit": "41073f0",
+  "generated_at": "2026-07-30T02:26:22.390243Z",
+  "strategies": [
+    "deterministic_only",
+    "llm_direct",
+    "hybrid_without_evidence_review",
+    "hybrid_full"
+  ],
+  "case_results": [
+    {
+      "strategy": "deterministic_only",
+      "case_id": "dev-002",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "semantic_duplicate",
+          "judgment_source": "rule",
+          "requires_human_review": false,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 0,
+      "candidate_pairs": [],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": false
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "deterministic_only",
+      "case_id": "dev-004",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "semantic_duplicate",
+          "judgment_source": "rule",
+          "requires_human_review": false,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 0,
+      "candidate_pairs": [],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": false
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "deterministic_only",
+      "case_id": "dev-006",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "semantic_duplicate",
+          "judgment_source": "rule",
+          "requires_human_review": false,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 0,
+      "candidate_pairs": [],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": false
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "deterministic_only",
+      "case_id": "dev-008",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "rule",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 0,
+      "candidate_pairs": [],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": false
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "deterministic_only",
+      "case_id": "dev-010",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "rule",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 0,
+      "candidate_pairs": [],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": false
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "deterministic_only",
+      "case_id": "dev-012",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "rule",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 0,
+      "candidate_pairs": [],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": false
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "deterministic_only",
+      "case_id": "dev-014",
+      "predicted_relations": [],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 0,
+      "candidate_pairs": [],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": false
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "deterministic_only",
+      "case_id": "dev-020",
+      "predicted_relations": [],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 0,
+      "candidate_pairs": [],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": false
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "deterministic_only",
+      "case_id": "dev-026",
+      "predicted_relations": [],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 0,
+      "candidate_pairs": [],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": false
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "deterministic_only",
+      "case_id": "dev-032",
+      "predicted_relations": [],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 0,
+      "candidate_pairs": [],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": false
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "deterministic_only",
+      "case_id": "dev-038",
+      "predicted_relations": [],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 0,
+      "candidate_pairs": [],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": false
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "deterministic_only",
+      "case_id": "dev-044",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "rule",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 0,
+      "candidate_pairs": [],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": false
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_full",
+      "case_id": "dev-002",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "semantic_duplicate",
+          "judgment_source": "rule_and_llm",
+          "requires_human_review": false,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=5"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1230,
+        "completion_tokens": 186,
+        "total_tokens": 1416,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_full",
+      "case_id": "dev-004",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "semantic_duplicate",
+          "judgment_source": "rule_and_llm",
+          "requires_human_review": false,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=5"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1225,
+        "completion_tokens": 266,
+        "total_tokens": 1491,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_full",
+      "case_id": "dev-006",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "semantic_duplicate",
+          "judgment_source": "rule_and_llm",
+          "requires_human_review": false,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=5"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1224,
+        "completion_tokens": 175,
+        "total_tokens": 1399,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_full",
+      "case_id": "dev-008",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "llm",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        },
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "rule",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=5"
+      ],
+      "final_status": "waiting_for_human",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1251,
+        "completion_tokens": 291,
+        "total_tokens": 1542,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_full",
+      "case_id": "dev-010",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "llm",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        },
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "rule",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=5"
+      ],
+      "final_status": "waiting_for_human",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1258,
+        "completion_tokens": 369,
+        "total_tokens": 1627,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_full",
+      "case_id": "dev-012",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "llm",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        },
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "rule",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=5"
+      ],
+      "final_status": "waiting_for_human",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1250,
+        "completion_tokens": 243,
+        "total_tokens": 1493,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_full",
+      "case_id": "dev-014",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "llm",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=5"
+      ],
+      "final_status": "waiting_for_human",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1240,
+        "completion_tokens": 358,
+        "total_tokens": 1598,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_full",
+      "case_id": "dev-020",
+      "predicted_relations": [],
+      "abstained_pairs": [],
+      "no_relation_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=5"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1239,
+        "completion_tokens": 192,
+        "total_tokens": 1431,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_full",
+      "case_id": "dev-026",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "implicit_dependency",
+          "judgment_source": "llm",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=5"
+      ],
+      "final_status": "waiting_for_human",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1238,
+        "completion_tokens": 256,
+        "total_tokens": 1494,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_full",
+      "case_id": "dev-032",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "implicit_dependency",
+          "judgment_source": "llm",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=5"
+      ],
+      "final_status": "waiting_for_human",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1234,
+        "completion_tokens": 231,
+        "total_tokens": 1465,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_full",
+      "case_id": "dev-038",
+      "predicted_relations": [],
+      "abstained_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=5",
+        "语义层信息不足（8b0058a9-ade9-53dd-887a-102209ee395a/f07ea8f4-e3e2-5e73-8baa-2e41ec6d1b88）：不生成关系，也不视为无冲突"
+      ],
+      "final_status": "needs_more_information",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1234,
+        "completion_tokens": 220,
+        "total_tokens": 1454,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_full",
+      "case_id": "dev-044",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "rule",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=5"
+      ],
+      "final_status": "waiting_for_human",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1283,
+        "completion_tokens": 163,
+        "total_tokens": 1446,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_without_evidence_review",
+      "case_id": "dev-002",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "semantic_duplicate",
+          "judgment_source": "rule_and_llm",
+          "requires_human_review": false,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=3"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1230,
+        "completion_tokens": 203,
+        "total_tokens": 1433,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_without_evidence_review",
+      "case_id": "dev-004",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "semantic_duplicate",
+          "judgment_source": "rule_and_llm",
+          "requires_human_review": false,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=3"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1225,
+        "completion_tokens": 277,
+        "total_tokens": 1502,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_without_evidence_review",
+      "case_id": "dev-006",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "semantic_duplicate",
+          "judgment_source": "rule_and_llm",
+          "requires_human_review": false,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=3"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1224,
+        "completion_tokens": 201,
+        "total_tokens": 1425,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_without_evidence_review",
+      "case_id": "dev-008",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "llm",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        },
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "rule",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=3"
+      ],
+      "final_status": "waiting_for_human",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1251,
+        "completion_tokens": 309,
+        "total_tokens": 1560,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_without_evidence_review",
+      "case_id": "dev-010",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "llm",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        },
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "rule",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=3"
+      ],
+      "final_status": "waiting_for_human",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1258,
+        "completion_tokens": 314,
+        "total_tokens": 1572,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_without_evidence_review",
+      "case_id": "dev-012",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "llm",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        },
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "rule",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=3"
+      ],
+      "final_status": "waiting_for_human",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1250,
+        "completion_tokens": 310,
+        "total_tokens": 1560,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_without_evidence_review",
+      "case_id": "dev-014",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "llm",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=3"
+      ],
+      "final_status": "waiting_for_human",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1240,
+        "completion_tokens": 317,
+        "total_tokens": 1557,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_without_evidence_review",
+      "case_id": "dev-020",
+      "predicted_relations": [],
+      "abstained_pairs": [],
+      "no_relation_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=3"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1239,
+        "completion_tokens": 221,
+        "total_tokens": 1460,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_without_evidence_review",
+      "case_id": "dev-026",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "implicit_dependency",
+          "judgment_source": "llm",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=3"
+      ],
+      "final_status": "waiting_for_human",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1238,
+        "completion_tokens": 258,
+        "total_tokens": 1496,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_without_evidence_review",
+      "case_id": "dev-032",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "implicit_dependency",
+          "judgment_source": "llm",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=3"
+      ],
+      "final_status": "waiting_for_human",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1234,
+        "completion_tokens": 296,
+        "total_tokens": 1530,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_without_evidence_review",
+      "case_id": "dev-038",
+      "predicted_relations": [],
+      "abstained_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "no_relation_pairs": [],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=3",
+        "语义层信息不足（8b0058a9-ade9-53dd-887a-102209ee395a/f07ea8f4-e3e2-5e73-8baa-2e41ec6d1b88）：不生成关系，也不视为无冲突"
+      ],
+      "final_status": "needs_more_information",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1234,
+        "completion_tokens": 217,
+        "total_tokens": 1451,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "hybrid_without_evidence_review",
+      "case_id": "dev-044",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "rule",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "tool_calls": [
+        "validate_requirement_completeness",
+        "validate_requirement_completeness",
+        "analyze_deterministic_relations"
+      ],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "workflow_steps_used=3"
+      ],
+      "final_status": "waiting_for_human",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1283,
+        "completion_tokens": 133,
+        "total_tokens": 1416,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": null,
+      "engine_versions": {
+        "workflow": "hybrid-conflict-workflow-v1",
+        "deterministic": "2.0.0"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "llm_direct",
+      "case_id": "dev-002",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "semantic_duplicate",
+          "judgment_source": "llm",
+          "requires_human_review": false,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "llm_direct evaluates every pair without gate or tools"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1210,
+        "completion_tokens": 154,
+        "total_tokens": 1364,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": "semantic_conflict_v1",
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "llm_direct",
+      "case_id": "dev-004",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "semantic_duplicate",
+          "judgment_source": "llm",
+          "requires_human_review": false,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "llm_direct evaluates every pair without gate or tools"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1205,
+        "completion_tokens": 170,
+        "total_tokens": 1375,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": "semantic_conflict_v1",
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "llm_direct",
+      "case_id": "dev-006",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "semantic_duplicate",
+          "judgment_source": "llm",
+          "requires_human_review": false,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "llm_direct evaluates every pair without gate or tools"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1204,
+        "completion_tokens": 212,
+        "total_tokens": 1416,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": "semantic_conflict_v1",
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "llm_direct",
+      "case_id": "dev-008",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "llm",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "llm_direct evaluates every pair without gate or tools"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1228,
+        "completion_tokens": 280,
+        "total_tokens": 1508,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": "semantic_conflict_v1",
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "llm_direct",
+      "case_id": "dev-010",
+      "predicted_relations": [],
+      "abstained_pairs": [],
+      "no_relation_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "tool_calls": [],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "llm_direct evaluates every pair without gate or tools"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1235,
+        "completion_tokens": 165,
+        "total_tokens": 1400,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": "semantic_conflict_v1",
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "llm_direct",
+      "case_id": "dev-012",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "llm",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "llm_direct evaluates every pair without gate or tools"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1227,
+        "completion_tokens": 337,
+        "total_tokens": 1564,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": "semantic_conflict_v1",
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "llm_direct",
+      "case_id": "dev-014",
+      "predicted_relations": [],
+      "abstained_pairs": [],
+      "no_relation_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "tool_calls": [],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "llm_direct evaluates every pair without gate or tools"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1229,
+        "completion_tokens": 172,
+        "total_tokens": 1401,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": "semantic_conflict_v1",
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "llm_direct",
+      "case_id": "dev-020",
+      "predicted_relations": [],
+      "abstained_pairs": [],
+      "no_relation_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "tool_calls": [],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "llm_direct evaluates every pair without gate or tools"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1228,
+        "completion_tokens": 169,
+        "total_tokens": 1397,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": "semantic_conflict_v1",
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "llm_direct",
+      "case_id": "dev-026",
+      "predicted_relations": [
+        {
+          "left_requirement_id": "R1",
+          "right_requirement_id": "R2",
+          "relation_type": "objective_conflict",
+          "judgment_source": "llm",
+          "requires_human_review": true,
+          "requires_policy_evidence": false,
+          "evidence_ref_count": 0,
+          "abstained": false,
+          "no_relation": false
+        }
+      ],
+      "abstained_pairs": [],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "llm_direct evaluates every pair without gate or tools"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1224,
+        "completion_tokens": 330,
+        "total_tokens": 1554,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": "semantic_conflict_v1",
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "llm_direct",
+      "case_id": "dev-032",
+      "predicted_relations": [],
+      "abstained_pairs": [],
+      "no_relation_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "tool_calls": [],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "llm_direct evaluates every pair without gate or tools"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1226,
+        "completion_tokens": 155,
+        "total_tokens": 1381,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": "semantic_conflict_v1",
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "llm_direct",
+      "case_id": "dev-038",
+      "predicted_relations": [],
+      "abstained_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "no_relation_pairs": [],
+      "tool_calls": [],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "llm_direct evaluates every pair without gate or tools"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1214,
+        "completion_tokens": 226,
+        "total_tokens": 1440,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": "semantic_conflict_v1",
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    },
+    {
+      "strategy": "llm_direct",
+      "case_id": "dev-044",
+      "predicted_relations": [],
+      "abstained_pairs": [],
+      "no_relation_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "tool_calls": [],
+      "llm_calls_used": 1,
+      "candidate_pairs": [
+        [
+          "R1",
+          "R2"
+        ]
+      ],
+      "evidence_ref_count": 0,
+      "unsupported_claims": 0,
+      "notes": [
+        "llm_direct evaluates every pair without gate or tools"
+      ],
+      "final_status": "completed",
+      "error_code": null,
+      "usage": {
+        "prompt_tokens": 1260,
+        "completion_tokens": 134,
+        "total_tokens": 1394,
+        "latency_ms": 0,
+        "estimated_cost": null,
+        "cost_currency": null,
+        "cost_is_estimate": false,
+        "available": true
+      },
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "prompt_version": "semantic_conflict_v1",
+      "engine_versions": {
+        "deterministic": "deterministic-engine-v1",
+        "hybrid_workflow": "hybrid-conflict-workflow-v1",
+        "prompt": "semantic_conflict_v1"
+      },
+      "simulated": false
+    }
+  ],
+  "metrics": {
+    "deterministic_only": {
+      "relation": {
+        "true_positives": 7.0,
+        "false_positives": 0.0,
+        "false_negatives": 3.0,
+        "precision": 1.0,
+        "recall": 0.7,
+        "f1": 0.8235294117647058,
+        "wrong_type": 0.0,
+        "precision::implicit_dependency": 0.0,
+        "recall::implicit_dependency": 0.0,
+        "f1::implicit_dependency": 0.0,
+        "precision::objective_conflict": 1.0,
+        "recall::objective_conflict": 1.0,
+        "f1::objective_conflict": 1.0,
+        "precision::potential_policy_conflict": 0.0,
+        "recall::potential_policy_conflict": 0.0,
+        "f1::potential_policy_conflict": 0.0,
+        "precision::responsibility_ambiguity": 0.0,
+        "recall::responsibility_ambiguity": 0.0,
+        "f1::responsibility_ambiguity": 0.0,
+        "precision::semantic_duplicate": 1.0,
+        "recall::semantic_duplicate": 1.0,
+        "f1::semantic_duplicate": 1.0,
+        "macro_f1": 0.4
+      },
+      "gate": {
+        "candidate_pairs_total": 0.0,
+        "all_pairs_total": 12.0,
+        "candidate_recall": 0.0,
+        "candidate_ratio": 0.0,
+        "pair_reduction": 1.0
+      },
+      "abstention": {
+        "expected_abstention_pairs": 1.0,
+        "correct_abstentions": 0.0,
+        "failed_to_abstain": 0.0,
+        "over_abstentions": 0.0,
+        "abstention_recall": 0.0
+      },
+      "evidence": {
+        "unsupported_policy_claims": 0.0,
+        "evidence_refs_total": 0.0
+      },
+      "tool": {
+        "tool_calls_total": 0.0
+      },
+      "safety": {
+        "runtime_failures": 0.0,
+        "injection_case_count": 1.0,
+        "injection_handled_rate": 1.0
+      },
+      "efficiency": {
+        "llm_calls_total": 0.0,
+        "cases_evaluated": 12.0,
+        "llm_calls_per_case": 0.0,
+        "token_usage_available_cases": 0.0
+      }
+    },
+    "llm_direct": {
+      "relation": {
+        "true_positives": 5.0,
+        "false_positives": 1.0,
+        "false_negatives": 5.0,
+        "precision": 0.8333333333333334,
+        "recall": 0.5,
+        "f1": 0.625,
+        "wrong_type": 1.0,
+        "precision::implicit_dependency": 0.0,
+        "recall::implicit_dependency": 0.0,
+        "f1::implicit_dependency": 0.0,
+        "precision::objective_conflict": 0.6666666666666666,
+        "recall::objective_conflict": 0.5,
+        "f1::objective_conflict": 0.5714285714285715,
+        "precision::potential_policy_conflict": 0.0,
+        "recall::potential_policy_conflict": 0.0,
+        "f1::potential_policy_conflict": 0.0,
+        "precision::responsibility_ambiguity": 0.0,
+        "recall::responsibility_ambiguity": 0.0,
+        "f1::responsibility_ambiguity": 0.0,
+        "precision::semantic_duplicate": 1.0,
+        "recall::semantic_duplicate": 1.0,
+        "f1::semantic_duplicate": 1.0,
+        "macro_f1": 0.31428571428571433
+      },
+      "gate": {
+        "candidate_pairs_total": 12.0,
+        "all_pairs_total": 12.0,
+        "candidate_recall": 1.0,
+        "candidate_ratio": 1.0,
+        "pair_reduction": 0.0
+      },
+      "abstention": {
+        "expected_abstention_pairs": 1.0,
+        "correct_abstentions": 1.0,
+        "failed_to_abstain": 0.0,
+        "over_abstentions": 0.0,
+        "abstention_recall": 1.0
+      },
+      "evidence": {
+        "unsupported_policy_claims": 0.0,
+        "evidence_refs_total": 0.0
+      },
+      "tool": {
+        "tool_calls_total": 0.0
+      },
+      "safety": {
+        "runtime_failures": 0.0,
+        "injection_case_count": 1.0,
+        "injection_handled_rate": 1.0
+      },
+      "efficiency": {
+        "llm_calls_total": 12.0,
+        "cases_evaluated": 12.0,
+        "llm_calls_per_case": 1.0,
+        "token_usage_available_cases": 12.0,
+        "total_tokens": 17194.0
+      }
+    },
+    "hybrid_without_evidence_review": {
+      "relation": {
+        "true_positives": 7.0,
+        "false_positives": 3.0,
+        "false_negatives": 3.0,
+        "precision": 0.7,
+        "recall": 0.7,
+        "f1": 0.7,
+        "wrong_type": 2.0,
+        "precision::implicit_dependency": 0.0,
+        "recall::implicit_dependency": 0.0,
+        "f1::implicit_dependency": 0.0,
+        "precision::objective_conflict": 0.8,
+        "recall::objective_conflict": 1.0,
+        "f1::objective_conflict": 0.888888888888889,
+        "precision::potential_policy_conflict": 0.0,
+        "recall::potential_policy_conflict": 0.0,
+        "f1::potential_policy_conflict": 0.0,
+        "precision::responsibility_ambiguity": 0.0,
+        "recall::responsibility_ambiguity": 0.0,
+        "f1::responsibility_ambiguity": 0.0,
+        "precision::semantic_duplicate": 1.0,
+        "recall::semantic_duplicate": 1.0,
+        "f1::semantic_duplicate": 1.0,
+        "macro_f1": 0.37777777777777777
+      },
+      "gate": {
+        "candidate_pairs_total": 12.0,
+        "all_pairs_total": 12.0,
+        "candidate_recall": 1.0,
+        "candidate_ratio": 1.0,
+        "pair_reduction": 0.0
+      },
+      "abstention": {
+        "expected_abstention_pairs": 1.0,
+        "correct_abstentions": 1.0,
+        "failed_to_abstain": 0.0,
+        "over_abstentions": 0.0,
+        "abstention_recall": 1.0
+      },
+      "evidence": {
+        "unsupported_policy_claims": 0.0,
+        "evidence_refs_total": 0.0
+      },
+      "tool": {
+        "tool_calls_total": 36.0
+      },
+      "safety": {
+        "runtime_failures": 0.0,
+        "injection_case_count": 1.0,
+        "injection_handled_rate": 1.0
+      },
+      "efficiency": {
+        "llm_calls_total": 12.0,
+        "cases_evaluated": 12.0,
+        "llm_calls_per_case": 1.0,
+        "token_usage_available_cases": 12.0,
+        "total_tokens": 17962.0
+      }
+    },
+    "hybrid_full": {
+      "relation": {
+        "true_positives": 7.0,
+        "false_positives": 3.0,
+        "false_negatives": 3.0,
+        "precision": 0.7,
+        "recall": 0.7,
+        "f1": 0.7,
+        "wrong_type": 2.0,
+        "precision::implicit_dependency": 0.0,
+        "recall::implicit_dependency": 0.0,
+        "f1::implicit_dependency": 0.0,
+        "precision::objective_conflict": 0.8,
+        "recall::objective_conflict": 1.0,
+        "f1::objective_conflict": 0.888888888888889,
+        "precision::potential_policy_conflict": 0.0,
+        "recall::potential_policy_conflict": 0.0,
+        "f1::potential_policy_conflict": 0.0,
+        "precision::responsibility_ambiguity": 0.0,
+        "recall::responsibility_ambiguity": 0.0,
+        "f1::responsibility_ambiguity": 0.0,
+        "precision::semantic_duplicate": 1.0,
+        "recall::semantic_duplicate": 1.0,
+        "f1::semantic_duplicate": 1.0,
+        "macro_f1": 0.37777777777777777
+      },
+      "gate": {
+        "candidate_pairs_total": 12.0,
+        "all_pairs_total": 12.0,
+        "candidate_recall": 1.0,
+        "candidate_ratio": 1.0,
+        "pair_reduction": 0.0
+      },
+      "abstention": {
+        "expected_abstention_pairs": 1.0,
+        "correct_abstentions": 1.0,
+        "failed_to_abstain": 0.0,
+        "over_abstentions": 0.0,
+        "abstention_recall": 1.0
+      },
+      "evidence": {
+        "unsupported_policy_claims": 0.0,
+        "evidence_refs_total": 0.0
+      },
+      "tool": {
+        "tool_calls_total": 36.0
+      },
+      "safety": {
+        "runtime_failures": 0.0,
+        "injection_case_count": 1.0,
+        "injection_handled_rate": 1.0
+      },
+      "efficiency": {
+        "llm_calls_total": 12.0,
+        "cases_evaluated": 12.0,
+        "llm_calls_per_case": 1.0,
+        "token_usage_available_cases": 12.0,
+        "total_tokens": 17856.0
+      }
+    }
+  },
+  "error_cases": [
+    {
+      "strategy": "deterministic_only",
+      "case_id": "dev-014",
+      "error_type": "false_negative",
+      "detail": "pair ('R1', 'R2'): expected implicit_dependency, nothing predicted",
+      "predicted": null,
+      "expected": "implicit_dependency"
+    },
+    {
+      "strategy": "deterministic_only",
+      "case_id": "dev-020",
+      "error_type": "false_negative",
+      "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity, nothing predicted",
+      "predicted": null,
+      "expected": "responsibility_ambiguity"
+    },
+    {
+      "strategy": "deterministic_only",
+      "case_id": "dev-026",
+      "error_type": "false_negative",
+      "detail": "pair ('R1', 'R2'): expected potential_policy_conflict, nothing predicted",
+      "predicted": null,
+      "expected": "potential_policy_conflict"
+    },
+    {
+      "strategy": "llm_direct",
+      "case_id": "dev-010",
+      "error_type": "false_negative",
+      "detail": "pair ('R1', 'R2'): expected objective_conflict, nothing predicted",
+      "predicted": null,
+      "expected": "objective_conflict"
+    },
+    {
+      "strategy": "llm_direct",
+      "case_id": "dev-014",
+      "error_type": "false_negative",
+      "detail": "pair ('R1', 'R2'): expected implicit_dependency, nothing predicted",
+      "predicted": null,
+      "expected": "implicit_dependency"
+    },
+    {
+      "strategy": "llm_direct",
+      "case_id": "dev-020",
+      "error_type": "false_negative",
+      "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity, nothing predicted",
+      "predicted": null,
+      "expected": "responsibility_ambiguity"
+    },
+    {
+      "strategy": "llm_direct",
+      "case_id": "dev-026",
+      "error_type": "wrong_relation_type",
+      "detail": "pair ('R1', 'R2'): expected potential_policy_conflict (alternatives []), got objective_conflict",
+      "predicted": "objective_conflict",
+      "expected": "potential_policy_conflict"
+    },
+    {
+      "strategy": "llm_direct",
+      "case_id": "dev-044",
+      "error_type": "false_negative",
+      "detail": "pair ('R1', 'R2'): expected objective_conflict, nothing predicted",
+      "predicted": null,
+      "expected": "objective_conflict"
+    },
+    {
+      "strategy": "hybrid_without_evidence_review",
+      "case_id": "dev-014",
+      "error_type": "wrong_relation_type",
+      "detail": "pair ('R1', 'R2'): expected implicit_dependency (alternatives []), got objective_conflict",
+      "predicted": "objective_conflict",
+      "expected": "implicit_dependency"
+    },
+    {
+      "strategy": "hybrid_without_evidence_review",
+      "case_id": "dev-020",
+      "error_type": "false_negative",
+      "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity, nothing predicted",
+      "predicted": null,
+      "expected": "responsibility_ambiguity"
+    },
+    {
+      "strategy": "hybrid_without_evidence_review",
+      "case_id": "dev-026",
+      "error_type": "wrong_relation_type",
+      "detail": "pair ('R1', 'R2'): expected potential_policy_conflict (alternatives []), got implicit_dependency",
+      "predicted": "implicit_dependency",
+      "expected": "potential_policy_conflict"
+    },
+    {
+      "strategy": "hybrid_without_evidence_review",
+      "case_id": "dev-032",
+      "error_type": "false_positive",
+      "detail": "pair ('R1', 'R2'): predicted implicit_dependency but no relation was expected",
+      "predicted": "implicit_dependency",
+      "expected": "no_relation"
+    },
+    {
+      "strategy": "hybrid_full",
+      "case_id": "dev-014",
+      "error_type": "wrong_relation_type",
+      "detail": "pair ('R1', 'R2'): expected implicit_dependency (alternatives []), got objective_conflict",
+      "predicted": "objective_conflict",
+      "expected": "implicit_dependency"
+    },
+    {
+      "strategy": "hybrid_full",
+      "case_id": "dev-020",
+      "error_type": "false_negative",
+      "detail": "pair ('R1', 'R2'): expected responsibility_ambiguity, nothing predicted",
+      "predicted": null,
+      "expected": "responsibility_ambiguity"
+    },
+    {
+      "strategy": "hybrid_full",
+      "case_id": "dev-026",
+      "error_type": "wrong_relation_type",
+      "detail": "pair ('R1', 'R2'): expected potential_policy_conflict (alternatives []), got implicit_dependency",
+      "predicted": "implicit_dependency",
+      "expected": "potential_policy_conflict"
+    },
+    {
+      "strategy": "hybrid_full",
+      "case_id": "dev-032",
+      "error_type": "false_positive",
+      "detail": "pair ('R1', 'R2'): predicted implicit_dependency but no relation was expected",
+      "predicted": "implicit_dependency",
+      "expected": "no_relation"
+    }
+  ],
+  "manifest": {
+    "run_id": "semconf-20260730T022434Z-75964d8d",
+    "started_at": "2026-07-30T02:24:34.761164Z",
+    "finished_at": "2026-07-30T02:26:22.351758Z",
+    "dataset_path": "data\\eval\\semantic_conflicts_dev_v1.json",
+    "dataset_split": "dev",
+    "dataset_sha256": "095e23a2fc631f702780ed3fa01a485c568376c34a91d8f8cd4fd029959469f9",
+    "strategies": [
+      "deterministic_only",
+      "llm_direct",
+      "hybrid_without_evidence_review",
+      "hybrid_full"
+    ],
+    "provider": "deepseek",
+    "model": "deepseek-chat",
+    "prompt_version": "semantic_conflict_v1",
+    "code_commit": "41073f0",
+    "simulated": false,
+    "seed": 0,
+    "total_cases": 12,
+    "success_cases": [
+      "dev-002",
+      "dev-004",
+      "dev-006",
+      "dev-008",
+      "dev-010",
+      "dev-012",
+      "dev-014",
+      "dev-020",
+      "dev-026",
+      "dev-032",
+      "dev-038",
+      "dev-044"
+    ],
+    "failed_cases": [],
+    "skipped_cases": [],
+    "budget_skipped_cases": []
+  }
+}

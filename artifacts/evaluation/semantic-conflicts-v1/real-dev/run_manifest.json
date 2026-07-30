@@ -1,0 +1,38 @@
+{
+  "run_id": "semconf-20260730T022434Z-75964d8d",
+  "started_at": "2026-07-30T02:24:34.761164Z",
+  "finished_at": "2026-07-30T02:26:22.351758Z",
+  "dataset_path": "data\\eval\\semantic_conflicts_dev_v1.json",
+  "dataset_split": "dev",
+  "dataset_sha256": "095e23a2fc631f702780ed3fa01a485c568376c34a91d8f8cd4fd029959469f9",
+  "strategies": [
+    "deterministic_only",
+    "llm_direct",
+    "hybrid_without_evidence_review",
+    "hybrid_full"
+  ],
+  "provider": "deepseek",
+  "model": "deepseek-chat",
+  "prompt_version": "semantic_conflict_v1",
+  "code_commit": "41073f0",
+  "simulated": false,
+  "seed": 0,
+  "total_cases": 12,
+  "success_cases": [
+    "dev-002",
+    "dev-004",
+    "dev-006",
+    "dev-008",
+    "dev-010",
+    "dev-012",
+    "dev-014",
+    "dev-020",
+    "dev-026",
+    "dev-032",
+    "dev-038",
+    "dev-044"
+  ],
+  "failed_cases": [],
+  "skipped_cases": [],
+  "budget_skipped_cases": []
+}

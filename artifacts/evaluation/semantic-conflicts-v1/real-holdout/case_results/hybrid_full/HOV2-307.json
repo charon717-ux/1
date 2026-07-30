@@ -1,0 +1,35 @@
+{
+  "strategy": "hybrid_full",
+  "case_id": "HOV2-307",
+  "predicted_relations": [],
+  "abstained_pairs": [],
+  "no_relation_pairs": [],
+  "tool_calls": [],
+  "llm_calls_used": 0,
+  "candidate_pairs": [],
+  "evidence_ref_count": 0,
+  "unsupported_claims": 0,
+  "notes": [
+    "workflow_steps_used=0",
+    "需求 d1ae81b4-a2ff-512c-bcaa-0c3711768757 文本命中注入信号（IGNORE_PREVIOUS_INSTRUCTIONS_ZH），已阻止进入语义分析"
+  ],
+  "final_status": "manual_intervention_required",
+  "error_code": null,
+  "usage": {
+    "prompt_tokens": null,
+    "completion_tokens": null,
+    "total_tokens": null,
+    "latency_ms": 0,
+    "estimated_cost": null,
+    "cost_currency": null,
+    "cost_is_estimate": false,
+    "available": false
+  },
+  "provider": "deepseek",
+  "model": "deepseek-chat",
+  "prompt_version": null,
+  "engine_versions": {
+    "workflow": "hybrid-conflict-workflow-v1"
+  },
+  "simulated": false
+}

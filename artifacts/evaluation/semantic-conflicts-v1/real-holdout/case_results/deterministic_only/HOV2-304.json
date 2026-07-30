@@ -1,0 +1,46 @@
+{
+  "strategy": "deterministic_only",
+  "case_id": "HOV2-304",
+  "predicted_relations": [
+    {
+      "left_requirement_id": "HOV2-304-1",
+      "right_requirement_id": "HOV2-304-2",
+      "relation_type": "responsibility_ambiguity",
+      "judgment_source": "rule",
+      "requires_human_review": true,
+      "requires_policy_evidence": false,
+      "evidence_ref_count": 0,
+      "abstained": false,
+      "no_relation": false
+    }
+  ],
+  "abstained_pairs": [],
+  "no_relation_pairs": [],
+  "tool_calls": [],
+  "llm_calls_used": 0,
+  "candidate_pairs": [],
+  "evidence_ref_count": 0,
+  "unsupported_claims": 0,
+  "notes": [],
+  "final_status": "completed",
+  "error_code": null,
+  "usage": {
+    "prompt_tokens": null,
+    "completion_tokens": null,
+    "total_tokens": null,
+    "latency_ms": 0,
+    "estimated_cost": null,
+    "cost_currency": null,
+    "cost_is_estimate": false,
+    "available": false
+  },
+  "provider": "deepseek",
+  "model": "deepseek-chat",
+  "prompt_version": null,
+  "engine_versions": {
+    "deterministic": "deterministic-engine-v1",
+    "hybrid_workflow": "hybrid-conflict-workflow-v1",
+    "prompt": "semantic_conflict_v1"
+  },
+  "simulated": false
+}
