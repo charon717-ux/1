@@ -37,6 +37,8 @@ artifacts/evaluation/*
 !artifacts/evaluation/semantic-conflicts-v1/
 artifacts/evaluation/semantic-conflicts-v1/*
 !artifacts/evaluation/semantic-conflicts-v1/holdout-manifest.json
+!artifacts/evaluation/semantic-conflicts-v1/holdout-v2-manifest.json
+!artifacts/evaluation/semantic-conflicts-v1/real-eval-freeze.json
 *.log
 *.db
 *.sqlite

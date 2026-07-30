@@ -1,0 +1,74 @@
+{
+  "freeze_version": "real-eval-freeze-v1",
+  "frozen_at": "2026-07-30T01:47:10.612000+00:00",
+  "git_commit": "655b1e66e77b21e14cc1ed8e42366180b912b924",
+  "git_branch": "phase-03-hybrid-conflict-agent",
+  "prompt_version": "semantic_conflict_v1",
+  "workflow_version": "hybrid-conflict-workflow-v1",
+  "deterministic_engine_version": "2.0.0",
+  "gate": {
+    "class": "SemanticAnalysisGate",
+    "config": {
+      "min_conflict_confidence_to_block": 0.8
+    },
+    "source_sha256": "508e60d3bfa7f12cb5832515074a926b11efe61069a40be075a8f6bb31b26553",
+    "decision_note": "Fake run exposed gate candidate recall 0.811 on holdout v1. DECISION: gate is kept UNCHANGED; holdout v1 is demoted to pipeline-validation data (insufficient label coverage per A2 audit); official real evaluation uses frozen holdout v2. No prompt/gate tuning against any holdout results has occurred."
+  },
+  "tool_schema_source_sha256": {
+    "semantic_conflict_agent": "a4c345497587241c5426c9c7292565dc620e94366c103271db1c2d77edfad21c",
+    "semantic_conflict_schemas": "1ebd298a253517599042e937b71a409a5c056bbd31731f99ec186caa4a569d55",
+    "hybrid_conflict_schemas": "e00c14dd1a0da235eee3a55a8f8bedfa77604627062bc24036f9c253ca1d9ebc"
+  },
+  "model": {
+    "provider": "openai_compatible",
+    "model_name": "TO_BE_SET_AT_AUTHORIZED_RUN (e.g. deepseek-chat)",
+    "temperature": 0.0,
+    "max_tokens": 2048
+  },
+  "workflow_limits": {
+    "max_workflow_steps": 8,
+    "max_llm_calls": 3,
+    "max_tool_calls": 6,
+    "max_revision_count": 1,
+    "node_timeout_seconds": 30.0,
+    "workflow_timeout_seconds": 120.0
+  },
+  "budgets": {
+    "dev_trial": {
+      "case_limit": 12,
+      "max_real_llm_calls": 40,
+      "total_token_budget": 60000
+    },
+    "holdout_official": {
+      "case_limit": "all",
+      "max_real_llm_calls": 160,
+      "total_token_budget": 250000
+    }
+  },
+  "datasets": {
+    "dev_v1": {
+      "path": "data/eval/semantic_conflicts_dev_v1.json",
+      "sha256": "095e23a2fc631f702780ed3fa01a485c568376c34a91d8f8cd4fd029959469f9",
+      "cases": 30,
+      "role": "dev tuning allowed (max 2 rounds)"
+    },
+    "holdout_v1": {
+      "path": "data/eval/semantic_conflicts_holdout_v1.json",
+      "sha256": "518155243437085ce99e3918478c62776910922ec0dc3b52f975c8ba77afd208",
+      "cases": 40,
+      "role": "pipeline-validation ONLY (coverage below agreed thresholds; already seen by fake runs)"
+    },
+    "holdout_v2": {
+      "path": "data/eval/semantic_conflicts_holdout_v2.json",
+      "sha256": "5eeaa5471dcf11b2d5b8b2117d18289a3a827d73f5437dea3f496c7389d32a02",
+      "cases": 55,
+      "role": "OFFICIAL frozen holdout for real evaluation; never used for tuning"
+    }
+  },
+  "authorization": {
+    "paid_api_called": false,
+    "ALLOW_PAID_EVALUATION_default": "unset/off",
+    "LARA_ALLOW_LIVE_SEMANTIC_ANALYSIS_default": "unset/off",
+    "note": "Part B (real dev trial) and official holdout v2 run require explicit project-owner authorization."
+  }
+}

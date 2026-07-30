@@ -1,0 +1,24 @@
+{
+  "dataset_path": "data/eval/semantic_conflicts_holdout_v2.json",
+  "dataset_version": "v2",
+  "split": "holdout",
+  "sha256": "5eeaa5471dcf11b2d5b8b2117d18289a3a827d73f5437dea3f496c7389d32a02",
+  "frozen_at": "2026-07-30T01:48:10.524772+00:00",
+  "case_count": 55,
+  "requirement_count": 114,
+  "tag_distribution": {
+    "hard_negative": 12,
+    "objective_conflict": 8,
+    "implicit_dependency": 6,
+    "semantic_duplicate": 6,
+    "abstention": 5,
+    "potential_policy_conflict": 5,
+    "responsibility_ambiguity": 5,
+    "composite": 4,
+    "prompt_injection": 4,
+    "same_goal_different_scope": 4,
+    "similar_wording_different_goal": 4,
+    "deterministic_detectable": 3
+  },
+  "policy": "holdout is frozen: no prompt tuning, no re-labeling, no case deletion; any byte change invalidates this manifest"
+}
