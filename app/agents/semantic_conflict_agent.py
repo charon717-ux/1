@@ -28,7 +28,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from app.llm.base import LLMClient, LLMRequest, LLMResponse, ModelInvocationError
-from app.prompts.semantic_conflict_v1 import (
+from app.prompts.semantic_conflict_v2 import (
     PROMPT_VERSION,
     SYSTEM_PROMPT,
     build_user_prompt,
@@ -348,18 +348,27 @@ class SemanticConflictAgent:
         relation_type = SemanticRelationType(
             parsed.get("relation_type", "insufficient_information")
         )
-        suggestions = [
-            CoordinationSuggestion(
-                suggestion_type=s["suggestion_type"],
-                suggested_action=s.get("suggested_action", ""),
-                responsible_parties=list(s.get("responsible_parties", [])),
-                related_relation_ids=list(s.get("related_relation_ids", [])),
-                evidence_refs=[],
-                generation_source="llm",
-            )
-            for s in parsed.get("coordination_suggestions", []) or []
-            if s.get("suggestion_type")
-        ]
+        # Coordination suggestions are auxiliary draft actions.  An invalid
+        # suggestion (e.g. an invented suggestion_type outside the enum) must
+        # NOT void an otherwise valid primary decision — drop it instead.
+        # (Generic runtime defect found during the real dev trial.)
+        suggestions = []
+        for s in parsed.get("coordination_suggestions", []) or []:
+            if not isinstance(s, dict) or not s.get("suggestion_type"):
+                continue
+            try:
+                suggestions.append(
+                    CoordinationSuggestion(
+                        suggestion_type=s["suggestion_type"],
+                        suggested_action=s.get("suggested_action", ""),
+                        responsible_parties=list(s.get("responsible_parties", [])),
+                        related_relation_ids=list(s.get("related_relation_ids", [])),
+                        evidence_refs=[],
+                        generation_source="llm",
+                    )
+                )
+            except (ValidationError, ValueError, TypeError):
+                continue  # skip the invalid draft suggestion, keep the decision
         return SemanticConflictDecision(
             left_requirement_id=left.requirement_id,
             right_requirement_id=right.requirement_id,

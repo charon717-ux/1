@@ -256,6 +256,9 @@ async def _run_llm_direct(case: SemanticEvaluationCase, ctx: StrategyContext) ->
     friendly = _friendly_map(ctx)
     decisions: list[SemanticConflictDecision] = []
     llm_calls_used = 0
+    sum_prompt = 0
+    sum_completion = 0
+    usage_seen = False
     all_pairs: list[tuple[str, str]] = []
     for i in range(len(normalized)):
         for j in range(i + 1, len(normalized)):
@@ -271,6 +274,10 @@ async def _run_llm_direct(case: SemanticEvaluationCase, ctx: StrategyContext) ->
             )
             decisions.append(decision)
             llm_calls_used += usage.call_count
+            if usage.prompt_tokens is not None or usage.completion_tokens is not None:
+                usage_seen = True
+                sum_prompt += usage.prompt_tokens or 0
+                sum_completion += usage.completion_tokens or 0
     concrete, abstained, no_relation, evidence_ref_count, unsupported = _collect_decisions(
         decisions, friendly
     )
@@ -288,7 +295,20 @@ async def _run_llm_direct(case: SemanticEvaluationCase, ctx: StrategyContext) ->
         notes=["llm_direct evaluates every pair without gate or tools"],
         final_status="completed",
         error_code=None,
-        usage=_usage_from_tokens(None, None, None, 0, None, None, False, available=False),
+        usage=(
+            _usage_from_tokens(
+                sum_prompt,
+                sum_completion,
+                sum_prompt + sum_completion,
+                0,
+                None,
+                None,
+                False,
+                available=True,
+            )
+            if usage_seen
+            else _usage_from_tokens(None, None, None, 0, None, None, False, available=False)
+        ),
         provider=ctx.provider,
         model=ctx.model,
         prompt_version=ctx.prompt_version,

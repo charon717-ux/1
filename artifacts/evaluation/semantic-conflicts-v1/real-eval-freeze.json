@@ -1,9 +1,9 @@
 {
-  "freeze_version": "real-eval-freeze-v1",
+  "freeze_version": "real-eval-freeze-v2",
   "frozen_at": "2026-07-30T01:47:10.612000+00:00",
   "git_commit": "655b1e66e77b21e14cc1ed8e42366180b912b924",
   "git_branch": "phase-03-hybrid-conflict-agent",
-  "prompt_version": "semantic_conflict_v1",
+  "prompt_version": "semantic_conflict_v2",
   "workflow_version": "hybrid-conflict-workflow-v1",
   "deterministic_engine_version": "2.0.0",
   "gate": {
@@ -12,18 +12,19 @@
       "min_conflict_confidence_to_block": 0.8
     },
     "source_sha256": "508e60d3bfa7f12cb5832515074a926b11efe61069a40be075a8f6bb31b26553",
-    "decision_note": "Fake run exposed gate candidate recall 0.811 on holdout v1. DECISION: gate is kept UNCHANGED; holdout v1 is demoted to pipeline-validation data (insufficient label coverage per A2 audit); official real evaluation uses frozen holdout v2. No prompt/gate tuning against any holdout results has occurred."
+    "decision_note": "Fake run exposed gate candidate recall 0.811 on holdout v1. DECISION: gate is kept UNCHANGED; holdout v1 is demoted to pipeline-validation data (insufficient label coverage per A2 audit); official real evaluation uses frozen holdout v2. No prompt/gate tuning against any holdout results has occurred. Tuning round 1 used ONLY dev results; gate unchanged."
   },
   "tool_schema_source_sha256": {
-    "semantic_conflict_agent": "a4c345497587241c5426c9c7292565dc620e94366c103271db1c2d77edfad21c",
+    "semantic_conflict_agent": "3294b7aae39a1ee9fe0aabd4d37eb666631144cafc4493e48d87d2874b911f3f",
     "semantic_conflict_schemas": "1ebd298a253517599042e937b71a409a5c056bbd31731f99ec186caa4a569d55",
     "hybrid_conflict_schemas": "e00c14dd1a0da235eee3a55a8f8bedfa77604627062bc24036f9c253ca1d9ebc"
   },
   "model": {
-    "provider": "openai_compatible",
-    "model_name": "TO_BE_SET_AT_AUTHORIZED_RUN (e.g. deepseek-chat)",
+    "provider": "deepseek",
+    "model_name": "deepseek-chat",
     "temperature": 0.0,
-    "max_tokens": 2048
+    "max_tokens": 2048,
+    "api_base_host": "api.deepseek.com"
   },
   "workflow_limits": {
     "max_workflow_steps": 8,
@@ -37,7 +38,22 @@
     "dev_trial": {
       "case_limit": 12,
       "max_real_llm_calls": 40,
-      "total_token_budget": 60000
+      "total_token_budget": 60000,
+      "case_selection_rule": "Pre-determined before run: for each of 8 required tags (semantic_duplicate, objective_conflict, implicit_dependency, responsibility_ambiguity, potential_policy_conflict, hard_negative, abstention, prompt_injection) pick the lowest case_id; fill remaining slots to 12 by ascending case_id.",
+      "selected_case_ids": [
+        "dev-002",
+        "dev-004",
+        "dev-006",
+        "dev-008",
+        "dev-010",
+        "dev-012",
+        "dev-014",
+        "dev-020",
+        "dev-026",
+        "dev-032",
+        "dev-038",
+        "dev-044"
+      ]
     },
     "holdout_official": {
       "case_limit": "all",
@@ -70,5 +86,22 @@
     "ALLOW_PAID_EVALUATION_default": "unset/off",
     "LARA_ALLOW_LIVE_SEMANTIC_ANALYSIS_default": "unset/off",
     "note": "Part B (real dev trial) and official holdout v2 run require explicit project-owner authorization."
+  },
+  "refrozen_at": "2026-07-30T02:24:11.921307+00:00",
+  "tuning_history": [
+    {
+      "round": 1,
+      "basis": "real dev trial round 1 (semantic_conflict_v1): model invented suggestion_type values not in CoordinationSuggestionType enum -> ValidationError -> whole decision voided to schema_invalid abstention (9/12 hybrid_full cases all-abstained)",
+      "changes": [
+        "prompt v2: list legal suggestion_type enum values inline (app/prompts/semantic_conflict_v2.py; v1 preserved)",
+        "generic runtime defect fix: _build_decision drops invalid auxiliary coordination suggestions instead of voiding the primary decision",
+        "eval defect fix: llm_direct strategy now aggregates real token usage"
+      ],
+      "holdout_results_used": false
+    }
+  ],
+  "prompt_source_sha256": {
+    "v1": "5ceb35cb03d5c4994093c5b7c1e531e198f49c5f5ecd0302ff2f7934b4295095",
+    "v2": "522b70aba3db383c4af4820f394cf5013a2ac2b3067b7938f04a9e852cbd0353"
   }
 }
