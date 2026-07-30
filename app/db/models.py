@@ -5,7 +5,18 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from pgvector.sqlalchemy import VECTOR
-from sqlalchemy import JSON, Date, DateTime, ForeignKey, Index, Integer, String, Text, Uuid
+from sqlalchemy import (
+    JSON,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -86,6 +97,8 @@ class KnowledgeChunkRecord(Base):
     content: Mapped[str] = mapped_column(Text)
     start_char: Mapped[int] = mapped_column(Integer)
     end_char: Mapped[int] = mapped_column(Integer)
+    page_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    page_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
     embedding: Mapped[list[float]] = mapped_column(VECTOR(16).with_variant(JSON(), "sqlite"))
     semantic_embedding: Mapped[list[float] | None] = mapped_column(
         VECTOR(1024).with_variant(JSON(none_as_null=True), "sqlite"), nullable=True
@@ -271,4 +284,140 @@ class InterviewMessageRecord(Base):
     sequence_number: Mapped[int] = mapped_column(Integer)
     role: Mapped[str] = mapped_column(String(16), index=True)
     content: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+# ---------------------------------------------------------------------------
+# Phase 4A -- policy-evidence trust chain
+# ---------------------------------------------------------------------------
+class PolicyDocumentRecord(Base):
+    __tablename__ = "policy_documents"
+    __table_args__ = (
+        Index("ix_policy_documents_family", "policy_family_id"),
+        Index("ix_policy_documents_number", "document_number"),
+    )
+
+    policy_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    policy_family_id: Mapped[str] = mapped_column(String(128))
+    title: Mapped[str] = mapped_column(String(512))
+    normalized_title: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    document_number: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    # Link to the knowledge-base document (UUID) this policy describes. Lets the
+    # production PolicyVersionProvider resolve a retrieval document_id to a
+    # policy version. Nullable so synthetic/backfilled data is not forced.
+    knowledge_document_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True, index=True)
+    issuing_authorities: Mapped[list[str]] = mapped_column(JSON, default=list)
+    policy_level: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    jurisdiction_scope: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    source_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    source_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    original_file_name: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    media_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+
+class PolicyVersionRecord(Base):
+    __tablename__ = "policy_versions"
+    __table_args__ = (
+        Index("ix_policy_versions_policy", "policy_id"),
+        Index("ix_policy_versions_status", "status"),
+        Index("ix_policy_versions_effective", "effective_from", "effective_to"),
+        UniqueConstraint("version_id", name="uq_policy_version_id"),
+    )
+
+    version_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    policy_id: Mapped[str] = mapped_column(String(128))
+    version_label: Mapped[str] = mapped_column(String(128))
+    publication_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    effective_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    effective_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="unknown")
+    status_as_of: Mapped[date | None] = mapped_column(Date, nullable=True)
+    issuing_authorities: Mapped[list[str]] = mapped_column(JSON, default=list)
+    jurisdiction_scope: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    source_document_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    parser_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    extraction_method: Mapped[str] = mapped_column(String(32), default="deterministic")
+    metadata_confidence: Mapped[float] = mapped_column(default=0.0)
+    requires_human_review: Mapped[bool] = mapped_column(default=False)
+    review_status: Mapped[str] = mapped_column(String(32), default="auto_extracted")
+    supersedes_version_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    superseded_by_version_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    amends_version_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    amended_by_version_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    repeals_version_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    repealed_by_version_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    references_version_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class JurisdictionScopeRecord(Base):
+    __tablename__ = "policy_jurisdiction_scopes"
+    __table_args__ = (Index("ix_jurisdiction_country", "country_code"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    scope_key: Mapped[str] = mapped_column(String(128), unique=True, index=True)
+    country_code: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    province_codes: Mapped[list[str]] = mapped_column(JSON, default=list)
+    city_codes: Mapped[list[str]] = mapped_column(JSON, default=list)
+    district_codes: Mapped[list[str]] = mapped_column(JSON, default=list)
+    named_regions: Mapped[list[str]] = mapped_column(JSON, default=list)
+    organization_scope: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    scope_description: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    extraction_source: Mapped[str] = mapped_column(String(32), default="unknown")
+    confidence: Mapped[float] = mapped_column(default=0.0)
+    requires_human_review: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class PolicyVersionRelationRecord(Base):
+    __tablename__ = "policy_version_relations"
+    __table_args__ = (
+        Index("ix_pvr_source", "source_version_id"),
+        Index("ix_pvr_target", "target_version_id"),
+    )
+
+    relation_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    source_version_id: Mapped[str] = mapped_column(String(128), index=True)
+    target_version_id: Mapped[str] = mapped_column(String(128), index=True)
+    relation_type: Mapped[str] = mapped_column(String(32), default="unknown")
+    evidence_reference: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    extraction_method: Mapped[str] = mapped_column(String(32), default="deterministic")
+    confidence: Mapped[float] = mapped_column(default=0.0)
+    confirmed_by_human: Mapped[bool] = mapped_column(default=False)
+    is_candidate: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class EvidenceReferenceV2Record(Base):
+    __tablename__ = "evidence_references_v2"
+    __table_args__ = (
+        Index("ix_evidence_v2_document", "document_id"),
+        Index("ix_evidence_v2_version", "version_id"),
+    )
+
+    evidence_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    document_id: Mapped[UUID] = mapped_column(Uuid)
+    policy_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    version_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    title: Mapped[str] = mapped_column(String(512))
+    document_number: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    issuing_authorities: Mapped[list[str]] = mapped_column(JSON, default=list)
+    locator: Mapped[dict[str, Any]] = mapped_column(JSON)
+    excerpt: Mapped[str] = mapped_column(Text)
+    jurisdiction_scope: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    publication_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    effective_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    effective_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+    policy_status: Mapped[str] = mapped_column(String(32), default="unknown")
+    applicability: Mapped[dict[str, Any]] = mapped_column(JSON)
+    retrieval_score: Mapped[float | None] = mapped_column(nullable=True)
+    rerank_score: Mapped[float | None] = mapped_column(nullable=True)
+    source_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    source_document_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    evidence_support_status: Mapped[str] = mapped_column(String(32), default="unverifiable")
+    requires_human_review: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
