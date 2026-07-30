@@ -103,5 +103,19 @@
   "prompt_source_sha256": {
     "v1": "5ceb35cb03d5c4994093c5b7c1e531e198f49c5f5ecd0302ff2f7934b4295095",
     "v2": "522b70aba3db383c4af4820f394cf5013a2ac2b3067b7938f04a9e852cbd0353"
-  }
+  },
+  "errata": [
+    {
+      "id": "metadata-prompt-version-label",
+      "affected_runs": [
+        "real-dev (semconf run at commit 8fe9926)",
+        "real-holdout (run_id semconf-20260730T023045Z-ff6e3935)"
+      ],
+      "symptom": "run_manifest.json/report.md header shows prompt_version=semantic_conflict_v1",
+      "root_cause": "app/evaluation/semantic_conflicts/strategies.py imported the metadata constant PROMPT_VERSION from semantic_conflict_v1 while the actual prompts sent to the model come from SemanticConflictAgent, which imports semantic_conflict_v2 (verified: agent source line 31, commit 8fe9926).",
+      "actual_prompt_version": "semantic_conflict_v2",
+      "resolution": "metadata import fixed to semantic_conflict_v2 after the runs; generated artifacts left untouched for auditability",
+      "impact_on_results": "none (label-only defect)"
+    }
+  ]
 }

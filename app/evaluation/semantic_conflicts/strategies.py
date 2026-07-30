@@ -33,7 +33,7 @@ from app.evaluation.semantic_conflicts.schemas import (
 )
 from app.llm.base import LLMClient
 from app.llm.fake import FakeLLMClient
-from app.prompts.semantic_conflict_v1 import PROMPT_VERSION
+from app.prompts.semantic_conflict_v2 import PROMPT_VERSION
 from app.schemas.hybrid_conflict import WORKFLOW_VERSION
 from app.schemas.requirement_analysis import NormalizedRequirement
 from app.schemas.requirement_relations import ConflictAnalysisRequest, RelationType
