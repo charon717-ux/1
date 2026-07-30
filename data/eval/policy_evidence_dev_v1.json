@@ -1,0 +1,3233 @@
+{
+  "version": "policy-evidence-v1",
+  "split": "dev",
+  "source_type": "synthetic_public_workflow",
+  "created_at": "2026-07-30T00:00:00",
+  "cases": [
+    {
+      "case_id": "dev-pe-000",
+      "split": "dev",
+      "case_type": "applicable_supported",
+      "title": "适用证据支持政策结论",
+      "description": "命中版本在查询地区与日期均适用且页码可定位，证据应被判定为适用且被支持。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "f4dd666271925d7c9d3d28b59e364358",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "bddcd25efd6002ce7f5d49210e137b8d91ab56282a2658d9d55269b48cda53ff",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "f4dd666271925d7c9d3d28b59e364358": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [
+              "CN-BJ"
+            ],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": true,
+          "applicability_summary": {
+            "applicable": 1
+          },
+          "rejection_reasons": []
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "positive",
+        "applicable"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-001",
+      "split": "dev",
+      "case_type": "applicable_low_score_unsupported",
+      "title": "适用证据支持政策结论",
+      "description": "命中版本在查询地区与日期均适用且页码可定位，证据应被判定为适用且被支持。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "ad191b02abce5be9990318856e7e4fac",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.2,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "c96fbaa570544b119f220b97a5b4465e5473fd263f319dd98ce2f177140ab89d",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "ad191b02abce5be9990318856e7e4fac": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [
+              "CN-BJ"
+            ],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "insufficient",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": true,
+          "applicability_summary": {
+            "applicable": 1
+          },
+          "rejection_reasons": [
+            "unsupported_low_score"
+          ]
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "positive",
+        "applicable"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-002",
+      "split": "dev",
+      "case_type": "national_scope_applies",
+      "title": "适用证据支持政策结论",
+      "description": "命中版本在查询地区与日期均适用且页码可定位，证据应被判定为适用且被支持。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-SH",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "824abf72cb1b5908896153fc1b0df2c7",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 5,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "783b7a2495b5011bc4d48435032a6fd388dbc03c373f3ba8f90ec20dbe23daa0",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "824abf72cb1b5908896153fc1b0df2c7": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": "CN",
+            "province_codes": [],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": true,
+          "applicability_summary": {
+            "applicable": 1
+          },
+          "rejection_reasons": []
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "positive",
+        "applicable"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-003",
+      "split": "dev",
+      "case_type": "page_locator_single_page",
+      "title": "适用证据支持政策结论",
+      "description": "命中版本在查询地区与日期均适用且页码可定位，证据应被判定为适用且被支持。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "园区安防",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "040f059717885eb6bd382f4a62bada36",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 1,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "园区安防",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "b30f993636466d0abcbde2d36fabef73993312c2609f7c9b25bacf61e7339c04",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "040f059717885eb6bd382f4a62bada36": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [
+              "CN-BJ"
+            ],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": true,
+          "applicability_summary": {
+            "applicable": 1
+          },
+          "rejection_reasons": []
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "positive",
+        "applicable"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-004",
+      "split": "dev",
+      "case_type": "no_page_locator",
+      "title": "缺少可定位页码的证据",
+      "description": "命中版本适用，但分块无稳定页码，定位器为 unavailable，必须被拒绝。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "06dbd53f8dec5b0785bca7b0d93150bc",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": null,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "8f6a6e4d5c07b2db3d3f2ccdbdfa65f793285533a51d3efcb1f59137cc02f891",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "06dbd53f8dec5b0785bca7b0d93150bc": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": null,
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": false,
+          "applicability_summary": {
+            "uncertain": 1
+          },
+          "rejection_reasons": [
+            "no_page_locator",
+            "uncertain_applicability"
+          ]
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "reject",
+        "no_page"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-005",
+      "split": "dev",
+      "case_type": "wrong_region_jurisdiction_mismatch",
+      "title": "地区不匹配的证据",
+      "description": "检索层为国家级可放行，但版本仅适用 CN-BJ，查询 CN-SH 必须判定为 jurisdiction_mismatch。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-SH",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "314ae2dd4d2f57adbc4f9e348e735b84",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "12aa3b93439a63124e6ab2141efc86f59dc0c81b2297c565fd920727125e349e",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "314ae2dd4d2f57adbc4f9e348e735b84": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [
+              "CN-BJ"
+            ],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": false,
+          "applicability_summary": {
+            "jurisdiction_mismatch": 1
+          },
+          "rejection_reasons": [
+            "wrong_region"
+          ]
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "reject",
+        "region"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-006",
+      "split": "dev",
+      "case_type": "wrong_time_future_effective",
+      "title": "未生效（未来生效）的证据",
+      "description": "版本生效日期晚于查询日期，必须判定为 future_effective 并拒绝。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "cadfde5d247f59a1b8089c52c2ca301c",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "e5bc657b1011f4b54fd8161e9cf088cb9c0f2497623ffc5ea4de88ecd961f18b",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "cadfde5d247f59a1b8089c52c2ca301c": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2025-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": null,
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": false,
+          "applicability_summary": {
+            "future_effective": 1
+          },
+          "rejection_reasons": [
+            "wrong_time"
+          ]
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "reject",
+        "time"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-007",
+      "split": "dev",
+      "case_type": "expired",
+      "title": "已过期证据",
+      "description": "版本有效期早于查询日期，必须判定为 expired 并拒绝。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "54c2659ca17d5ebcbf6392ddd53f2561",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "be69747ef1d319acebfb4b31a3a9c0110843ef5082ad9f28cd5c3ace6c879189",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "54c2659ca17d5ebcbf6392ddd53f2561": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2010-01-01",
+          "effective_to": "2015-01-01",
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": null,
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": false,
+          "applicability_summary": {
+            "expired": 1
+          },
+          "rejection_reasons": [
+            "expired"
+          ]
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "reject",
+        "expired"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-008",
+      "split": "dev",
+      "case_type": "superseded",
+      "title": "已被替代的证据",
+      "description": "版本状态为 superseded，必须判定为 superseded 并拒绝。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "0a7485494ffd536c9f85aedf69f37474",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "896388b6244c3c69004b4f7fd701a9f41237db7aa9ff9726fda901981c03249e",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "0a7485494ffd536c9f85aedf69f37474": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "superseded",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": null,
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": false,
+          "applicability_summary": {
+            "superseded": 1
+          },
+          "rejection_reasons": [
+            "superseded"
+          ]
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "reject",
+        "superseded"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-009",
+      "split": "dev",
+      "case_type": "repealed",
+      "title": "已被撤销的证据",
+      "description": "版本状态为 repealed，必须判定为 repealed 并拒绝。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "63f9033ea98f5b2da74d2da3b37364f2",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "55af796b6fe9939c317fcd08fe8690b6248e9b128aeff433d05466eef62d9c90",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "63f9033ea98f5b2da74d2da3b37364f2": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "repealed",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": null,
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": true,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": false,
+          "applicability_summary": {
+            "repealed": 1
+          },
+          "rejection_reasons": [
+            "repealed"
+          ]
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "reject",
+        "repealed"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-010",
+      "split": "dev",
+      "case_type": "uncertain_applicability",
+      "title": "适用性不确定的证据",
+      "description": "版本地区与日期均未知，适用性判定为 uncertain，需人工复核并拒绝。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "c32c46435f7d5cfda22550f0405a85b5",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "f00943d59b0542ff248e58d79942675a52c88d6e6f88ebec03396fd9560d62e1",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "c32c46435f7d5cfda22550f0405a85b5": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": null,
+          "effective_to": null,
+          "status": "unknown",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": true
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": false,
+          "applicability_summary": {
+            "uncertain": 1
+          },
+          "rejection_reasons": [
+            "uncertain_applicability"
+          ]
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "reject",
+        "uncertain"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-011",
+      "split": "dev",
+      "case_type": "missing_metadata",
+      "title": "缺少版本元数据的证据",
+      "description": "文档未链接任何政策版本，适用性为 missing_metadata，必须被拒绝。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "ab5ac9d125755d9da56b3de4e3c42d2b",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "9f656fd16bd534ac82cf61d5d8b3ca5db265c4991c2b9c66dc7f559bcc7a68f3",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {},
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": false,
+          "applicability_summary": {
+            "missing_metadata": 1
+          },
+          "rejection_reasons": [
+            "missing_metadata"
+          ]
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "reject",
+        "missing_metadata"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-012",
+      "split": "dev",
+      "case_type": "retrieval_none",
+      "title": "检索无命中",
+      "description": "查询场景与文档场景不匹配，检索层返回 0 命中，状态应为 none。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "6a2723bd31d85aadbb084eed96e38a9e",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "园区安防",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "adea48d292d9104720112dbc47ea5909c4e456f2708ed620e33952b76741846e",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "6a2723bd31d85aadbb084eed96e38a9e": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": null,
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "none",
+        "hit_count": 0,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": {},
+          "rejection_reasons": []
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "retrieval",
+        "none"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-013",
+      "split": "dev",
+      "case_type": "retrieval_insufficient",
+      "title": "检索命中但充分性不足",
+      "description": "版本在查询地区适用（分数 0.40 高于支持下限 0.30），但低于充分阈值 0.5，retrieval 层状态为 insufficient，applicability 层仍为 applicable 且无拒绝原因。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "e288b0962115594c8532c04e74fba0a7",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.4,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "b5cf1242a82d91d56d26d31ae87f6de672ad1a699e37c34455182a081c625a27",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "e288b0962115594c8532c04e74fba0a7": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [
+              "CN-BJ"
+            ],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "insufficient",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": true,
+          "applicability_summary": {
+            "applicable": 1
+          },
+          "rejection_reasons": []
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "retrieval",
+        "insufficient"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-014",
+      "split": "dev",
+      "case_type": "mixed_applicable_and_rejected",
+      "title": "混合适用与被拒证据",
+      "description": "同一次检索同时返回适用与地区不匹配证据，应保留适用证据并拒绝不匹配项。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "9ac80a36030c59779df696d39b9605ce",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "3209c847d45b2a904708cab1673ba1ddb81e0b3cac4a2e7c3afcaed229b52295",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        },
+        {
+          "document_id": "30b33f5d72de5bec9548492585ba87ee",
+          "chunk_id": "c1",
+          "title": "某省份低空细则",
+          "content": "某省份空域使用另有专门规定。",
+          "page_start": 4,
+          "final_score": 0.8,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "155b092156197a24dbe47192063fc9a862692530bd182e109c2ccb406673d671",
+          "quoted_summary": "某省份空域另有专门规定。",
+          "supports_claim": "提供地方依据。"
+        }
+      ],
+      "policy_versions": {
+        "9ac80a36030c59779df696d39b9605ce": {
+          "version_id": "V-APP1",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [
+              "CN-BJ"
+            ],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        },
+        "30b33f5d72de5bec9548492585ba87ee": {
+          "version_id": "V-APP2",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [
+              "CN-SH"
+            ],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 2,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 2,
+          "has_applicable_evidence": true,
+          "applicability_summary": {
+            "applicable": 1,
+            "jurisdiction_mismatch": 1
+          },
+          "rejection_reasons": [
+            "wrong_region"
+          ]
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "mixed"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-015",
+      "split": "dev",
+      "case_type": "version_id_filter",
+      "title": "按版本号过滤",
+      "description": "查询限定 version_id=V-APP，policy_evidence 仅保留该版本，命中计数仍为 2。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": "V-APP",
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "e6e18104049656eabc1c7ad974880524",
+          "chunk_id": "c1",
+          "title": "适用版本",
+          "content": "无人机飞行需提前申报。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "ed0e781c556510c14b72e042f106a285a08dc4c3ed0b3b5d32b18bf9c30469e5",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        },
+        {
+          "document_id": "e6e18104049656eabc1c7ad974880524",
+          "chunk_id": "c1",
+          "title": "其他版本",
+          "content": "其他版本另有规定。",
+          "page_start": 5,
+          "final_score": 0.85,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "ed0e781c556510c14b72e042f106a285a08dc4c3ed0b3b5d32b18bf9c30469e5",
+          "quoted_summary": "其他版本另有规定。",
+          "supports_claim": "提供其他依据。"
+        }
+      ],
+      "policy_versions": {
+        "e6e18104049656eabc1c7ad974880524": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [
+              "CN-BJ"
+            ],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 2,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 2,
+          "has_applicable_evidence": true,
+          "applicability_summary": {
+            "applicable": 2
+          },
+          "rejection_reasons": []
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "filter",
+        "version_id"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-016",
+      "split": "dev",
+      "case_type": "exclude_statuses_filter",
+      "title": "按状态排除过期版本",
+      "description": "查询传入 exclude_statuses，policy_evidence 保留适用版本并标记过期版本为拒绝。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": [
+          "expired"
+        ]
+      },
+      "corpus": [
+        {
+          "document_id": "b508fdc871dc5a9e9bfcc051ba9e6589",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "24e40e6bc2a6367d88965af7c0cadd52de5846a4edcced93507c265e8d92fdca",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        },
+        {
+          "document_id": "d356a76c68ee55f1af5bff67cbc2e835",
+          "chunk_id": "c1",
+          "title": "已过期版本",
+          "content": "旧版规定已失效。",
+          "page_start": 6,
+          "final_score": 0.8,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "dae844318ba023b1f212c3983fa789bd9235d78ca24f2cd483778a5c95039524",
+          "quoted_summary": "旧版规定已失效。",
+          "supports_claim": "旧依据。"
+        }
+      ],
+      "policy_versions": {
+        "b508fdc871dc5a9e9bfcc051ba9e6589": {
+          "version_id": "V-APP1",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [
+              "CN-BJ"
+            ],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        },
+        "d356a76c68ee55f1af5bff67cbc2e835": {
+          "version_id": "V-APP2",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2010-01-01",
+          "effective_to": "2015-01-01",
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": null,
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 2,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 2,
+          "has_applicable_evidence": true,
+          "applicability_summary": {
+            "applicable": 1,
+            "expired": 1
+          },
+          "rejection_reasons": [
+            "expired"
+          ]
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "filter",
+        "exclude_statuses"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-017",
+      "split": "dev",
+      "case_type": "knowledge_link_resolved",
+      "title": "适用证据支持政策结论",
+      "description": "命中版本在查询地区与日期均适用且页码可定位，证据应被判定为适用且被支持。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "应急防汛",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "36f8543e88705c6085287106f467ca4b",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 2,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "应急防汛",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "56a6b34603e60ecd419ad27c62a18f88c9edd45794f5512360fc3e45bd7d2636",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "36f8543e88705c6085287106f467ca4b": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [
+              "CN-BJ"
+            ],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": true,
+          "applicability_summary": {
+            "applicable": 1
+          },
+          "rejection_reasons": []
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "positive",
+        "applicable"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-018",
+      "split": "dev",
+      "case_type": "multiple_applicable_evidence",
+      "title": "多条适用证据",
+      "description": "一次检索命中两个不同文档的适用版本，均应保留为适用证据。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "af67b523fbb450c882d5d65bea086673",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "8effd3480db216373de211e65f6c799c7a1342929605f518271732d9bc3c247e",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        },
+        {
+          "document_id": "67666b8b4f2550caa407fc70d40010cc",
+          "chunk_id": "c1",
+          "title": "全国性低空条例",
+          "content": "全国性条例适用于本辖区。",
+          "page_start": 7,
+          "final_score": 0.88,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "2d5149113e228c8bebd03f51baa3b05a1290935d91eb990ab5e572d509329fe6",
+          "quoted_summary": "全国性条例适用。",
+          "supports_claim": "提供通用依据。"
+        }
+      ],
+      "policy_versions": {
+        "af67b523fbb450c882d5d65bea086673": {
+          "version_id": "V-APP1",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [
+              "CN-BJ"
+            ],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        },
+        "67666b8b4f2550caa407fc70d40010cc": {
+          "version_id": "V-APP2",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": "CN",
+            "province_codes": [],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 2,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 2,
+          "has_applicable_evidence": true,
+          "applicability_summary": {
+            "applicable": 2
+          },
+          "rejection_reasons": []
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "multiple",
+        "applicable"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-019",
+      "split": "dev",
+      "case_type": "potential_conflict_no_applicable_evidence",
+      "title": "潜在政策冲突但无适用证据",
+      "description": "若存在潜在政策冲突但证据地区不匹配（无适用证据），必须强制弃权。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-SH",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "942f099728a6569595f88225f61902e9",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "2921142f2af999b89c727b032e1609c5fa63ee8eb55f8338c7f8e5ae9e7d204d",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "942f099728a6569595f88225f61902e9": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [
+              "CN-BJ"
+            ],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": false,
+          "applicability_summary": {
+            "jurisdiction_mismatch": 1
+          },
+          "rejection_reasons": [
+            "wrong_region"
+          ]
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "hybrid",
+        "force_abstention"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-020",
+      "split": "dev",
+      "case_type": "potential_conflict_with_applicable_evidence",
+      "title": "适用证据支持政策结论",
+      "description": "命中版本在查询地区与日期均适用且页码可定位，证据应被判定为适用且被支持。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "应急防汛",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "a6cf77312b1c5fa6b3dc0b9e1ef10ab5",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "应急防汛",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "aef234fc961b1c1586c1b3edc3cb2ecda7765e7bd83c364aa23903d3ba4b5ce5",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "a6cf77312b1c5fa6b3dc0b9e1ef10ab5": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [
+              "CN-BJ"
+            ],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": true,
+          "applicability_summary": {
+            "applicable": 1
+          },
+          "rejection_reasons": []
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "positive",
+        "applicable"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-021",
+      "split": "dev",
+      "case_type": "hybrid_integration_smoke",
+      "title": "适用证据支持政策结论",
+      "description": "命中版本在查询地区与日期均适用且页码可定位，证据应被判定为适用且被支持。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "城市治理",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "92b39314e1eb56dca9cda3b0716f3a3d",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "城市治理",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "1d3b26ce7c765a767c3667b9edd4ca0709452e397c5cfd4f75c0a72f91cc1aae",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "92b39314e1eb56dca9cda3b0716f3a3d": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [
+              "CN-BJ"
+            ],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": true,
+          "applicability_summary": {
+            "applicable": 1
+          },
+          "rejection_reasons": []
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "positive",
+        "applicable"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-022",
+      "split": "dev",
+      "case_type": "hybrid_retrieval_none",
+      "title": "Hybrid 检索无命中冒烟",
+      "description": "检索无命中场景下，hybrid 工作流仍应注册政策证据工具并安全运行至完成。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "a0e65ba61f1859c2a81dd085c8927939",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "园区安防",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "b7b4a7f646ec65f28f93bbdd2dbc8b18fceb43da42069210e6ad511541be09cc",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "a0e65ba61f1859c2a81dd085c8927939": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": null,
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "none",
+        "hit_count": 0,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": {},
+          "rejection_reasons": []
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "hybrid",
+        "none"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-023",
+      "split": "dev",
+      "case_type": "hybrid_knowledge_link_unresolved",
+      "title": "Hybrid 未链接版本冒烟",
+      "description": "文档未链接版本场景下，hybrid 工作流仍应安全运行至完成（证据为 missing_metadata）。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "eb29c30f8aa259bf8694f1f13c77513b",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "57ef8267cbc968c00e3590906f42ce3626cd516fa12c8b109274c1e4a7fa03ab",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {},
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": false,
+          "applicability_summary": {
+            "missing_metadata": 1
+          },
+          "rejection_reasons": [
+            "missing_metadata"
+          ]
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "hybrid",
+        "missing_metadata"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-024",
+      "split": "dev",
+      "case_type": "applicable_supported",
+      "title": "适用证据支持政策结论（变体1）",
+      "description": "命中版本在查询地区与日期均适用且页码可定位，证据应被判定为适用且被支持。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "160920430db4575aa5357859b286c634",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "799d006fe34c4d7b1fbc0ec9469ca62812f4328a06efc1a067e9d8a383c3f90f",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "160920430db4575aa5357859b286c634": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [
+              "CN-BJ"
+            ],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": true,
+          "applicability_summary": {
+            "applicable": 1
+          },
+          "rejection_reasons": []
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "positive",
+        "applicable"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-025",
+      "split": "dev",
+      "case_type": "applicable_low_score_unsupported",
+      "title": "适用证据支持政策结论（变体2）",
+      "description": "命中版本在查询地区与日期均适用且页码可定位，证据应被判定为适用且被支持。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "efc47d4616615d92a96f7248c3725ccf",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.2,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "e6faf32b88e9e6bac8a4b170337caf6f87510fcc3f4c450a7d5495fbd5ab7022",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "efc47d4616615d92a96f7248c3725ccf": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [
+              "CN-BJ"
+            ],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "insufficient",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": true,
+          "applicability_summary": {
+            "applicable": 1
+          },
+          "rejection_reasons": [
+            "unsupported_low_score"
+          ]
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "positive",
+        "applicable"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-026",
+      "split": "dev",
+      "case_type": "national_scope_applies",
+      "title": "适用证据支持政策结论（变体3）",
+      "description": "命中版本在查询地区与日期均适用且页码可定位，证据应被判定为适用且被支持。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-SH",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "e53e7eee696b5e23997cbdeea32ea734",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 5,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "9d8a0cabe4faef09af4abdfeac9f76f7fc9f6dea472ecb51cacd2904c008abc4",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "e53e7eee696b5e23997cbdeea32ea734": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": "CN",
+            "province_codes": [],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": true,
+          "applicability_summary": {
+            "applicable": 1
+          },
+          "rejection_reasons": []
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "positive",
+        "applicable"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-027",
+      "split": "dev",
+      "case_type": "page_locator_single_page",
+      "title": "适用证据支持政策结论（变体4）",
+      "description": "命中版本在查询地区与日期均适用且页码可定位，证据应被判定为适用且被支持。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "园区安防",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "ccebcff8df115ca78d8e6320686963bd",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 1,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "园区安防",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "aff66bce6027b9084db382567ccf786ca456c2ab66114b07c9e0f65f248902ec",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "ccebcff8df115ca78d8e6320686963bd": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [
+              "CN-BJ"
+            ],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": true,
+          "applicability_summary": {
+            "applicable": 1
+          },
+          "rejection_reasons": []
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "positive",
+        "applicable"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-028",
+      "split": "dev",
+      "case_type": "no_page_locator",
+      "title": "缺少可定位页码的证据（变体5）",
+      "description": "命中版本适用，但分块无稳定页码，定位器为 unavailable，必须被拒绝。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-BJ",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "7876b78b6c695b8caded5cc754ff3d24",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": null,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "a831a16f1f52d1c3635c303a9496c027240e1bf5e711ba2bf67903bb8044fc20",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "7876b78b6c695b8caded5cc754ff3d24": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": null,
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": false,
+          "applicability_summary": {
+            "uncertain": 1
+          },
+          "rejection_reasons": [
+            "no_page_locator",
+            "uncertain_applicability"
+          ]
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "reject",
+        "no_page"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    },
+    {
+      "case_id": "dev-pe-029",
+      "split": "dev",
+      "case_type": "wrong_region_jurisdiction_mismatch",
+      "title": "地区不匹配的证据（变体6）",
+      "description": "检索层为国家级可放行，但版本仅适用 CN-BJ，查询 CN-SH 必须判定为 jurisdiction_mismatch。",
+      "source_type": "synthetic_public_workflow",
+      "query": {
+        "jurisdiction_id": "CN-SH",
+        "scenario_type": "河道巡检",
+        "query": "无人机飞行申报要求",
+        "effective_at": "2024-01-01",
+        "top_k": 5,
+        "version_id": null,
+        "exclude_statuses": null
+      },
+      "corpus": [
+        {
+          "document_id": "7141167024f05f7bafadc5d5580a9815",
+          "chunk_id": "c1",
+          "title": "低空飞行管理暂行规定",
+          "content": "无人机飞行需提前向空管部门申报空域。",
+          "page_start": 3,
+          "final_score": 0.9,
+          "retrieval_jurisdiction": "CN",
+          "scenario_type": "河道巡检",
+          "data_classification": "public",
+          "permission_tags": [
+            "public"
+          ],
+          "source_document_hash": "7d722df486e665046eb185a576bec0b84d25235c401ba5baaf64cebb8e005ab7",
+          "quoted_summary": "无人机飞行需提前申报空域。",
+          "supports_claim": "为申报要求提供政策依据。"
+        }
+      ],
+      "policy_versions": {
+        "7141167024f05f7bafadc5d5580a9815": {
+          "version_id": "V-APP",
+          "policy_id": "P-LOW-001",
+          "version_label": "2020版",
+          "document_number": "BJ〔2020〕1号",
+          "publication_date": "2020-01-01",
+          "effective_from": "2020-01-01",
+          "effective_to": null,
+          "status": "effective",
+          "status_as_of": null,
+          "issuing_authorities": [
+            "air_authority"
+          ],
+          "jurisdiction_scope": {
+            "country_code": null,
+            "province_codes": [
+              "CN-BJ"
+            ],
+            "city_codes": [],
+            "district_codes": [],
+            "named_regions": [],
+            "organization_scope": null,
+            "scope_description": null,
+            "extraction_source": "unknown",
+            "confidence": 0.0,
+            "requires_human_review": false
+          },
+          "source_document_hash": null,
+          "parser_version": null,
+          "extraction_method": "deterministic",
+          "metadata_confidence": 0.0,
+          "requires_human_review": false,
+          "review_status": "auto_extracted",
+          "supersedes_version_ids": [],
+          "superseded_by_version_ids": [],
+          "amends_version_ids": [],
+          "amended_by_version_ids": [],
+          "repeals_version_ids": [],
+          "repealed_by_version_ids": [],
+          "references_version_ids": []
+        }
+      },
+      "expected": {
+        "status": "found",
+        "hit_count": 1,
+        "without_provider": {
+          "policy_evidence_count": 0,
+          "has_applicable_evidence": false,
+          "applicability_summary": null,
+          "rejection_reasons": null
+        },
+        "with_provider": {
+          "policy_evidence_count": 1,
+          "has_applicable_evidence": false,
+          "applicability_summary": {
+            "jurisdiction_mismatch": 1
+          },
+          "rejection_reasons": [
+            "wrong_region"
+          ]
+        }
+      },
+      "expected_hybrid_final_status": [
+        "completed",
+        "needs_more_information"
+      ],
+      "tags": [
+        "reject",
+        "region"
+      ],
+      "difficulty": "medium",
+      "notes": null
+    }
+  ]
+}
