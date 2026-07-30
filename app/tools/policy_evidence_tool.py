@@ -1,8 +1,16 @@
-"""Tool: search_policy_evidence.
+"""Tool: search_policy_evidence (Phase 4A upgrade).
 
 Reuses the existing filter-first hybrid retrieval + reranker. Never builds a
-second retrieval system. Returns scoped :class:`EvidenceReference` objects,
-their scores, and an explicit statement about whether evidence is sufficient.
+second retrieval system. Returns scoped :class:`EvidenceReference` objects
+(legacy), their scores, and an explicit statement about whether evidence is
+sufficient.
+
+When a :class:`PolicyVersionProvider` is injected, the tool additionally emits
+page/version-aware :class:`EvidenceReferenceV2` objects, each annotated with a
+deterministic :class:`PolicyApplicability` verdict and an explicit locator
+(page when available, otherwise ``unavailable`` -- never a fabricated page).
+This is the Phase 4A trust chain: region/date/version filtering plus stable
+citations.
 """
 
 from __future__ import annotations
@@ -12,9 +20,16 @@ from datetime import date
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.domain import DataClassification, EvidenceReference
+from app.schemas.policy_evidence import ApplicabilityStatus, EvidenceReferenceV2
 from app.schemas.requirement_analysis import AnalysisModel
 from app.schemas.retrieval import RetrievalQuery, RetrievalResponse
 from app.services.knowledge import KnowledgeRetrievalError, KnowledgeRetrievalService
+from app.services.policy_applicability import query_context_from_jurisdiction_id
+from app.services.policy_evidence import (
+    MIN_SUPPORT_SCORE,
+    PolicyVersionProvider,
+    build_evidence_reference_v2,
+)
 from app.tools import BaseTool, ToolExecutionError
 
 # Score at or above which a single hit is considered "sufficient" supporting
@@ -32,6 +47,9 @@ class SearchPolicyEvidenceArgs(BaseModel):
     top_k: int = Field(default=5, ge=1, le=20)
     permission_tags: list[str] | None = Field(default=None)
     allowed_classifications: list[str] | None = Field(default=None)
+    # Phase 4A: restrict to a concrete version / exclude lifecycle statuses.
+    version_id: str | None = Field(default=None, max_length=128)
+    exclude_statuses: list[str] | None = Field(default=None)
 
 
 class PolicyEvidenceOutput(AnalysisModel):
@@ -42,6 +60,11 @@ class PolicyEvidenceOutput(AnalysisModel):
     status: str = Field(min_length=1, max_length=32)  # found / insufficient / none
     top_score: float | None = None
     retrieval_mode: str = "hybrid"
+    # Phase 4A page/version-aware references (populated only when a provider
+    # is injected; empty otherwise so legacy behaviour is preserved).
+    policy_evidence: list[EvidenceReferenceV2] = Field(default_factory=list)
+    has_applicable_evidence: bool = False
+    applicability_summary: dict[str, int] = Field(default_factory=dict)
 
 
 class SearchPolicyEvidenceTool(BaseTool[SearchPolicyEvidenceArgs, PolicyEvidenceOutput]):
@@ -49,6 +72,7 @@ class SearchPolicyEvidenceTool(BaseTool[SearchPolicyEvidenceArgs, PolicyEvidence
     description = (
         "在已索引的公开/合成政策知识库中按地区、场景、有效期和权限过滤优先检索政策证据。"
         "返回证据引用、检索分数以及证据是否充分的明确状态。"
+        "注入版本提供者时，额外返回带页码定位与适用性判定的 EvidenceReferenceV2。"
     )
     args_schema = SearchPolicyEvidenceArgs
 
@@ -56,10 +80,12 @@ class SearchPolicyEvidenceTool(BaseTool[SearchPolicyEvidenceArgs, PolicyEvidence
         self,
         service: KnowledgeRetrievalService,
         *,
+        version_provider: PolicyVersionProvider | None = None,
         timeout_seconds: float = 15.0,
     ) -> None:
         super().__init__(timeout_seconds=timeout_seconds)
         self._service = service
+        self._version_provider = version_provider
 
     async def execute(self, args: SearchPolicyEvidenceArgs) -> PolicyEvidenceOutput:
         from datetime import UTC, datetime
@@ -101,6 +127,29 @@ class SearchPolicyEvidenceTool(BaseTool[SearchPolicyEvidenceArgs, PolicyEvidence
         else:
             status = "insufficient"
             sufficient = False
+
+        policy_evidence: list[EvidenceReferenceV2] = []
+        has_applicable_evidence = False
+        if self._version_provider is not None:
+            ctx = query_context_from_jurisdiction_id(args.jurisdiction_id, as_of)
+            excluded = set(args.exclude_statuses or [])
+            for hit in response.results:
+                ref = build_evidence_reference_v2(
+                    hit, self._version_provider, ctx, min_support_score=MIN_SUPPORT_SCORE
+                )
+                if args.version_id and ref.version_id != args.version_id:
+                    continue
+                if excluded and ref.policy_status.value in excluded:
+                    continue
+                policy_evidence.append(ref)
+                if ref.applicability.status is ApplicabilityStatus.APPLICABLE:
+                    has_applicable_evidence = True
+
+        summary: dict[str, int] = {}
+        for ref in policy_evidence:
+            key = ref.applicability.status.value
+            summary[key] = summary.get(key, 0) + 1
+
         return PolicyEvidenceOutput(
             query=args.query,
             evidence=evidence,
@@ -109,6 +158,9 @@ class SearchPolicyEvidenceTool(BaseTool[SearchPolicyEvidenceArgs, PolicyEvidence
             status=status,
             top_score=top_score,
             retrieval_mode=response.retrieval_mode,
+            policy_evidence=policy_evidence,
+            has_applicable_evidence=has_applicable_evidence,
+            applicability_summary=summary,
         )
 
     def _input_summary(self, args: SearchPolicyEvidenceArgs) -> str:
@@ -120,5 +172,5 @@ class SearchPolicyEvidenceTool(BaseTool[SearchPolicyEvidenceArgs, PolicyEvidence
     def _output_summary(self, args: SearchPolicyEvidenceArgs, output: PolicyEvidenceOutput) -> str:
         return (
             f"{len(output.evidence)} evidence hit(s); status={output.status}; "
-            f"top_score={output.top_score}"
+            f"top_score={output.top_score}; v2={len(output.policy_evidence)}"
         )
