@@ -4,11 +4,11 @@
 
 - 项目：低空场景需求工程多智能体系统
 - 已完成阶段：阶段 0、阶段 1、阶段 2、阶段 3、阶段 4、阶段 5、阶段 6、阶段 7、阶段 8
-- 当前阶段：阶段 8——真实模型适配、政策语料扩充与独立检索消融完成
-- 下一阶段：无；真实模型链路已运行，仍需建立独立 holdout 验证 LLM 与检索泛化
-- 当前状态：代码与本地数据闭环完成；真实 LLM 访谈、Embedding/Reranker 与 PostgreSQL 检索均已运行
+- 当前阶段：政策证据链 Phase 4A（工程 + Fake 评测完成，真实评测 pending）；阶段 8 真实模型适配已完成
+- 下一阶段：Phase 4B（LLM 语义精确率、Gate 和 implicit_dependency 优化，尚未开始）；真实政策专项评测与 OCR 全面实现属后续事项
+- 当前状态：代码与本地数据闭环完成；真实 LLM 访谈、Embedding/Reranker 与 PostgreSQL 检索均已运行；政策证据链工程与离线 Fake 评测管线完成
 - 复杂度：Large
-- 最后更新：2026-07-22
+- 最后更新：2026-07-30
 
 ## 阶段 0 审查结论
 
@@ -203,6 +203,21 @@
 - 对话提交增加乐观消息展示：用户输入会在等待模型响应期间立即进入消息流并清空输入框；请求失败时恢复原输入，服务端返回后仍以正式会话消息为准。
 - 增加 `deferred_information` 状态：用户明确表示某项或其余信息暂时无法确认时，确定性代码停止重复追问并转入人工复核；缺失项继续保留在需求与 POC 中，不能被模型当作已知事实。
 - 验证：126 项后端测试通过，覆盖率 84.76%；Ruff、格式检查、mypy 和 `pip check` 通过。前端 7 项 Vitest、ESLint、生产构建和 6 项 Playwright E2E 通过。
+
+## 政策证据链 Phase 4A 完成记录（2026-07-30，工程 + Fake 评测，真实评测 pending）
+
+> 本专项（政策证据链）与上文"阶段 4 RAG"是不同工作。状态：
+> **engineering_complete_real_policy_evaluation_pending**（工程完成，真实政策专项评测未完成）。
+
+- 建成页码 / 版本感知的政策证据链：`EvidenceLocator`、V2 证据引用、政策文档与版本模型、确定性适用性服务（日期 / 地区 / 版本状态三维）、升级版 `search_policy_evidence` 与 Evidence Review、政策证据 API、Backfill 工具。
+- 新增 Alembic 迁移 `0007`（页码列 + 五个政策证据表）与 `0008`（政策文档链接知识库 UUID）。迁移在 SQLite 上实际执行并通过 upgrade / downgrade(→0006) / re-upgrade、Phase 3 数据保留、新字段安全默认值、唯一约束（已修正为 SQLite 与 PostgreSQL 均创建）、索引、NOT NULL / FK 约束。**PostgreSQL 容器本环境不可用，真实 PG 迁移标记为 UNAVAILABLE，未伪称已验证。**
+- Backfill 工具：默认 dry-run / Fake，不触碰数据库、不调付费 API；幂等（稳定 `version_id`）、`--resume`、单文档失败隔离、人工字段（human_confirmed / rejected）保护、扫描 PDF 标记 `OCR_NOT_AVAILABLE` 并 defer、不伪造页码。
+- 专项数据集：dev 30 例 / holdout 44 例（冻结 SHA-256 `6467ca2ead8d3117d98d0c9a18e802adfc1215cb9accf0ebb879b0a28e6392ca`），覆盖全部 24 种信任链案例类型；dev/holdout 无 ID 冲突、无重复文本、无模板复制；generator 完全确定性、重跑字节一致；篡改 holdout 触发冻结校验失败并返回 exit code 2。
+- 四策略 Fake 评测（retrieval_without_applicability / retrieval_with_applicability / hybrid_without_evidence_review / hybrid_full_evidence_review）：dev 30/30、holdout 44/44 均 0 失败运行。
+- **诚实声明**：Fake 100% 表示评测管线与预期行为一致（工程一致性），**不代表真实模型政策检索 / 适用性判断准确率，也不代表 Evidence Review 已在真实模型中证明有效**。Fake 模式下 hybrid 策略仅为集成冒烟（语义智能体按设计弃权，全部返回 `needs_more_information`）。
+- **未完成 / pending**：真实政策专项评测（调用次数 0、Token null、成本 null）；真实模型政策冲突能力；真实政策语料泛化；法律效力裁决；行政审批替代。以上均不声称已具备。
+- **Phase 4B（LLM 语义精确率、Gate 和 implicit_dependency 优化）尚未开始**；前端正式开发可在本阶段封存后启动（独立工作流，不阻塞 4B）；OCR 全面实现与真实政策评测属于后续事项，可独立规划。
+- 验证：后端 pytest 通过（含新增迁移测试 9 项、backfill 测试 10 项）、coverage ≥ 80%、Ruff、Ruff format、mypy 通过；密钥扫描未触发；前端 Vitest 与 build 通过。详见 [阶段四 A 报告](docs/phase-4a-policy-evidence-chain.md)。
 
 ## 假设
 

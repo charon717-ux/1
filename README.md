@@ -12,7 +12,9 @@
 
 **阶段三已完成**：混合冲突智能体（确定性规则引擎 + LLM 语义分析 + 语义门控 + 受限 Tool Calling），并已在真实模型（DeepSeek `deepseek-chat`）上完成一次受控冻结评测（55 例冻结 holdout v2，160 次付费调用，约 ¥0.71）。真实评测结论：确定性层 P=1.000/R=0.513 生产可用；LLM 语义层精确率 0.477–0.500，仅适合作为人工复核候选生成器，不适合自动裁决；政策证据链路尚未获得真实验证。
 
-实施状态以 [项目计划](docs/PROJECT_PLAN.md)、[阶段一报告](docs/phase-1-baseline.md)、[阶段二报告](docs/phase-2-deterministic-conflict-core.md) 和 [阶段三报告](docs/phase-3-hybrid-conflict-agent.md) 为准。
+**阶段四 A（政策证据链）工程与 Fake 评测已完成（真实评测 pending）**：已建成页码 / 版本感知的政策证据链——`EvidenceLocator`、V2 证据引用、政策文档与版本模型、确定性适用性服务（日期 / 地区 / 版本状态）、升级版 `search_policy_evidence` 与 Evidence Review、政策证据 API、Backfill 工具，以及 dev（30 例）/ holdout（44 例，已冻结）专项数据集与四策略 Fake 评测（0 失败）。**该 100% 仅表示评测管线与预期一致，不代表真实模型或真实政策效果；真实政策专项评测尚未执行，honesty_status 为 `engineering_complete_real_policy_evaluation_pending`。**
+
+实施状态以 [项目计划](docs/PROJECT_PLAN.md)、[阶段一报告](docs/phase-1-baseline.md)、[阶段二报告](docs/phase-2-deterministic-conflict-core.md)、[阶段三报告](docs/phase-3-hybrid-conflict-agent.md) 和 [阶段四 A 报告](docs/phase-4a-policy-evidence-chain.md) 为准。
 
 ## 当前已实现功能
 
@@ -42,19 +44,30 @@
   - `POST /api/requirement-relations/analyze-hybrid`：混合分析 API（默认 Fake 离线；真实调用需显式付费闸门授权）
   - 四策略评测体系（deterministic_only / llm_direct / hybrid_without_evidence_review / hybrid_full），Fake 与真实结果严格分开报告
   - **真实模型评测已完成**（冻结 holdout v2，55 合成案例）：确定性层 P=1.000/R=0.513/F1=0.678；hybrid F1=0.519（P=0.477/R=0.568）；注入处理率 1.0、无据政策断言 0；详见[阶段三报告](docs/phase-3-hybrid-conflict-agent.md)
+- **政策证据链（阶段四 A，工程 + Fake 评测完成，真实评测 pending）**：
+  - 页码感知 PDF 解析（`knowledge_chunks` 新增 `page_start/page_end`），非 PDF 使用章节 / 段落 / 字符区间定位；定位缺失时 `unavailable`，绝不伪造页码
+  - `PolicyDocument` 与 `PolicyVersion` 模型（逻辑身份 vs 具体版本），含生效 / 失效日期、状态、地区范围、版本关系（替代 / 废止 / 修订 / 引用）
+  - 确定性 `PolicyApplicabilityService`：按日期 / 地区 / 版本状态三维判定适用 / 不匹配 / 未来生效 / 过期 / 废止 / 被替代 / 不确定，未知一律 `uncertain` 且要求人工复核
+  - `EvidenceReferenceV2`：带稳定定位器与适用性判定的证据引用；升级版 `search_policy_evidence`（支持 `version_id` / `exclude_statuses` 过滤）
+  - `Evidence Review`：确定性拒绝错地区 / 错时间 / 过期 / 被替代 / 被撤销 / 无页码 / 无据证据，并在潜在政策冲突但无适用证据时**强制弃权**
+  - 政策证据 API：`POST /api/policy-evidence/search`、`GET /api/policies/{id}/versions`、`GET /api/policy-versions/{id}`、`POST /api/policy-versions/{id}/applicability`
+  - Backfill 工具（`scripts/backfill_policy_evidence_metadata.py`）：dry-run / Fake、幂等、resume、单文档失败隔离、人工字段保护、扫描 PDF 标记 `OCR_NOT_AVAILABLE` 并 defer、不调付费 API
+  - 专项数据集（dev 30 例 / holdout 44 例，已冻结 SHA-256）与四策略 Fake 评测（dev/holdout 均 0 失败）；详见[阶段四 A 报告](docs/phase-4a-policy-evidence-chain.md)
 
 ## 当前未实现功能
 
 以下功能尚未实现或未获真实验证，不应在展示中声称已具备：
 
-- **政策冲突断言与证据引用的真实验证**：真实评测中模型从未断言 `potential_policy_conflict`，证据审查链路只在 Fake 管线中验证过
+- **政策冲突断言与证据引用的真实验证**：阶段四 A 已建成完整政策证据链工程，但**真实模型政策冲突能力尚未验证**，Fake 评测中的 hybrid 策略仅为集成冒烟（Fake 语义智能体按设计弃权，全部返回 `needs_more_information`）；真实政策语料泛化也未验证
 - **LLM 语义判定的生产级精确率**：真实评测精确率 0.477–0.500，当前仅定位为"人工复核候选生成器"
 - **资源容量上限检查**：`RESOURCE_CAPACITY_EXCEEDED` 已设计，因无可靠容量数据源（内部未公开信息），阶段二按安全边界诚实延期，仅作为 `deferred_checks` 返回
-- **政策版本状态机**：现行/修订/废止状态、新旧关联、上下位关系未实现
+- **真实政策元数据自动完整抽取**：阶段四 A 的确定性抽取仅覆盖文件名 / 文号 / 发布日 / 显式生效条款等有限字段；地区范围与政策状态默认 `unknown`（不伪造），需人工复核
+- **法律效力自动裁决**：适用性服务只做确定性元数据比对，**不构成法律意见，不替代行政审批**
 - **ReAct 自主反思循环**：当前修订节点仅做字段拼接，无 LLM 观察-再决策
-- **证据页码引用**：PDF 解析不保留页码
 - **前端知识库管理页与报告导出**
-- **OCR**（扫描型 PDF 直接拒绝）
+- **OCR 全面实现**：扫描型 / 无文本层 PDF 当前返回 `OCR_NOT_AVAILABLE` 并 defer，不批量 OCR、不伪造页码
+
+> **关于阶段四 A 的 "100%"**：Fake（离线、确定性）四策略评测在 dev/holdout 上 0 失败，表示**评测管线与预期行为一致**，是工程正确性信号；它**不代表真实模型或真实政策效果**，也不代表 Evidence Review 已在真实模型中证明有效。当前 `honesty_status` 为 `engineering_complete_real_policy_evaluation_pending`，真实政策专项评测未完成。
 
 ## 技术栈
 
