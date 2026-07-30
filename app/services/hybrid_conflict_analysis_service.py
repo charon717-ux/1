@@ -54,6 +54,7 @@ from app.schemas.semantic_conflict import (
 from app.security.content import PromptInjectionDetector
 from app.services.hybrid_conflict_workflow import HybridConflictWorkflow
 from app.services.knowledge import KnowledgeRetrievalService
+from app.services.policy_evidence import PolicyVersionProvider
 from app.services.requirement_relation_service import (
     RequirementRelationError,
     RequirementRelationService,
@@ -93,10 +94,15 @@ class HybridConflictAnalysisService:
         knowledge_service: KnowledgeRetrievalService | None = None,
         llm_client_factory: Callable[[], LLMClient] | None = None,
         injection_detector: PromptInjectionDetector | None = None,
+        policy_version_provider: PolicyVersionProvider | None = None,
     ) -> None:
         self._relation_service = relation_service
         self._settings = settings
         self._knowledge_service = knowledge_service
+        # Optional Phase 4A wiring. When None, the search tool runs in its legacy
+        # mode (no EvidenceReferenceV2 / applicability annotation) so phase-3
+        # behavior is preserved.
+        self._policy_version_provider = policy_version_provider
         self._llm_client_factory = llm_client_factory
         self._injection = injection_detector or PromptInjectionDetector()
 
@@ -220,7 +226,12 @@ class HybridConflictAnalysisService:
         registry.register(ValidateRequirementCompletenessTool())
         registry.register(AnalyzeDeterministicRelationsTool(self._relation_service))
         if payload.enable_policy_evidence and self._knowledge_service is not None:
-            registry.register(SearchPolicyEvidenceTool(self._knowledge_service))
+            registry.register(
+                SearchPolicyEvidenceTool(
+                    self._knowledge_service,
+                    version_provider=self._policy_version_provider,
+                )
+            )
         return registry
 
     # ------------------------------------------------------------------ #

@@ -1,4 +1,4 @@
-"""Unit tests for the LangGraph hybrid conflict workflow (phase 3).
+"""Unit tests for the LangGraph hybrid conflict workflow (phase 3 + 4A).
 
 All offline: real phase-2 service + real tools over an in-memory repository,
 scripted fake LLM, fake policy-evidence tool. No paid API is ever called.
@@ -17,6 +17,14 @@ from app.repositories.requirements import InMemoryRequirementRepository
 from app.schemas.hybrid_conflict import (
     HybridWorkflowErrorCode,
     HybridWorkflowLimits,
+)
+from app.schemas.policy_evidence import (
+    ApplicabilityStatus,
+    EvidenceLocator,
+    EvidenceReferenceV2,
+    EvidenceSupportStatus,
+    LocatorType,
+    PolicyApplicability,
 )
 from app.schemas.semantic_conflict import (
     FinalStatus,
@@ -55,6 +63,30 @@ ABSTAIN = json.dumps(
     ensure_ascii=False,
 )
 
+CALL_TOOL = json.dumps(
+    {
+        "action": "CALL_TOOL",
+        "tool": "search_policy_evidence",
+        "args": {
+            "query": "低空巡查空域冲突",
+            "jurisdiction_id": "A区",
+            "scenario_type": "河道巡检",
+        },
+    },
+    ensure_ascii=False,
+)
+
+FINAL_POLICY_CONFLICT = json.dumps(
+    {
+        "action": "FINAL_DECISION",
+        "relation_type": "potential_policy_conflict",
+        "explanation": "两地政策对空域使用存在潜在冲突，地区不一致。",
+        "confidence": 0.6,
+        "conflicting_fields": [],
+    },
+    ensure_ascii=False,
+)
+
 
 async def seeded_service(
     *,
@@ -86,23 +118,22 @@ def build_workflow(
     evidence_summary: str | None = None,
     agent: SemanticConflictAgent | None = None,
     with_agent: bool = True,
+    policy_evidence_output: PolicyEvidenceOutput | None = None,
 ) -> HybridConflictWorkflow:
     registry = ToolRegistry()
     registry.register(ValidateRequirementCompletenessTool())
     registry.register(AnalyzeDeterministicRelationsTool(service))
-    evidence = make_evidence()
-    if evidence_summary is not None:
-        evidence = evidence.model_copy(update={"quoted_summary": evidence_summary})
-    registry.register(
-        FakePolicyEvidenceTool(
-            PolicyEvidenceOutput(
-                query="q",
-                evidence=[evidence],
-                has_sufficient_evidence=True,
-                status="found",
-            )
+    if policy_evidence_output is None:
+        evidence = make_evidence()
+        if evidence_summary is not None:
+            evidence = evidence.model_copy(update={"quoted_summary": evidence_summary})
+        policy_evidence_output = PolicyEvidenceOutput(
+            query="q",
+            evidence=[evidence],
+            has_sufficient_evidence=True,
+            status="found",
         )
-    )
+    registry.register(FakePolicyEvidenceTool(policy_evidence_output))
     if agent is None and with_agent:
         agent = SemanticConflictAgent(
             llm_client=ScriptedLLMClient(llm_responses or [FINAL_DUPLICATE]),
@@ -182,6 +213,69 @@ async def test_abstained_decision_yields_needs_more_information() -> None:
         FinalStatus.WAITING_FOR_HUMAN,
     }
     assert response.error_code is None
+
+
+# --------------------------------------------------------------------------- #
+# Phase 4A: deterministic policy-evidence review inside the workflow
+# --------------------------------------------------------------------------- #
+async def test_policy_conflict_without_applicable_evidence_is_downgraded() -> None:
+    """A ``potential_policy_conflict`` decision backed only by non-applicable
+    (wrong-region) V2 evidence must be downgraded to an abstention and the
+    merged policy review must force abstention -- no guessing of legal effect.
+    """
+    service, ids = await seeded_service()
+    # Build a V2 reference whose applicability is wrong-region (jurisdiction
+    # mismatch). It carries a real page locator but is not applicable, so the
+    # deterministic review must reject it and the conflict claim must abstain.
+    v2 = EvidenceReferenceV2(
+        evidence_id="ev-wrong-region",
+        document_id=uuid4(),
+        title="某省低空空域使用规定",
+        locator=EvidenceLocator(locator_type=LocatorType.PAGE, page_start=3, page_end=3),
+        excerpt="某省规定低空巡查需经省级审批。",
+        jurisdiction_scope=None,
+        applicability=PolicyApplicability(
+            status=ApplicabilityStatus.JURISDICTION_MISMATCH,
+            jurisdiction_applicability=ApplicabilityStatus.JURISDICTION_MISMATCH,
+            reasons=["jurisdiction mismatch"],
+        ),
+        evidence_support_status=EvidenceSupportStatus.UNVERIFIABLE,
+    )
+    output = PolicyEvidenceOutput(
+        query="q",
+        evidence=[],
+        has_sufficient_evidence=False,
+        status="insufficient",
+        policy_evidence=[v2],
+    )
+    workflow = build_workflow(
+        service,
+        llm_responses=[CALL_TOOL, FINAL_POLICY_CONFLICT],
+        policy_evidence_output=output,
+    )
+    response = await workflow.analyze(
+        HybridAnalysisRequest(requirement_ids=ids, enable_semantic_analysis=True)
+    )
+    assert response.semantic_decisions
+    decision = response.semantic_decisions[0]
+    # The offending decision must be downgraded, not passed through.
+    assert decision.abstained is True
+    assert decision.relation_type is SemanticRelationType.INSUFFICIENT_INFORMATION
+    assert decision.policy_evidence_refs == []
+    # The Phase 4A review must be present and must force abstention, and this
+    # signal must survive the revision loop (audit trail preserved).
+    assert response.evidence_review is not None
+    review = response.evidence_review.policy_evidence_review
+    assert review is not None
+    assert review.force_abstention is True
+    assert review.rejected_count >= 1
+    assert "wrong_region" in review.rejection_reasons
+    assert review.requires_human_review is True
+    # Downgrade + human review => needs more information / waiting for human.
+    assert response.final_status in {
+        FinalStatus.NEEDS_MORE_INFORMATION,
+        FinalStatus.WAITING_FOR_HUMAN,
+    }
 
 
 # --------------------------------------------------------------------------- #

@@ -42,6 +42,15 @@ from app.schemas.hybrid_conflict import (
     NodeTrace,
     NodeTraceStatus,
 )
+from app.schemas.policy_evidence import (
+    EvidenceReviewFinding as PolicyEvidenceFinding,
+)
+from app.schemas.policy_evidence import (
+    EvidenceReviewResult as PolicyEvidenceReviewResult,
+)
+from app.schemas.policy_evidence import (
+    EvidenceSupportStatus,
+)
 from app.schemas.requirement_analysis import NormalizedRequirement
 from app.schemas.requirement_relations import (
     ConflictAnalysisRequest,
@@ -63,6 +72,7 @@ from app.schemas.semantic_conflict import (
 from app.security.content import PromptInjectionDetector
 from app.semantic_gate import SemanticAnalysisGate
 from app.services.coordination_suggestions import generate_coordination_suggestions
+from app.services.policy_evidence import review_policy_evidence
 from app.services.relation_merge import MergeResult, merge_relations
 from app.services.requirement_relation_service import (
     RequirementRelationError,
@@ -86,6 +96,53 @@ _BUDGETED_NODES = frozenset(
 )
 
 
+def _review_requires_human_review(
+    legacy_findings: bool, policy_review: PolicyEvidenceReviewResult | None
+) -> bool:
+    """Combine the legacy findings flag with the Phase 4A review flag."""
+    if policy_review is None:
+        return legacy_findings
+    return legacy_findings or policy_review.requires_human_review
+
+
+def _merge_policy_evidence_reviews(
+    reviews: list[PolicyEvidenceReviewResult],
+) -> PolicyEvidenceReviewResult | None:
+    """Merge per-decision Phase 4A reviews into one summary (or ``None``)."""
+    if not reviews:
+        return None
+    findings: list[PolicyEvidenceFinding] = []
+    applicable = 0
+    uncertain = 0
+    rejected = 0
+    rejection_reasons: set[str] = set()
+    requires_human_review = False
+    force_abstention = False
+    any_supported = False
+    for r in reviews:
+        findings.extend(r.findings)
+        applicable += r.applicable_count
+        uncertain += r.uncertain_count
+        rejected += r.rejected_count
+        rejection_reasons.update(r.rejection_reasons)
+        requires_human_review = requires_human_review or r.requires_human_review
+        force_abstention = force_abstention or r.force_abstention
+        any_supported = any_supported or (r.support_status.value == "supported")
+    return PolicyEvidenceReviewResult(
+        approved=(rejected == 0),
+        support_status=(
+            EvidenceSupportStatus.SUPPORTED if any_supported else EvidenceSupportStatus.UNVERIFIABLE
+        ),
+        findings=findings,
+        applicable_count=applicable,
+        uncertain_count=uncertain,
+        rejected_count=rejected,
+        rejection_reasons=sorted(rejection_reasons),
+        requires_human_review=requires_human_review,
+        force_abstention=force_abstention,
+    )
+
+
 class HybridWorkflowState(TypedDict, total=False):
     request: HybridAnalysisRequest
     normalized: list[NormalizedRequirement]
@@ -98,6 +155,10 @@ class HybridWorkflowState(TypedDict, total=False):
     usage: TokenUsage
     merge_result: MergeResult
     review: EvidenceReviewResult
+    # Phase 4A: the merged policy-evidence review is accumulated across revision
+    # passes so the audit trail survives the downgrade (which clears the V2 refs
+    # from the offending decision). Legacy phase-3 runs never set this.
+    policy_review_accumulated: PolicyEvidenceReviewResult | None
     suggestions: list[Any]
     traces: list[NodeTrace]
     llm_calls: int
@@ -493,6 +554,39 @@ class HybridConflictWorkflow:
                             relates_to_pair=pair,
                         )
                     )
+            # Phase 4A: deterministic page/version-aware evidence review.
+            # Only runs when a decision actually carries V2 references, so
+            # phase-3 decisions (with no policy_evidence_refs) are untouched.
+            policy_reviews: list[PolicyEvidenceReviewResult] = []
+            for index, decision in enumerate(state.get("decisions", [])):
+                if not decision.policy_evidence_refs:
+                    continue
+                pair = RequirementPair(
+                    left_id=decision.left_requirement_id,
+                    right_id=decision.right_requirement_id,
+                )
+                per = review_policy_evidence(
+                    decision.policy_evidence_refs,
+                    relation_type=decision.relation_type,
+                )
+                policy_reviews.append(per)
+                if per.force_abstention:
+                    policy_without_evidence = True
+                    offending.append(index)
+                    findings.append(
+                        EvidenceReviewFinding(
+                            code=EvidenceReviewCode.POLICY_CONFLICT_WITHOUT_APPLICABLE_EVIDENCE,
+                            detail="政策冲突断言缺少适用且被支持的证据，必须弃权",
+                            relates_to_pair=pair,
+                        )
+                    )
+            policy_evidence_review = _merge_policy_evidence_reviews(policy_reviews)
+            # Accumulate across revision passes so the downgrade (which clears
+            # the offending V2 refs) does not erase the rejection audit trail.
+            prior_review = state.get("policy_review_accumulated")
+            merged_reviews = [r for r in (prior_review, policy_evidence_review) if r is not None]
+            policy_evidence_review = _merge_policy_evidence_reviews(merged_reviews)
+            state["policy_review_accumulated"] = policy_evidence_review
             passed = not findings
             state["review"] = EvidenceReviewResult(
                 passed=passed,
@@ -501,7 +595,10 @@ class HybridConflictWorkflow:
                 policy_conflict_without_evidence=policy_without_evidence,
                 forbidden_claim_detected=forbidden,
                 injection_detected=injection,
-                requires_human_review=bool(findings),
+                requires_human_review=_review_requires_human_review(
+                    bool(findings), policy_evidence_review
+                ),
+                policy_evidence_review=policy_evidence_review,
             )
             if injection:
                 state["security_flags"].append("evidence_injection")
@@ -660,6 +757,7 @@ class HybridConflictWorkflow:
                 "abstained": True,
                 "abstention_reason": "downgraded_by_workflow_safety_review",
                 "evidence_refs": [],
+                "policy_evidence_refs": [],
                 "evidence_sufficient": False,
                 "confidence": 0.0,
                 "requires_human_review": True,

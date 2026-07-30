@@ -57,6 +57,8 @@ class KnowledgeChunk(StrictModel):
     content: str = Field(min_length=1, max_length=2_000)
     start_char: int = Field(ge=0)
     end_char: int = Field(gt=0)
+    page_start: int | None = Field(default=None, ge=1)
+    page_end: int | None = Field(default=None, ge=1)
     embedding: list[float] = Field(min_length=4, max_length=4_096)
     semantic_embedding: list[float] | None = Field(default=None, min_length=4, max_length=4_096)
     semantic_embedding_profile: str | None = Field(default=None, max_length=128)
@@ -92,6 +94,7 @@ class RetrievalCandidate(StrictModel):
 
 class RetrievalHit(StrictModel):
     evidence: EvidenceReference
+    chunk: KnowledgeChunk
     keyword_score: float = Field(ge=0.0, le=1.0)
     vector_score: float = Field(ge=-1.0, le=1.0)
     hybrid_score: float = Field(ge=0.0, le=1.0)

@@ -21,7 +21,7 @@ from app.schemas.requirement_analysis import (
     ResourceClaim,
     TimeWindow,
 )
-from app.schemas.retrieval import RetrievalHit, RetrievalResponse
+from app.schemas.retrieval import KnowledgeChunk, RetrievalHit, RetrievalResponse
 from app.services.knowledge import KnowledgeRetrievalError
 from app.services.requirement_relation_service import RequirementRelationService
 from app.tools import BaseTool, ToolExecutionError, ToolRegistry
@@ -252,8 +252,21 @@ def _fake_knowledge_service(response: RetrievalResponse, *, fail: bool = False):
 
 
 def _hit(final_score: float) -> RetrievalHit:
+    ev = make_evidence()
     return RetrievalHit(
-        evidence=make_evidence(),
+        evidence=ev,
+        chunk=KnowledgeChunk(
+            chunk_id="c1",
+            document_id=ev.document_id,
+            ordinal=0,
+            content="示例政策条文内容",
+            start_char=0,
+            end_char=10,
+            page_start=None,
+            page_end=None,
+            embedding=[0.0, 0.0, 0.0, 0.0],
+            permission_tags=["public"],
+        ),
         keyword_score=min(final_score, 1.0),
         vector_score=min(final_score, 1.0),
         hybrid_score=min(final_score, 1.0),

@@ -26,6 +26,12 @@ from typing import Literal, Self
 from pydantic import Field, model_validator
 
 from app.schemas.domain import EvidenceReference
+from app.schemas.policy_evidence import (
+    EvidenceReferenceV2,
+)
+from app.schemas.policy_evidence import (
+    EvidenceReviewResult as PolicyEvidenceReviewResult,
+)
 from app.schemas.requirement_analysis import AnalysisModel
 
 
@@ -125,6 +131,10 @@ class SemanticConflictDecision(AnalysisModel):
     confidence: float = Field(ge=0.0, le=1.0)
     evidence_refs: list[EvidenceReference] = Field(default_factory=list)
     evidence_sufficient: bool = False
+    # Phase 4A: page/version-aware evidence references produced by the upgraded
+    # search_policy_evidence tool. Empty for legacy (phase-3) decisions so the
+    # phase-4A review is a strict no-op unless the agent actually attached them.
+    policy_evidence_refs: list[EvidenceReferenceV2] = Field(default_factory=list)
     abstained: bool = False
     abstention_reason: str | None = Field(default=None, max_length=500)
     requires_human_review: bool = False
@@ -134,9 +144,13 @@ class SemanticConflictDecision(AnalysisModel):
 
     @model_validator(mode="after")
     def enforce_evidence_and_abstention_rules(self) -> Self:
-        # A policy conflict without evidence is never asserted.
+        # A policy conflict without evidence is never asserted. Phase 4A V2
+        # references (page/version-aware) also count as evidence; the final
+        # accept/reject of a policy conflict is decided deterministically by the
+        # workflow evidence-review node, not guessed here.
         if self.relation_type is SemanticRelationType.POTENTIAL_POLICY_CONFLICT:
-            if not self.evidence_refs:
+            has_evidence = bool(self.evidence_refs) or bool(self.policy_evidence_refs)
+            if not has_evidence:
                 self.relation_type = SemanticRelationType.INSUFFICIENT_INFORMATION
                 self.evidence_sufficient = False
                 self.abstained = True
@@ -298,8 +312,16 @@ class ToolExecutionRecord(AnalysisModel):
 # --------------------------------------------------------------------------- #
 class EvidenceReviewCode(StrEnum):
     POLICY_CONFLICT_WITHOUT_EVIDENCE = "policy_conflict_without_evidence"
+    POLICY_CONFLICT_WITHOUT_APPLICABLE_EVIDENCE = "policy_conflict_without_applicable_evidence"
     JURISDICTION_MISMATCH = "jurisdiction_mismatch"
     EFFECTIVE_TIME_MISMATCH = "effective_time_mismatch"
+    NO_PAGE_LOCATOR = "no_page_locator"
+    EXPIRED_EVIDENCE = "expired_evidence"
+    SUPERSEDED_EVIDENCE = "superseded_evidence"
+    REPEALED_EVIDENCE = "repealed_evidence"
+    EVIDENCE_UNSUPPORTED = "evidence_unsupported"
+    EVIDENCE_NOT_APPLICABLE = "evidence_not_applicable"
+    MISSING_METADATA_EVIDENCE = "missing_metadata_evidence"
     QUOTED_SUMMARY_IRRELEVANT = "quoted_summary_irrelevant"
     EXPLANATION_BEYOND_EVIDENCE = "explanation_beyond_evidence"
     FORBIDDEN_APPROVAL_CLAIM = "forbidden_approval_claim"
@@ -322,6 +344,9 @@ class EvidenceReviewResult(AnalysisModel):
     forbidden_claim_detected: bool = False
     injection_detected: bool = False
     requires_human_review: bool = False
+    # Phase 4A: the deterministic page/version-aware evidence review, populated
+    # only when decisions actually carried EvidenceReferenceV2 references.
+    policy_evidence_review: PolicyEvidenceReviewResult | None = None
 
 
 # --------------------------------------------------------------------------- #

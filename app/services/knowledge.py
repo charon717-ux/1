@@ -13,7 +13,7 @@ from app.retrieval.embedding import (
     EmbeddingProvider,
 )
 from app.retrieval.reranking import Reranker, RerankerError
-from app.schemas.documents import SecurityDecision
+from app.schemas.documents import ParsedPage, SecurityDecision
 from app.schemas.domain import DataClassification, EvidenceReference
 from app.schemas.retrieval import (
     KnowledgeChunk,
@@ -63,7 +63,11 @@ class KnowledgeRetrievalService:
         self._vector_weight = vector_weight / weight_total
         self._security_gateway = security_gateway or ContentSecurityGateway()
 
-    async def ingest(self, request: KnowledgeDocumentCreate) -> KnowledgeIndexResponse:
+    async def ingest(
+        self,
+        request: KnowledgeDocumentCreate,
+        pages: list[ParsedPage] | None = None,
+    ) -> KnowledgeIndexResponse:
         if request.data_classification not in {
             DataClassification.PUBLIC,
             DataClassification.SYNTHETIC,
@@ -102,7 +106,7 @@ class KnowledgeRetrievalService:
             version=request.version,
             checksum=checksum,
         )
-        split_chunks = self._chunker.split(request.content)
+        split_chunks = self._chunker.split(request.content, pages=pages)
         if not split_chunks:
             raise KnowledgeRetrievalError(
                 code="KNOWLEDGE_CONTENT_EMPTY",
@@ -128,6 +132,8 @@ class KnowledgeRetrievalService:
                 content=chunk.content,
                 start_char=chunk.start_char,
                 end_char=chunk.end_char,
+                page_start=chunk.page_start,
+                page_end=chunk.page_end,
                 embedding=baseline_embedding,
                 semantic_embedding=semantic_embedding,
                 semantic_embedding_profile=(
@@ -270,6 +276,7 @@ class KnowledgeRetrievalService:
                 effective_at=effective_at,
                 jurisdiction_id=candidate.document.jurisdiction_id,
             ),
+            chunk=candidate.chunk,
             keyword_score=keyword_score,
             vector_score=vector_score,
             hybrid_score=hybrid_score,

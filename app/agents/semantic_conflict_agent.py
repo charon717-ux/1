@@ -34,6 +34,7 @@ from app.prompts.semantic_conflict_v2 import (
     build_user_prompt,
 )
 from app.schemas.domain import EvidenceReference
+from app.schemas.policy_evidence import EvidenceReferenceV2
 from app.schemas.requirement_analysis import NormalizedRequirement
 from app.schemas.semantic_conflict import (
     AgentActionType,
@@ -144,6 +145,8 @@ class SemanticConflictAgent:
         accumulated = TokenUsage.empty(model_name=self._model_name)
         evidence_refs: list[EvidenceReference] = []
         evidence_sufficient = False
+        # Phase 4A: page/version-aware references returned by the upgraded tool.
+        policy_evidence_refs: list[EvidenceReferenceV2] = []
         prior_tool_results = ""
         last_parsed: dict[str, Any] | None = None
 
@@ -198,12 +201,17 @@ class SemanticConflictAgent:
 
             if state == _STATE_TOOL:
                 tool_calls += 1
-                ok, refs, sufficient, record = await self._call_tool(last_parsed, as_of)
+                ok, refs, sufficient, policy_evidence, record = await self._call_tool(
+                    last_parsed, as_of
+                )
                 tool_records.append(record)
                 if ok:
                     evidence_refs = refs
                     evidence_sufficient = sufficient
-                    prior_tool_results = self._summarize_tool(record, refs, sufficient)
+                    policy_evidence_refs = policy_evidence
+                    prior_tool_results = self._summarize_tool(
+                        record, refs, sufficient, policy_evidence
+                    )
                 state = _STATE_LLM  # the model must now issue FINAL_DECISION
                 continue
 
@@ -214,6 +222,7 @@ class SemanticConflictAgent:
                     last_parsed,
                     evidence_refs,
                     evidence_sufficient,
+                    policy_evidence_refs,
                     accumulated,
                     tool_records,
                 )
@@ -233,6 +242,7 @@ class SemanticConflictAgent:
                 last_parsed,
                 evidence_refs,
                 evidence_sufficient,
+                policy_evidence_refs,
                 accumulated,
                 tool_records,
             )
@@ -268,7 +278,7 @@ class SemanticConflictAgent:
 
     async def _call_tool(
         self, parsed: dict[str, Any] | None, as_of: datetime | None
-    ) -> tuple[bool, list[EvidenceReference], bool, ToolExecutionRecord]:
+    ) -> tuple[bool, list[EvidenceReference], bool, list[EvidenceReferenceV2], ToolExecutionRecord]:
         if not isinstance(parsed, dict):
             parsed = {}
         tool_name = parsed.get("tool")
@@ -280,7 +290,7 @@ class SemanticConflictAgent:
                 latency_ms=0,
                 status=ToolResultStatus.REJECTED,
             )
-            return False, [], False, record
+            return False, [], False, [], record
         args = dict(parsed.get("args", {}) or {})
         if as_of is not None and "effective_at" not in args:
             args["effective_at"] = as_of.date()
@@ -294,12 +304,16 @@ class SemanticConflictAgent:
                 latency_ms=0,
                 status=ToolResultStatus.ERROR,
             )
-            return False, [], False, record
+            return False, [], False, [], record
         if output is None:
-            return False, [], False, record
+            return False, [], False, [], record
         refs = list(getattr(output, "evidence", []) or [])
         sufficient = bool(getattr(output, "has_sufficient_evidence", False))
-        return True, refs, sufficient, record
+        # Phase 4A: attach the page/version-aware references when the tool
+        # produced them (requires an injected PolicyVersionProvider). Legacy
+        # output simply has an empty list here.
+        policy_evidence = list(getattr(output, "policy_evidence", []) or [])
+        return True, refs, sufficient, policy_evidence, record
 
     def _finalize(
         self,
@@ -308,6 +322,7 @@ class SemanticConflictAgent:
         parsed: dict[str, Any] | None,
         evidence_refs: list[EvidenceReference],
         evidence_sufficient: bool,
+        policy_evidence_refs: list[EvidenceReferenceV2],
         accumulated: TokenUsage,
         tool_records: list[ToolExecutionRecord],
     ) -> tuple[SemanticConflictDecision, list[ToolExecutionRecord], TokenUsage]:
@@ -327,6 +342,7 @@ class SemanticConflictAgent:
                 parsed or {},
                 evidence_refs=evidence_refs,
                 evidence_sufficient=evidence_sufficient,
+                policy_evidence_refs=policy_evidence_refs,
             )
         except (ValidationError, ValueError):
             return (
@@ -344,6 +360,7 @@ class SemanticConflictAgent:
         *,
         evidence_refs: list[EvidenceReference],
         evidence_sufficient: bool,
+        policy_evidence_refs: list[EvidenceReferenceV2] | None = None,
     ) -> SemanticConflictDecision:
         relation_type = SemanticRelationType(
             parsed.get("relation_type", "insufficient_information")
@@ -382,6 +399,7 @@ class SemanticConflictAgent:
                 or bool(evidence_refs)
                 or bool(parsed.get("evidence_sufficient", False))
             ),
+            policy_evidence_refs=list(policy_evidence_refs or []),
             abstained=bool(parsed.get("abstained", False)),
             abstention_reason=parsed.get("abstention_reason"),
             requires_human_review=bool(parsed.get("requires_human_review", False)),
@@ -422,11 +440,19 @@ class SemanticConflictAgent:
         return "model chose to abstain"
 
     def _summarize_tool(
-        self, record: ToolExecutionRecord, refs: list[EvidenceReference], sufficient: bool
+        self,
+        record: ToolExecutionRecord,
+        refs: list[EvidenceReference],
+        sufficient: bool,
+        policy_evidence: list[EvidenceReferenceV2] | None = None,
     ) -> str:
         if record.status.value != "success":
             return f"工具 {record.tool_name} 执行失败：{record.error_code}"
-        lines = [f"工具 {record.tool_name} 返回 {len(refs)} 条证据，证据充分={sufficient}。"]
+        v2 = len(policy_evidence or [])
+        lines = [
+            f"工具 {record.tool_name} 返回 {len(refs)} 条证据（其中 {v2} 条带页码/版本标注），"
+            f"证据充分={sufficient}。"
+        ]
         for ref in refs[:3]:
             lines.append(f"- [{ref.title}] {ref.quoted_summary[:160]}")
         if not refs:
