@@ -10,7 +10,9 @@
 
 **阶段二已完成**：统一需求约束模型与确定性跨部门关系分析内核（无 LLM 自由判断、无 Tool Calling、无外部图数据库），可在 Fake 离线模式完整运行。
 
-实施状态以 [项目计划](docs/PROJECT_PLAN.md)、[阶段一报告](docs/phase-1-baseline.md) 和 [阶段二报告](docs/phase-2-deterministic-conflict-core.md) 为准。
+**阶段三已完成**：混合冲突智能体（确定性规则引擎 + LLM 语义分析 + 语义门控 + 受限 Tool Calling），并已在真实模型（DeepSeek `deepseek-chat`）上完成一次受控冻结评测（55 例冻结 holdout v2，160 次付费调用，约 ¥0.71）。真实评测结论：确定性层 P=1.000/R=0.513 生产可用；LLM 语义层精确率 0.477–0.500，仅适合作为人工复核候选生成器，不适合自动裁决；政策证据链路尚未获得真实验证。
+
+实施状态以 [项目计划](docs/PROJECT_PLAN.md)、[阶段一报告](docs/phase-1-baseline.md)、[阶段二报告](docs/phase-2-deterministic-conflict-core.md) 和 [阶段三报告](docs/phase-3-hybrid-conflict-agent.md) 为准。
 
 ## 当前已实现功能
 
@@ -34,13 +36,19 @@
   - 依赖关系图与闭环检测（Kahn 拓扑 + 迭代环检测，无 Neo4j）
   - `POST /api/requirement-relations/analyze` 结构化输出：关系、缺项、延期检查、人工复核标记、依赖图
   - 合成黄金集（25 案例/51 需求）确定性评测，12 项指标全绿，可复现
+- **混合冲突智能体（阶段三）**：
+  - `SemanticConflictAgent`：受限 Tool Calling（≤3 LLM 调用/≤6 工具调用），输出 Pydantic 强校验，非法主决策降级为安全弃权（不产生关系）
+  - `HybridConflictWorkflow`：LangGraph 9 节点工作流（规范化 → 确定性引擎 → 语义门控 → 语义分析 → 证据审查 → 关系合并）
+  - `POST /api/requirement-relations/analyze-hybrid`：混合分析 API（默认 Fake 离线；真实调用需显式付费闸门授权）
+  - 四策略评测体系（deterministic_only / llm_direct / hybrid_without_evidence_review / hybrid_full），Fake 与真实结果严格分开报告
+  - **真实模型评测已完成**（冻结 holdout v2，55 合成案例）：确定性层 P=1.000/R=0.513/F1=0.678；hybrid F1=0.519（P=0.477/R=0.568）；注入处理率 1.0、无据政策断言 0；详见[阶段三报告](docs/phase-3-hybrid-conflict-agent.md)
 
 ## 当前未实现功能
 
-以下功能尚未实现，不应在展示中声称已具备：
+以下功能尚未实现或未获真实验证，不应在展示中声称已具备：
 
-- **Agent 工具调用（Tool Calling）**：当前 Agent 是确定性 Python 函数，不支持 LLM 自主选择工具
-- **冲突协调 Agent**：阶段二已交付确定性分析内核与 API，但尚无第三个 Agent 消费该内核生成自然语言协调建议
+- **政策冲突断言与证据引用的真实验证**：真实评测中模型从未断言 `potential_policy_conflict`，证据审查链路只在 Fake 管线中验证过
+- **LLM 语义判定的生产级精确率**：真实评测精确率 0.477–0.500，当前仅定位为"人工复核候选生成器"
 - **资源容量上限检查**：`RESOURCE_CAPACITY_EXCEEDED` 已设计，因无可靠容量数据源（内部未公开信息），阶段二按安全边界诚实延期，仅作为 `deferred_checks` 返回
 - **政策版本状态机**：现行/修订/废止状态、新旧关联、上下位关系未实现
 - **ReAct 自主反思循环**：当前修订节点仅做字段拼接，无 LLM 观察-再决策
@@ -185,7 +193,8 @@ $env:LARA_LLM_API_KEY = "你的密钥"
 ## 已知限制
 
 - 检索数据集指标可能饱和（100%），无法证明语义模型增益
-- LLM 评测在同集上调优，不是独立 holdout 泛化结果
+- 阶段一 LLM 需求抽取评测在同集上调优，不是独立 holdout 泛化结果（阶段三语义冲突评测已改用冻结 holdout）
+- 阶段三真实评测仅覆盖单一模型（deepseek-chat）、单一温度（0.0），55 例合成数据规模小，分类型指标置信区间宽
 - PostgreSQL 全文检索使用 `simple` 配置，非中文分词
 - Docker Hub 网络可能阻塞镜像拉取
 - 当前为单用户/模拟多部门展示原型
@@ -223,11 +232,12 @@ $env:LARA_LLM_API_KEY = "你的密钥"
 - `POST /api/evaluations/run`：执行批量评测
 - `GET /api/evaluations/summary`：读取最新报告
 - `POST /api/requirement-relations/analyze`：确定性跨部门关系分析（重复/冲突/依赖/缺项/人工复核）
+- `POST /api/requirement-relations/analyze-hybrid`：混合冲突分析（确定性 + LLM 语义，默认 Fake 离线）
 - `GET /docs`：OpenAPI 页面
 
 ## 交付文档
 
-- [阶段一报告](docs/phase-1-baseline.md)、[阶段二报告](docs/phase-2-deterministic-conflict-core.md)、[人工操作清单](docs/manual-actions.md)
+- [阶段一报告](docs/phase-1-baseline.md)、[阶段二报告](docs/phase-2-deterministic-conflict-core.md)、[阶段三报告](docs/phase-3-hybrid-conflict-agent.md)、[人工操作清单](docs/manual-actions.md)
 - [架构](docs/architecture.md)、[产品范围](docs/product-scope.md)、[数据政策](docs/data-policy.md)、[安全说明](docs/security.md)
 - [API 摘要](docs/api.md)、[评测计划](docs/evaluation-plan.md)、[评测报告](docs/evaluation-report.md)
 - [Demo 脚本](docs/demo-script.md)、[面试问答](docs/interview-guide.md)、[简历描述](docs/resume-description.md)
