@@ -1,14 +1,18 @@
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
+from contextlib import contextmanager
 from functools import lru_cache
 
+from sqlalchemy import create_engine
+from sqlalchemy.engine import Engine
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import get_settings
 
@@ -43,3 +47,31 @@ def get_database() -> Database:
 async def get_db_session() -> AsyncIterator[AsyncSession]:
     async for session in get_database().session():
         yield session
+
+
+def _sync_database_url() -> str:
+    """Convert the (possibly async) configured URL to a synchronous one.
+
+    The policy version provider resolves retrieval document_ids synchronously
+    inside the async search endpoint, so it needs a sync SQLAlchemy session
+    over the same database file/sever.
+    """
+    url = get_settings().database_url
+    return url.replace("+aiosqlite", "").replace("+asyncpg", "")
+
+
+@lru_cache
+def get_sync_engine() -> Engine:
+    return create_engine(_sync_database_url(), pool_pre_ping=True)
+
+
+@contextmanager
+def get_sync_session() -> Iterator[Session]:
+    factory = sessionmaker(get_sync_engine(), expire_on_commit=False)
+    with factory() as session:
+        try:
+            yield session
+            session.commit()
+        except Exception:
+            session.rollback()
+            raise
