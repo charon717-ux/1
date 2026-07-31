@@ -68,14 +68,19 @@ export interface MockAnalysisOptions {
 
 // Builds a deterministic, realistic hybrid-analysis payload. The `finalStatus`
 // override lets tests exercise every page state without a backend.
+//
+// NOTE: `finalStatus` uses the LOWERCASE backend vocabulary
+// (completed/failed/waiting_for_human/needs_more_information/
+// manual_intervention_required) so the mock stays contract-valid — the runtime
+// validator (real path only) would otherwise reject an uppercase value.
 export function buildMockAnalysisResponse(options: MockAnalysisOptions = {}): HybridConflictAnalysisResponseDTO {
-  const finalStatus: FinalStatus = options.finalStatus ?? 'COMPLETED'
+  const finalStatus: FinalStatus = options.finalStatus ?? 'completed'
   const requirementIds = options.requirementIds?.length
     ? options.requirementIds
     : DEFAULT_REQUIREMENT_IDS
 
-  const isCompleted = finalStatus === 'COMPLETED'
-  const needsMore = finalStatus === 'NEEDS_MORE_INFORMATION'
+  const isCompleted = finalStatus === 'completed'
+  const needsMore = finalStatus === 'needs_more_information'
 
   return {
     analysis_id: 'ANL-MOCK-2026-0731',
@@ -83,8 +88,8 @@ export function buildMockAnalysisResponse(options: MockAnalysisOptions = {}): Hy
     requirement_ids: requirementIds,
     requirement_count: requirementIds.length,
     final_status: finalStatus,
-    error_code: finalStatus === 'FAILED' ? 'ENGINE_TIMEOUT' : null,
-    requires_human_confirmation: finalStatus === 'WAITING_FOR_HUMAN',
+    error_code: finalStatus === 'failed' ? 'ENGINE_TIMEOUT' : null,
+    requires_human_confirmation: finalStatus === 'waiting_for_human',
     semantic_analysis_enabled: true,
     deterministic_result: {
       rule_engine: 'rule-engine@1.4.0',
@@ -263,7 +268,7 @@ export function buildMockAnalysisResponse(options: MockAnalysisOptions = {}): Hy
         started_at: isoNow(),
         finished_at: isoNow(),
         latency_ms: 121,
-        status: isCompleted ? 'success' : finalStatus === 'FAILED' ? 'error' : 'success',
+        status: isCompleted ? 'success' : finalStatus === 'failed' ? 'error' : 'success',
         input_summary: '运行空间/职责/依赖规则',
         output_summary: isCompleted ? '检出 1 项空间冲突、1 项待澄清问题' : '规则校验完成',
         tool_records: [
@@ -281,15 +286,15 @@ export function buildMockAnalysisResponse(options: MockAnalysisOptions = {}): Hy
         ],
         llm_calls_delta: 0,
         tool_calls_delta: 1,
-        error_code: finalStatus === 'FAILED' ? 'ENGINE_TIMEOUT' : null,
-        retry_count: finalStatus === 'FAILED' ? 2 : 0,
+        error_code: finalStatus === 'failed' ? 'ENGINE_TIMEOUT' : null,
+        retry_count: finalStatus === 'failed' ? 2 : 0,
       },
       {
         node_name: 'semantic_conflict_analysis',
         started_at: isoNow(),
         finished_at: isoNow(),
         latency_ms: 540,
-        status: needsMore ? 'success' : isCompleted ? 'success' : finalStatus === 'FAILED' ? 'error' : 'success',
+        status: needsMore ? 'success' : isCompleted ? 'success' : finalStatus === 'failed' ? 'error' : 'success',
         input_summary: '候选冲突对 + 政策证据检索',
         output_summary: isCompleted
           ? '完成 1 项语义判定，附政策证据'
@@ -304,7 +309,14 @@ export function buildMockAnalysisResponse(options: MockAnalysisOptions = {}): Hy
             output_summary: '命中 1 条适用政策证据',
             latency_ms: 196,
             error_code: null,
-            token_usage: { prompt_tokens: 312, completion_tokens: 88 },
+            token_usage: {
+              prompt_tokens: 312,
+              completion_tokens: 88,
+              total_tokens: 400,
+              call_count: 1,
+              model_name: 'mock-semantic-model',
+              est_cost_usd: 0.0008,
+            },
             retry_count: 0,
             started_at: isoNow(),
           },
