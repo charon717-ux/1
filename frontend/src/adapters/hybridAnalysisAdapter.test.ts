@@ -4,7 +4,7 @@ import { adaptAnalysisResponse } from './hybridAnalysisAdapter'
 import { buildMockAnalysisResponse } from '../api/mock/hybridAnalysisMock'
 
 describe('hybridAnalysisAdapter', () => {
-  const dto = buildMockAnalysisResponse({ finalStatus: 'COMPLETED' })
+  const dto = buildMockAnalysisResponse({ finalStatus: 'completed' })
   const vm = adaptAnalysisResponse(dto)
 
   it('maps top-level snake_case fields to camelCase', () => {

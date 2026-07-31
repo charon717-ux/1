@@ -10,7 +10,7 @@ import type { FinalStatus } from '../../types/analysis'
 
 vi.mock('../../api/hybridAnalysis')
 
-function mockAnalysis(finalStatus: FinalStatus = 'COMPLETED') {
+function mockAnalysis(finalStatus: FinalStatus = 'completed') {
   vi.mocked(analyzeHybrid).mockResolvedValue(
     adaptAnalysisResponse(buildMockAnalysisResponse({ finalStatus })),
   )
@@ -93,7 +93,7 @@ describe('AgentWorkspace — conversation flow', () => {
 })
 
 describe('AgentWorkspace — completed analysis', () => {
-  beforeEach(() => mockAnalysis('COMPLETED'))
+  beforeEach(() => mockAnalysis('completed'))
 
   it('shows the completed (info) review banner', async () => {
     const user = userEvent.setup()
@@ -174,7 +174,7 @@ describe('AgentWorkspace — completed analysis', () => {
 
 describe('AgentWorkspace — honest status states', () => {
   it('NEEDS_MORE_INFORMATION shows an honest banner and never claims 未发现冲突', async () => {
-    mockAnalysis('NEEDS_MORE_INFORMATION')
+    mockAnalysis('needs_more_information')
     const user = userEvent.setup()
     render(<AgentWorkspace />)
     await user.click(screen.getByRole('button', { name: '开始混合冲突分析' }))
@@ -184,7 +184,7 @@ describe('AgentWorkspace — honest status states', () => {
   })
 
   it('NEEDS_MORE_INFORMATION explains why no policy evidence was cited', async () => {
-    mockAnalysis('NEEDS_MORE_INFORMATION')
+    mockAnalysis('needs_more_information')
     const user = userEvent.setup()
     render(<AgentWorkspace />)
     await user.click(screen.getByRole('button', { name: '开始混合冲突分析' }))
@@ -194,7 +194,7 @@ describe('AgentWorkspace — honest status states', () => {
   })
 
   it('WAITING_FOR_HUMAN shows the pending-confirmation banner', async () => {
-    mockAnalysis('WAITING_FOR_HUMAN')
+    mockAnalysis('waiting_for_human')
     const user = userEvent.setup()
     render(<AgentWorkspace />)
     await user.click(screen.getByRole('button', { name: '开始混合冲突分析' }))
@@ -202,7 +202,7 @@ describe('AgentWorkspace — honest status states', () => {
   })
 
   it('FAILED shows an error state with the backend error code', async () => {
-    mockAnalysis('FAILED')
+    mockAnalysis('failed')
     const user = userEvent.setup()
     render(<AgentWorkspace />)
     await user.click(screen.getByRole('button', { name: '开始混合冲突分析' }))
@@ -213,7 +213,7 @@ describe('AgentWorkspace — honest status states', () => {
 })
 
 describe('AgentWorkspace — tab switching', () => {
-  beforeEach(() => mockAnalysis('COMPLETED'))
+  beforeEach(() => mockAnalysis('completed'))
 
   it('switches between result tabs without losing context', async () => {
     const user = userEvent.setup()
