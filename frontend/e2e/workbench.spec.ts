@@ -124,6 +124,10 @@ async function mockSuccessfulApi(page: import('@playwright/test').Page) {
   await page.route('**/api/**', async (route) => {
     const request = route.request()
     const url = new URL(request.url())
+    // Never intercept Vite-served frontend source modules (e.g. /src/api/*.ts).
+    // The broad glob '**/api/**' would otherwise hijack those module requests and
+    // return 404, blanking the whole app. Only backend routes under /api/ are mocked.
+    if (url.pathname.startsWith('/src/')) return route.continue()
     if (url.pathname === '/api/interviews' && request.method() === 'POST') return route.fulfill({ json: session('waiting_for_user'), status: 201 })
     if (url.pathname.endsWith('/answers')) return route.fulfill({ json: session('ready_for_review') })
     if (url.pathname.includes('/interviews/') && url.pathname.endsWith('/confirm')) return route.fulfill({ json: session('completed') })
