@@ -5,7 +5,7 @@ import { EvaluationPage } from './features/EvaluationPage'
 import { HomePage } from './features/HomePage'
 import { SafetyPage } from './features/SafetyPage'
 import { UploadPage } from './features/UploadPage'
-import { WorkspacePage } from './features/WorkspacePage'
+import { AgentWorkspace } from './features/AgentWorkspace'
 
 export default function App() {
   const [activePage, setActivePage] = useState<PageId>('home')
@@ -13,7 +13,7 @@ export default function App() {
   return (
     <AppShell activePage={activePage} onNavigate={setActivePage}>
       {activePage === 'home' && <HomePage onStart={() => setActivePage('workspace')} />}
-      {activePage === 'workspace' && <WorkspacePage />}
+      {activePage === 'workspace' && <AgentWorkspace />}
       {activePage === 'files' && <UploadPage />}
       {activePage === 'evaluation' && <EvaluationPage />}
       {activePage === 'safety' && <SafetyPage />}
