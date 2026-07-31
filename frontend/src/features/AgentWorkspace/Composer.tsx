@@ -1,7 +1,11 @@
 import { useState } from 'react'
 
+import { apiMode } from '../../api/client'
+import { REAL_API_SCENARIOS } from '../../fixtures/realApiScenarios'
+
 export interface ComposerInput {
   scenario: string
+  scenarioId: string | null
   requirementIds: string[]
   enableSemantic: boolean
   enablePolicy: boolean
@@ -25,21 +29,110 @@ export function Composer({
   const [enableSemantic, setEnableSemantic] = useState(true)
   const [enablePolicy, setEnablePolicy] = useState(true)
   const [requireHuman, setRequireHuman] = useState(true)
+  // Real-mode scenario selector state.
+  const [selectedScenarioId, setSelectedScenarioId] = useState<string>(
+    REAL_API_SCENARIOS[0]?.id ?? '',
+  )
+
+  const isReal = apiMode === 'real'
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
     if (disabled) return
+
+    if (isReal) {
+      const scenarioDef = REAL_API_SCENARIOS.find((s) => s.id === selectedScenarioId)
+      if (!scenarioDef) return
+      onSubmit({
+        scenario: scenarioDef.label,
+        scenarioId: scenarioDef.id,
+        requirementIds: scenarioDef.requirementIds,
+        enableSemantic: scenarioDef.enableSemanticAnalysis,
+        enablePolicy: scenarioDef.enablePolicyEvidence,
+        requireHuman: scenarioDef.requireHumanConfirmation,
+      })
+      return
+    }
+
     const ids = requirementIds
       .split(/[\s,，、]+/)
       .map((value) => value.trim())
       .filter(Boolean)
     onSubmit({
       scenario: scenario.trim(),
+      scenarioId: null,
       requirementIds: ids,
       enableSemantic,
       enablePolicy,
       requireHuman,
     })
+  }
+
+  // In real mode the request MUST be a legal structured payload — no free-text
+  // ids (which would 400/404) and no free-text disguised as a structured field.
+  if (isReal) {
+    const scenarioDef = REAL_API_SCENARIOS.find((s) => s.id === selectedScenarioId)
+    return (
+      <form className="chat-composer ws-composer" onSubmit={submit}>
+        <label htmlFor="ws-scenario-select">联调场景（真实后端）</label>
+        <select
+          id="ws-scenario-select"
+          value={selectedScenarioId}
+          onChange={(event) => setSelectedScenarioId(event.target.value)}
+          disabled={disabled}
+        >
+          {REAL_API_SCENARIOS.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+        {scenarioDef && <p className="ws-composer__hint">{scenarioDef.description}</p>}
+        {scenarioDef && (
+          <p className="ws-composer__hint ws-composer__ids">
+            需求 ID：{scenarioDef.requirementIds[0]}、{scenarioDef.requirementIds[1]}
+          </p>
+        )}
+
+        <fieldset className="ws-composer__options">
+          <legend>分析选项</legend>
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={scenarioDef?.enableSemanticAnalysis ?? false}
+              readOnly
+              disabled
+            />
+            语义冲突分析（由场景固定）
+          </label>
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={scenarioDef?.enablePolicyEvidence ?? false}
+              readOnly
+              disabled
+            />
+            政策证据检索（由场景固定）
+          </label>
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={scenarioDef?.requireHumanConfirmation ?? false}
+              readOnly
+              disabled
+            />
+            要求人工确认（由场景固定）
+          </label>
+        </fieldset>
+
+        <footer>
+          <small>真实后端 · Fake Provider · 未调用付费模型</small>
+          <button type="submit" className="button button--primary" disabled={disabled}>
+            开始混合冲突分析 <span aria-hidden="true">↗</span>
+          </button>
+        </footer>
+      </form>
+    )
   }
 
   return (

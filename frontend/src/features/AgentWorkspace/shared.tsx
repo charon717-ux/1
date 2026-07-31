@@ -29,6 +29,24 @@ export function MockBadge() {
   )
 }
 
+// Mode-aware connection badge. In mock mode it mirrors MockBadge; in real mode
+// it honestly reports that responses come from the live backend (never a silent
+// mock fallback).
+export function ConnectionBadge() {
+  if (apiMode === 'mock') {
+    return (
+      <span className="ws-mock-badge" title="当前为前端模拟数据，未连接真实后端">
+        模拟数据
+      </span>
+    )
+  }
+  return (
+    <span className="ws-real-badge" title="已连接真实后端（Fake Provider，未调用付费模型）">
+      真实后端
+    </span>
+  )
+}
+
 export function EmptyState({ title, hint }: { title: string; hint?: string }) {
   return (
     <div className="empty-state">
@@ -81,31 +99,38 @@ function reviewBannerConfig(status: FinalStatus, errorCode: string | null): {
   body: string
 } {
   switch (status) {
-    case 'COMPLETED':
+    case 'completed':
+      if (apiMode === 'mock') {
+        return {
+          tone: 'info',
+          title: '分析完成（演示数据）',
+          body: '本结果为离线合成数据，工程流程已跑通，不代表真实空域判断、飞行审批或安全结论。',
+        }
+      }
       return {
         tone: 'info',
-        title: '分析完成（演示数据）',
-        body: '本结果为离线合成数据，工程流程已跑通，不代表真实空域判断、飞行审批或安全结论。',
+        title: '分析完成',
+        body: '结果来自真实后端（Fake Provider，未调用付费模型）。关键结论仍需人工复核，不代表真实空域判断或飞行审批。',
       }
-    case 'WAITING_FOR_HUMAN':
+    case 'waiting_for_human':
       return {
         tone: 'warning',
         title: '待人工确认',
         body: '部分结论需要人工复核确认。本结果未经真实政策专项评测，仅供辅助分析，不构成最终结论。',
       }
-    case 'NEEDS_MORE_INFORMATION':
+    case 'needs_more_information':
       return {
         tone: 'warning',
         title: '信息不足，未得出确定性结论',
         body: '证据不足以判定相关冲突，系统已按诚实边界回避，并未得出“未发现冲突”的结论。请补充作业坐标、起降点等信息后重新分析。',
       }
-    case 'MANUAL_INTERVENTION_REQUIRED':
+    case 'manual_intervention_required':
       return {
         tone: 'danger',
         title: '需人工介入',
         body: '分析触发需要人工介入的条件，请交由专业人员处理后再继续。',
       }
-    case 'FAILED':
+    case 'failed':
       return {
         tone: 'danger',
         title: '分析执行失败',

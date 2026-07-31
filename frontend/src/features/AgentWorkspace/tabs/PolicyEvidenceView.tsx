@@ -36,7 +36,7 @@ export function PolicyEvidenceView({ analysis }: { analysis: AnalysisViewModel }
           </CardList>
         ) : (
           <p className="muted">
-            {analysis.finalStatus === 'NEEDS_MORE_INFORMATION'
+            {analysis.finalStatus === 'needs_more_information'
               ? '因证据不足，相关语义判断已回避，本次未引用政策证据。'
               : '本次分析未引用政策证据。'}
           </p>

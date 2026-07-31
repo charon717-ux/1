@@ -42,6 +42,31 @@ export function adaptApplicability(
   }
 }
 
+// Real backend returns a `JurisdictionScope` OBJECT; the mock returns a string.
+// Normalize both into a short display string for the ViewModel.
+function normalizeJurisdictionScope(scope: unknown): string | null {
+  if (scope === null || scope === undefined) return null
+  if (typeof scope === 'string') return scope
+  if (typeof scope === 'object') {
+    const s = scope as Record<string, unknown>
+    const parts: string[] = []
+    const pushList = (label: string, value: unknown) => {
+      if (Array.isArray(value) && value.length > 0) parts.push(`${label}:${(value as unknown[]).join('/')}`)
+    }
+    if (typeof s.country_code === 'string') parts.push(s.country_code)
+    pushList('省', s.province_codes)
+    pushList('市', s.city_codes)
+    pushList('区', s.district_codes)
+    if (Array.isArray(s.named_regions) && s.named_regions.length > 0) {
+      parts.push((s.named_regions as unknown[]).join('/'))
+    }
+    if (typeof s.organization_scope === 'string') parts.push(s.organization_scope)
+    if (parts.length === 0 && typeof s.scope_description === 'string') return s.scope_description
+    return parts.length ? parts.join(' ') : null
+  }
+  return String(scope)
+}
+
 export function adaptEvidenceReference(dto: EvidenceReferenceV2DTO): EvidenceReferenceViewModel {
   return {
     evidenceId: dto.evidence_id,
@@ -53,7 +78,7 @@ export function adaptEvidenceReference(dto: EvidenceReferenceV2DTO): EvidenceRef
     issuingAuthorities: dto.issuing_authorities ?? [],
     locator: adaptLocator(dto.locator),
     excerpt: dto.excerpt,
-    jurisdictionScope: dto.jurisdiction_scope,
+    jurisdictionScope: normalizeJurisdictionScope(dto.jurisdiction_scope),
     publicationDate: dto.publication_date,
     effectiveFrom: dto.effective_from,
     effectiveTo: dto.effective_to,

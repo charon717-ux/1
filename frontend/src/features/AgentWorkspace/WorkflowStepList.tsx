@@ -35,7 +35,7 @@ export function WorkflowStepList({
     } else if (busy) {
       state = 'active'
       detail = '进行中…'
-    } else if (finalStatus === 'FAILED') {
+    } else if (finalStatus === 'failed') {
       state = 'error'
       detail = '未完成'
     } else {

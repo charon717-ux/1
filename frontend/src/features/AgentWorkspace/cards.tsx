@@ -14,7 +14,7 @@ import type {
 } from '../../types/analysis'
 import {
   JUDGMENT_SOURCE_LABELS,
-  RELATION_TYPE_LABELS,
+  relationTypeLabel,
   SUGGESTION_TYPE_LABELS,
 } from '../../types/analysis'
 import { SeverityBadge, StatusPill } from './shared'
@@ -80,7 +80,7 @@ export function RelationCard({ relation }: { relation: RelationViewModel }) {
   return (
     <article className="ws-card">
       <header className="ws-card__header">
-        <strong>{RELATION_TYPE_LABELS[relation.relationType]}</strong>
+        <strong>{relationTypeLabel(relation.relationType)}</strong>
         <SeverityBadge severity={relation.severity} />
       </header>
       <p className="ws-card__body">{relation.explanation}</p>
@@ -100,7 +100,7 @@ export function IssueCard({ issue }: { issue: IssueViewModel }) {
   return (
     <article className="ws-card">
       <header className="ws-card__header">
-        <strong>{RELATION_TYPE_LABELS[issue.relationType]}</strong>
+        <strong>{relationTypeLabel(issue.relationType)}</strong>
         <SeverityBadge severity={issue.severity} />
       </header>
       <p className="ws-card__body">{issue.explanation}</p>

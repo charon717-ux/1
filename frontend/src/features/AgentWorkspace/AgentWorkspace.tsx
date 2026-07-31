@@ -10,7 +10,8 @@ import type {
 import { AnalysisPanel } from './AnalysisPanel'
 import { Composer, type ComposerInput } from './Composer'
 import { ConversationThread, type ChatMessage } from './ConversationThread'
-import { EmptyState, ErrorState, LoadingState, MockBadge } from './shared'
+import { EmptyState, ErrorState, LoadingState, ConnectionBadge } from './shared'
+import { apiMode } from '../../api/client'
 import { WorkflowStepList } from './WorkflowStepList'
 
 type PageState =
@@ -35,15 +36,15 @@ const WELCOME: ChatMessage = {
 
 function finalStatusToPageState(status: FinalStatus): PageState {
   switch (status) {
-    case 'COMPLETED':
+    case 'completed':
       return 'completed'
-    case 'WAITING_FOR_HUMAN':
+    case 'waiting_for_human':
       return 'waiting_for_human'
-    case 'NEEDS_MORE_INFORMATION':
+    case 'needs_more_information':
       return 'needs_more_information'
-    case 'MANUAL_INTERVENTION_REQUIRED':
+    case 'manual_intervention_required':
       return 'manual_intervention_required'
-    case 'FAILED':
+    case 'failed':
       return 'failed'
   }
 }
@@ -51,7 +52,7 @@ function finalStatusToPageState(status: FinalStatus): PageState {
 function buildResultMessages(analysis: AnalysisViewModel, timestamp: string): ChatMessage[] {
   const { finalStatus, relations, issues, coordinationSuggestions, errorCode } = analysis
   switch (finalStatus) {
-    case 'COMPLETED':
+    case 'completed':
       return [
         {
           id: `a-${timestamp}`,
@@ -60,7 +61,7 @@ function buildResultMessages(analysis: AnalysisViewModel, timestamp: string): Ch
           timestamp,
         },
       ]
-    case 'WAITING_FOR_HUMAN':
+    case 'waiting_for_human':
       return [
         {
           id: `a-${timestamp}`,
@@ -69,7 +70,7 @@ function buildResultMessages(analysis: AnalysisViewModel, timestamp: string): Ch
           timestamp,
         },
       ]
-    case 'NEEDS_MORE_INFORMATION':
+    case 'needs_more_information':
       return [
         {
           id: `a-${timestamp}`,
@@ -79,7 +80,7 @@ function buildResultMessages(analysis: AnalysisViewModel, timestamp: string): Ch
           timestamp,
         },
       ]
-    case 'MANUAL_INTERVENTION_REQUIRED':
+    case 'manual_intervention_required':
       return [
         {
           id: `a-${timestamp}`,
@@ -88,7 +89,7 @@ function buildResultMessages(analysis: AnalysisViewModel, timestamp: string): Ch
           timestamp,
         },
       ]
-    case 'FAILED':
+    case 'failed':
       return [
         {
           id: `a-${timestamp}`,
@@ -117,14 +118,16 @@ export function AgentWorkspace() {
   const handleSubmit = async (input: ComposerInput) => {
     if (busy) return
     const requirementIds = input.requirementIds.length ? input.requirementIds : DEFAULT_IDS
+    // Budgets are sent as `null` so the backend applies its own (server-capped)
+    // defaults. Sending explicit values risks a 422 if they exceed the caps.
     const request: AnalysisRequestViewModel = {
       requirementIds,
       enableSemanticAnalysis: input.enableSemantic,
       enablePolicyEvidence: input.enablePolicy,
       requireHumanConfirmation: input.requireHuman,
-      maxLlmCalls: 8,
-      maxToolCalls: 16,
-      maxWorkflowSteps: 12,
+      maxLlmCalls: null,
+      maxToolCalls: null,
+      maxWorkflowSteps: null,
       includeInformationGaps: true,
     }
     const submittedAt = new Date().toISOString()
@@ -196,7 +199,7 @@ export function AgentWorkspace() {
         </div>
         <div className="model-connection">
           <span aria-hidden="true" />
-          演示环境 · <MockBadge />
+          {apiMode === 'mock' ? '演示环境' : '真实后端联调'} · <ConnectionBadge />
         </div>
       </header>
 

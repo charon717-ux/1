@@ -21,6 +21,52 @@ import type {
 import { adaptEvidenceReference } from './policyEvidenceAdapter'
 import { adaptNodeTrace } from './traceAdapter'
 
+// --- Normalization helpers ---------------------------------------------------
+// The real backend returns `evidence_values` as an object (field -> value) and
+// `evidence_refs` / `evidence_review.findings` as object lists, while the mock
+// returns string arrays. These helpers collapse both shapes into the safe
+// `string[]` / `Array<Record<string, unknown>>` ViewModels the UI consumes.
+
+type EvidenceValues = Record<string, unknown> | string[] | null | undefined
+
+function formatEvidenceScalar(value: unknown): string {
+  if (value === null || value === undefined) return '—'
+  if (typeof value === 'string') return value
+  if (typeof value === 'boolean') return value ? '是' : '否'
+  if (Array.isArray(value)) return value.map((v) => formatEvidenceScalar(v)).join('、')
+  if (typeof value === 'object') return JSON.stringify(value)
+  return String(value)
+}
+
+export function normalizeEvidenceValues(value: EvidenceValues): string[] | null {
+  if (value === null || value === undefined) return null
+  if (Array.isArray(value)) return value.map((v) => formatEvidenceScalar(v))
+  if (typeof value === 'object') {
+    return Object.entries(value).map(([key, val]) => `${key}: ${formatEvidenceScalar(val)}`)
+  }
+  return [formatEvidenceScalar(value)]
+}
+
+type EvidenceRefs = Array<Record<string, unknown>> | string[] | null | undefined
+
+export function normalizeEvidenceRefs(refs: EvidenceRefs): Array<Record<string, unknown>> {
+  if (!Array.isArray(refs)) return []
+  return refs.map((ref) => (typeof ref === 'string' ? { evidence_id: ref } : ref))
+}
+
+type Finding = { code?: unknown; detail?: unknown; message?: unknown } | string
+
+export function normalizeFindings(findings: Finding[] | null | undefined): string[] {
+  if (!Array.isArray(findings)) return []
+  return findings.map((finding) => {
+    if (typeof finding === 'string') return finding
+    const detail = finding.detail ?? finding.message
+    const detailText = typeof detail === 'string' ? detail : formatEvidenceScalar(detail)
+    const code = typeof finding.code === 'string' ? finding.code : null
+    return code ? `[${code}] ${detailText}` : detailText
+  })
+}
+
 export function adaptRelation(dto: RequirementRelationDTO): RelationViewModel {
   return {
     relationId: dto.relation_id,
@@ -32,7 +78,7 @@ export function adaptRelation(dto: RequirementRelationDTO): RelationViewModel {
     confidence: dto.confidence,
     judgmentSource: dto.judgment_source,
     ruleId: dto.rule_id,
-    evidenceValues: dto.evidence_values,
+    evidenceValues: normalizeEvidenceValues(dto.evidence_values),
     requiresHumanReview: dto.requires_human_review,
   }
 }
@@ -48,7 +94,7 @@ export function adaptIssue(dto: RequirementIssueDTO): IssueViewModel {
     confidence: dto.confidence,
     judgmentSource: dto.judgment_source,
     ruleId: dto.rule_id,
-    evidenceValues: dto.evidence_values,
+    evidenceValues: normalizeEvidenceValues(dto.evidence_values),
     requiresHumanReview: dto.requires_human_review,
   }
 }
@@ -75,7 +121,7 @@ export function adaptCoordination(dto: CoordinationSuggestionDTO): CoordinationS
     relatedRelationIds: dto.related_relation_ids ?? [],
     suggestedAction: dto.suggested_action,
     responsibleParties: dto.responsible_parties,
-    evidenceRefs: dto.evidence_refs ?? [],
+    evidenceRefs: normalizeEvidenceRefs(dto.evidence_refs),
     requiresHumanConfirmation: dto.requires_human_confirmation,
     generationSource: dto.generation_source,
   }
@@ -91,7 +137,7 @@ export function adaptSemanticDecision(
     explanation: dto.explanation,
     conflictingFields: dto.conflicting_fields,
     confidence: dto.confidence,
-    evidenceRefs: dto.evidence_refs ?? [],
+    evidenceRefs: normalizeEvidenceRefs(dto.evidence_refs),
     evidenceSufficient: dto.evidence_sufficient,
     policyEvidenceRefs: (dto.policy_evidence_refs ?? []).map(adaptEvidenceReference),
     abstained: dto.abstained,
@@ -109,7 +155,7 @@ export function adaptEvidenceReview(
   if (!dto) return null
   return {
     passed: dto.passed,
-    findings: dto.findings ?? [],
+    findings: normalizeFindings(dto.findings),
     reviewedAt: dto.reviewed_at,
     policyConflictWithoutEvidence: dto.policy_conflict_without_evidence,
     forbiddenClaimDetected: dto.forbidden_claim_detected,

@@ -1,5 +1,5 @@
 import type { AnalysisViewModel } from '../../../types/analysis'
-import { FINAL_STATUS_LABELS } from '../../../types/analysis'
+import { finalStatusLabel } from '../../../types/analysis'
 import { CardList } from '../cards'
 import { EmptyState, StatusPill } from '../shared'
 
@@ -33,8 +33,8 @@ export function AnalysisSummary({ analysis }: { analysis: AnalysisViewModel }) {
     <div className="ws-summary">
       <div className="ws-summary__status">
         <StatusPill
-          label={FINAL_STATUS_LABELS[analysis.finalStatus]}
-          tone={analysis.finalStatus === 'COMPLETED' ? 'success' : analysis.finalStatus === 'FAILED' || analysis.finalStatus === 'MANUAL_INTERVENTION_REQUIRED' ? 'danger' : 'warning'}
+          label={finalStatusLabel(analysis.finalStatus)}
+          tone={analysis.finalStatus === 'completed' ? 'success' : analysis.finalStatus === 'failed' || analysis.finalStatus === 'manual_intervention_required' ? 'danger' : 'warning'}
         />
         <span className="muted">分析编号 {analysis.analysisId}</span>
       </div>
@@ -68,7 +68,7 @@ export function AnalysisSummary({ analysis }: { analysis: AnalysisViewModel }) {
         </div>
         <div>
           <dt>Token 总量</dt>
-          <dd>{analysis.usage.totalTokens.toLocaleString()}</dd>
+          <dd>{analysis.usage.totalTokens !== null ? analysis.usage.totalTokens.toLocaleString() : '—'}</dd>
         </div>
         <div>
           <dt>预估成本</dt>
