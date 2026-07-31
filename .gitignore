@@ -28,6 +28,9 @@ output/playwright/
 *.pem
 *.key
 
+# E2E backend harness pid file (managed by Playwright globalSetup/Teardown)
+frontend/.e2e-backend.pid
+
 # Runtime data
 uploads/
 artifacts/*
