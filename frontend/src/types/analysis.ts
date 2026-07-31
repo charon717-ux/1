@@ -3,6 +3,14 @@
 //
 // DTO shapes are snake_case (raw backend payloads). Components must only
 // consume the `*ViewModel` shapes produced by `src/adapters/hybridAnalysisAdapter`.
+//
+// NOTE on real-backend alignment (F2.1): the response carries raw `dict` /
+// `list[dict]` for `merged_relations`, `issues`, `dependency_graph` and
+// `agent_trace`; `evidence_values` is an object (not a string array);
+// `evidence_review.findings` are objects (not strings); coordination /
+// semantic `evidence_refs` are evidence objects; and usage token counters are
+// `null` under the fake provider. The adapters normalize all of these into the
+// safe `*ViewModel` shapes below.
 
 import type {
   EvidenceReferenceV2DTO,
@@ -12,13 +20,20 @@ import type { NodeTraceDTO, NodeTraceViewModel } from './trace'
 
 // ---- Enums (shared by DTO + ViewModel; values stay backend-aligned) ----
 
+// Backend enum `FinalStatus` serializes to LOWERCASE values (Pydantic StrEnum).
+// Never reuse the F1 uppercase vocabulary here — a casing mismatch would make
+// runtime contract validation reject every real response.
 export type FinalStatus =
-  | 'COMPLETED'
-  | 'WAITING_FOR_HUMAN'
-  | 'NEEDS_MORE_INFORMATION'
-  | 'MANUAL_INTERVENTION_REQUIRED'
-  | 'FAILED'
+  | 'completed'
+  | 'waiting_for_human'
+  | 'needs_more_information'
+  | 'manual_intervention_required'
+  | 'failed'
 
+// Covers both deterministic relation types (from `relation_merge` /
+// `RequirementRelation`) and semantic relation types (from
+// `SemanticRelationType`). Unknown values are tolerated by the UI via a
+// fallback label so a new backend enum can never blank out the page.
 export type RelationType =
   | 'duplicate'
   | 'spatial_conflict'
@@ -29,6 +44,12 @@ export type RelationType =
   | 'dependency'
   | 'information_gap'
   | 'objective_conflict'
+  | 'semantic_duplicate'
+  | 'implicit_dependency'
+  | 'responsibility_ambiguity'
+  | 'potential_policy_conflict'
+  | 'no_relation'
+  | 'insufficient_information'
 
 export type RelationSeverity = 'low' | 'medium' | 'high' | 'critical'
 
@@ -51,9 +72,11 @@ export interface HybridAnalysisRequestDTO {
   enable_semantic_analysis: boolean
   enable_policy_evidence: boolean
   require_human_confirmation: boolean
-  max_llm_calls: number
-  max_tool_calls: number
-  max_workflow_steps: number
+  // Server-capped and optional: client may only *shrink* the budget, so we
+  // send `null` (use server default) to avoid the backend's 422 cap check.
+  max_llm_calls: number | null
+  max_tool_calls: number | null
+  max_workflow_steps: number | null
   include_information_gaps: boolean
 }
 
@@ -69,7 +92,9 @@ export interface RequirementRelationDTO {
   confidence: number | null
   judgment_source: JudgmentSource
   rule_id: string | null
-  evidence_values: string[] | null
+  // Real backend returns an object (field -> value); the mock returns a string
+  // array. The adapter normalizes both into `string[]`.
+  evidence_values: Record<string, unknown> | string[] | null
   requires_human_review: boolean
 }
 
@@ -83,7 +108,7 @@ export interface RequirementIssueDTO {
   confidence: number | null
   judgment_source: JudgmentSource
   rule_id: string | null
-  evidence_values: string[] | null
+  evidence_values: Record<string, unknown> | string[] | null
   requires_human_review: boolean
 }
 
@@ -103,12 +128,14 @@ export interface DependencyGraphDTO {
 }
 
 export interface CoordinationSuggestionDTO {
-  suggestion_id: string
+  suggestion_id: string | null
   suggestion_type: CoordinationSuggestionType
   related_relation_ids: string[]
   suggested_action: string
   responsible_parties: string[] | null
-  evidence_refs: string[]
+  // Real backend returns evidence objects; the mock returns a string array.
+  // Adapter passes objects through; the UI only shows a count.
+  evidence_refs: Array<Record<string, unknown>> | string[]
   requires_human_confirmation: boolean
   generation_source: string | null
 }
@@ -120,7 +147,7 @@ export interface SemanticConflictDecisionDTO {
   explanation: string
   conflicting_fields: string[] | null
   confidence: number | null
-  evidence_refs: string[]
+  evidence_refs: Array<Record<string, unknown>> | string[]
   evidence_sufficient: boolean
   policy_evidence_refs: EvidenceReferenceV2DTO[]
   abstained: boolean
@@ -131,9 +158,15 @@ export interface SemanticConflictDecisionDTO {
   prompt_version: string | null
 }
 
+export interface EvidenceReviewFindingDTO {
+  code: string
+  detail: string
+  relates_to_pair?: unknown
+}
+
 export interface EvidenceReviewResultDTO {
   passed: boolean
-  findings: string[]
+  findings: Array<EvidenceReviewFindingDTO | string>
   reviewed_at: string | null
   policy_conflict_without_evidence: boolean
   forbidden_claim_detected: boolean
@@ -142,7 +175,7 @@ export interface EvidenceReviewResultDTO {
   policy_evidence_review: {
     approved: boolean
     support_status: string | null
-    findings: string[]
+    findings: Array<EvidenceReviewFindingDTO | string>
     applicable_count: number
     uncertain_count: number
     rejected_count: number
@@ -156,9 +189,9 @@ export interface UsageDTO {
   workflow_steps_used: number
   llm_calls_used: number
   tool_calls_used: number
-  prompt_tokens: number
-  completion_tokens: number
-  total_tokens: number
+  prompt_tokens: number | null
+  completion_tokens: number | null
+  total_tokens: number | null
   latency_ms: number
   estimated_cost: number | null
   cost_currency: string | null
@@ -174,8 +207,8 @@ export interface HybridConflictAnalysisResponseDTO {
   error_code: string | null
   requires_human_confirmation: boolean
   semantic_analysis_enabled: boolean
-  deterministic_result: Record<string, unknown> | null
-  semantic_candidates: Array<Record<string, unknown>>
+  deterministic_result: Record<string, unknown>
+  semantic_candidates: Array<{ left_id: string; right_id: string }>
   semantic_decisions: SemanticConflictDecisionDTO[]
   merged_relations: RequirementRelationDTO[]
   issues: RequirementIssueDTO[]
@@ -183,7 +216,7 @@ export interface HybridConflictAnalysisResponseDTO {
   coordination_suggestions: CoordinationSuggestionDTO[]
   evidence_review: EvidenceReviewResultDTO | null
   node_traces: NodeTraceDTO[]
-  agent_trace: Record<string, unknown> | null
+  agent_trace: Array<Record<string, unknown>> | null
   revision_count: number
   usage: UsageDTO
   engine_versions: Record<string, string> | null
@@ -198,9 +231,9 @@ export interface AnalysisRequestViewModel {
   enableSemanticAnalysis: boolean
   enablePolicyEvidence: boolean
   requireHumanConfirmation: boolean
-  maxLlmCalls: number
-  maxToolCalls: number
-  maxWorkflowSteps: number
+  maxLlmCalls: number | null
+  maxToolCalls: number | null
+  maxWorkflowSteps: number | null
   includeInformationGaps: boolean
 }
 
@@ -248,12 +281,12 @@ export interface DependencyViewModel {
 }
 
 export interface CoordinationSuggestionViewModel {
-  suggestionId: string
+  suggestionId: string | null
   suggestionType: CoordinationSuggestionType
   relatedRelationIds: string[]
   suggestedAction: string
   responsibleParties: string[] | null
-  evidenceRefs: string[]
+  evidenceRefs: Array<Record<string, unknown>>
   requiresHumanConfirmation: boolean
   generationSource: string | null
 }
@@ -265,7 +298,7 @@ export interface SemanticDecisionViewModel {
   explanation: string
   conflictingFields: string[] | null
   confidence: number | null
-  evidenceRefs: string[]
+  evidenceRefs: Array<Record<string, unknown>>
   evidenceSufficient: boolean
   policyEvidenceRefs: EvidenceReferenceViewModel[]
   abstained: boolean
@@ -293,9 +326,9 @@ export interface AnalysisUsageViewModel {
   workflowStepsUsed: number
   llmCallsUsed: number
   toolCallsUsed: number
-  promptTokens: number
-  completionTokens: number
-  totalTokens: number
+  promptTokens: number | null
+  completionTokens: number | null
+  totalTokens: number | null
   latencyMs: number
   estimatedCost: number | null
   costCurrency: string | null
@@ -336,6 +369,12 @@ export const RELATION_TYPE_LABELS: Record<RelationType, string> = {
   dependency: '依赖关系',
   information_gap: '信息缺失',
   objective_conflict: '目标冲突',
+  semantic_duplicate: '语义重复',
+  implicit_dependency: '隐含依赖',
+  responsibility_ambiguity: '职责歧义',
+  potential_policy_conflict: '潜在政策冲突',
+  no_relation: '无关系',
+  insufficient_information: '信息不足',
 }
 
 export const SEVERITY_LABELS: Record<RelationSeverity, string> = {
@@ -371,9 +410,29 @@ export const SUGGESTION_TYPE_LABELS: Record<CoordinationSuggestionType, string> 
 }
 
 export const FINAL_STATUS_LABELS: Record<FinalStatus, string> = {
-  COMPLETED: '分析完成',
-  WAITING_FOR_HUMAN: '待人工确认',
-  NEEDS_MORE_INFORMATION: '信息不足',
-  MANUAL_INTERVENTION_REQUIRED: '需人工介入',
-  FAILED: '分析失败',
+  completed: '分析完成',
+  waiting_for_human: '待人工确认',
+  needs_more_information: '信息不足',
+  manual_intervention_required: '需人工介入',
+  failed: '分析失败',
+}
+
+// Safe label accessor: a backend that adds a new status enum must never blank
+// out the page — fall back to the raw value rather than `undefined`.
+export function finalStatusLabel(status: FinalStatus): string {
+  return FINAL_STATUS_LABELS[status] ?? status
+}
+
+// Stable set used by runtime validation to detect a real (backend) status.
+export const FINAL_STATUS_VALUES: ReadonlySet<string> = new Set<FinalStatus>([
+  'completed',
+  'waiting_for_human',
+  'needs_more_information',
+  'manual_intervention_required',
+  'failed',
+])
+
+// Safe label accessor for relation types (see finalStatusLabel note above).
+export function relationTypeLabel(type: RelationType): string {
+  return RELATION_TYPE_LABELS[type] ?? type
 }

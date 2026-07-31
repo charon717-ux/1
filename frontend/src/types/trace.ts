@@ -6,6 +6,18 @@
 
 export type NodeTraceStatus = 'success' | 'error' | 'timeout' | 'skipped'
 
+// Backend `ToolExecutionRecord.token_usage` is a `TokenUsage` object (not a
+// plain string->number map). All fields are nullable because the fake provider
+// never fabricates counts/costs.
+export interface TokenUsageDTO {
+  prompt_tokens: number | null
+  completion_tokens: number | null
+  total_tokens: number | null
+  call_count: number | null
+  model_name: string | null
+  est_cost_usd: number | null
+}
+
 export interface ToolRecordDTO {
   tool_name: string
   status: string
@@ -13,7 +25,7 @@ export interface ToolRecordDTO {
   output_summary: string | null
   latency_ms: number | null
   error_code: string | null
-  token_usage: Record<string, number> | null
+  token_usage: TokenUsageDTO | null
   retry_count: number
   started_at: string | null
 }
@@ -42,7 +54,7 @@ export interface ToolRecordViewModel {
   outputSummary: string | null
   latencyMs: number | null
   errorCode: string | null
-  tokenUsage: Record<string, number> | null
+  tokenUsage: TokenUsageDTO | null
   retryCount: number
   startedAt: string | null
 }

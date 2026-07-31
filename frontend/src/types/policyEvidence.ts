@@ -77,7 +77,9 @@ export interface EvidenceReferenceV2DTO {
   issuing_authorities: string[]
   locator: EvidenceLocatorDTO | null
   excerpt: string | null
-  jurisdiction_scope: string | null
+  // Real backend returns a `JurisdictionScope` OBJECT; the mock returns a plain
+  // string. The adapter normalizes both into the `string | null` ViewModel.
+  jurisdiction_scope: unknown | null
   publication_date: string | null
   effective_from: string | null
   effective_to: string | null
