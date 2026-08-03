@@ -2,7 +2,11 @@ import { useEffect } from 'react'
 
 import { analyzeHybrid } from '../../api/hybridAnalysis'
 import { apiMode } from '../../api/client'
+import { USER_CANCEL_REASON } from '../../api/abortSignals'
 import { ApiClientError } from '../../api/errors'
+import { errorSnapshot } from '../../runtime/analysisErrors'
+import { analysisRequestRegistry } from '../../runtime/analysisRequestRegistry'
+import { MAX_RETRY_ATTEMPTS, retryBlockedReason, manualInterventionRetryBlockedReason } from '../../runtime/retryPolicy'
 import { useAnalysisSessions } from '../../state/AnalysisSessionContext'
 import { titleFromScenario } from '../../state/sessionFactory'
 import type { AnalysisSession } from '../../state/sessionTypes'
@@ -12,10 +16,14 @@ import { Composer, type ComposerInput } from './Composer'
 import { ConversationThread, type ChatMessage } from './ConversationThread'
 import { ConnectionBadge, EmptyState, ErrorState, LoadingState } from './shared'
 import { WorkflowStepList } from './WorkflowStepList'
+import { HumanReviewPanel } from './HumanReviewPanel'
 
 type PageState =
   | 'idle'
   | 'submitting'
+  | 'cancelling'
+  | 'cancelled'
+  | 'interrupted'
   | 'error'
   | 'completed'
   | 'waiting_for_human'
@@ -66,6 +74,10 @@ export function AgentWorkspace({
     markRunAnalyzing,
     completeRun,
     failRun,
+    beginCancellation,
+    finishCancellation,
+    retryRun,
+    recordReview,
     setActiveTab,
     renameSession,
   } = useAnalysisSessions()
@@ -96,12 +108,16 @@ export function AgentWorkspace({
 
   const analysis = session.analysis
   const activeRun = session.runs.at(-1) ?? null
-  const busy = activeRun?.status === 'submitting' || activeRun?.status === 'analyzing'
-  const error = activeRun?.status === 'failed' ? activeRun.errorMessage : null
+  const busy = activeRun?.status === 'submitting' || activeRun?.status === 'analyzing' || activeRun?.status === 'cancelling'
+  const error = activeRun?.status === 'failed' ? activeRun.errorSnapshot?.safeMessage ?? activeRun.errorMessage : null
   const pageState: PageState = error
     ? 'error'
     : busy
-      ? 'submitting'
+      ? activeRun?.status === 'cancelling' ? 'cancelling' : 'submitting'
+      : activeRun?.status === 'cancelled'
+        ? 'cancelled'
+        : activeRun?.status === 'interrupted'
+          ? 'interrupted'
       : !analysis
         ? 'idle'
         : finalStatusToPageState(analysis.finalStatus)
@@ -121,28 +137,63 @@ export function AgentWorkspace({
       includeInformationGaps: true,
     }
     const submittedAt = new Date().toISOString()
-    const runId = startRun(sessionId)
+    const runId = startRun(sessionId, request)
     if (!runId) return
     if (session.title === '新分析') renameSession(sessionId, titleFromScenario(input.scenario))
     appendMessages(sessionId, [
       { id: `u-${submittedAt}`, kind: 'user', content: input.scenario || `分析需求：${requirementIds.join('、')}`, timestamp: submittedAt },
       { id: `s-${submittedAt}`, kind: 'system_status', content: `已接收 ${requirementIds.length} 条需求，启动混合冲突分析工作流（确定性规则 + 语义模型${input.enablePolicy ? ' + 政策证据' : ''}）。`, timestamp: submittedAt },
     ], true)
+    const controller = new AbortController()
+    analysisRequestRegistry.register(sessionId, runId, controller)
     try {
       markRunAnalyzing(sessionId, runId)
-      const result = await analyzeHybrid(request)
+      const result = await analyzeHybrid(request, { signal: controller.signal })
       completeRun(sessionId, runId, result, buildResultMessages(result, new Date().toISOString()))
     } catch (caught) {
       const message = caught instanceof ApiClientError ? caught.message : '分析请求失败，请稍后重试。'
-      failRun(sessionId, runId, message, caught instanceof ApiClientError ? caught.code : undefined)
-      appendMessages(sessionId, [{ id: `e-${new Date().toISOString()}`, kind: 'error', content: message, timestamp: new Date().toISOString() }], true)
+      if (controller.signal.aborted) {
+        finishCancellation(sessionId, runId)
+      } else {
+        failRun(sessionId, runId, errorSnapshot(caught))
+        appendMessages(sessionId, [{ id: `e-${new Date().toISOString()}`, kind: 'error', content: message, timestamp: new Date().toISOString() }], true)
+      }
+    } finally {
+      analysisRequestRegistry.release(sessionId, runId)
     }
+  }
+
+  const handleCancel = () => {
+    if (!activeRun || !window.confirm('停止等待当前响应？这不会确认后端同步任务已停止。')) return
+    if (beginCancellation(session.sessionId, activeRun.runId)) {
+      analysisRequestRegistry.abort(session.sessionId, activeRun.runId, USER_CANCEL_REASON)
+      finishCancellation(session.sessionId, activeRun.runId)
+    }
+  }
+
+  const handleRetry = () => {
+    if (!activeRun) return
+    const next = retryRun(session.sessionId, activeRun.runId)
+    if (!next) return
+    const controller = new AbortController()
+    analysisRequestRegistry.register(session.sessionId, next.runId, controller)
+    markRunAnalyzing(session.sessionId, next.runId)
+    void analyzeHybrid(next.request, { signal: controller.signal })
+      .then((result) => completeRun(session.sessionId, next.runId, result, buildResultMessages(result, new Date().toISOString())))
+      .catch((caught) => {
+        if (controller.signal.aborted) finishCancellation(session.sessionId, next.runId)
+        else failRun(session.sessionId, next.runId, errorSnapshot(caught))
+      })
+      .finally(() => analysisRequestRegistry.release(session.sessionId, next.runId))
   }
 
   const renderRight = () => {
     switch (pageState) {
       case 'idle': return <EmptyState title="尚未开始分析" hint="在左侧描述需求场景并提交，右侧将展示结构化分析结果。" />
       case 'submitting': return <LoadingState label="正在执行混合冲突分析…" />
+      case 'cancelling': return <LoadingState label="正在停止等待响应…" />
+      case 'cancelled': return <ErrorState title="已停止等待响应" detail="后端同步任务可能仍在执行。" />
+      case 'interrupted': return <ErrorState title="分析已中断" detail={activeRun?.errorMessage ?? undefined} />
       case 'error': return <ErrorState title="分析请求失败" detail={error ?? undefined} />
       case 'failed': return <ErrorState title="分析执行失败" detail={analysis?.errorCode ?? activeRun?.errorCode ?? undefined} />
       default: return analysis ? <AnalysisPanel analysis={analysis} activeTab={session.ui.activeTab} onActiveTabChange={(tab) => setActiveTab(session.sessionId, tab)} /> : <EmptyState title="暂无结果" />
@@ -164,10 +215,34 @@ export function AgentWorkspace({
       <p className="session-local-notice">会话仅保存在当前浏览器，不会自动同步到其他设备。</p>
       {persistenceMessage && <div className="session-persistence-warning" role="status">{persistenceMessage}</div>}
       {activeRun?.status === 'interrupted' && <div className="session-interrupted" role="status">{activeRun.errorMessage ?? '上一次分析在页面关闭或刷新时中断，无法自动恢复执行。可以重新提交该分析。'}</div>}
+      {activeRun && <section className="ws-run-controls" aria-label="运行控制">
+        <span>当前运行：<code>{activeRun.runId.slice(0, 8)}</code>{activeRun.retryAttempt > 0 ? ` · 第 ${activeRun.retryAttempt} 次重试` : ''}</span>
+        <small>运行历史：{session.runs.map((run) => `${run.retryAttempt > 0 ? `第 ${run.retryAttempt} 次重试` : '原始运行'}（${run.status}）`).join(' → ')}</small>
+        {busy && <button type="button" onClick={handleCancel} disabled={activeRun.status === 'cancelling'}>停止等待</button>}
+        {['failed', 'interrupted', 'cancelled'].includes(activeRun.status) && <>
+          <button type="button" onClick={handleRetry} disabled={!activeRun.requestSnapshot || activeRun.retryAttempt >= MAX_RETRY_ATTEMPTS || Boolean(activeRun.errorSnapshot && retryBlockedReason(activeRun.errorSnapshot.kind))}>重新执行</button>
+          {activeRun.errorSnapshot && retryBlockedReason(activeRun.errorSnapshot.kind) && <small>{retryBlockedReason(activeRun.errorSnapshot.kind)}</small>}
+          {activeRun.retryAttempt >= MAX_RETRY_ATTEMPTS && <small>已达到连续重试上限，请新建分析。</small>}
+        </>}
+        {activeRun.status === 'needs_more_information' && <>
+          <button type="button" onClick={handleRetry} disabled={!activeRun.requestSnapshot || activeRun.retryAttempt >= MAX_RETRY_ATTEMPTS}>重新分析原请求</button>
+          {activeRun.retryAttempt >= MAX_RETRY_ATTEMPTS && <small>已达到连续重试上限，请新建分析。</small>}
+        </>}
+        {activeRun.status === 'manual_intervention_required' && (() => {
+          const blocked = manualInterventionRetryBlockedReason(session.analysis?.errorCode ?? null)
+          return <>
+            <button type="button" onClick={handleRetry} disabled={!activeRun.requestSnapshot || activeRun.retryAttempt >= MAX_RETRY_ATTEMPTS || Boolean(blocked)}>重新执行分析</button>
+            <button type="button" onClick={() => createSession()}>新建分析</button>
+            <button type="button" onClick={() => undefined}>保持待处理</button>
+            {blocked && <small>{blocked}</small>}
+            {activeRun.retryAttempt >= MAX_RETRY_ATTEMPTS && <small>已达到连续重试上限，请新建分析。</small>}
+          </>
+        })()}
+      </section>}
       <div className="ws-grid">
         <section className="ws-column ws-column--conversation" aria-label="Agent 对话主流程"><ConversationThread messages={session.messages} /><Composer onSubmit={handleSubmit} disabled={busy} /></section>
         <WorkflowStepList traces={analysis?.nodeTraces ?? []} finalStatus={analysis?.finalStatus ?? null} busy={busy} />
-        <div className="ws-column ws-column--results">{renderRight()}</div>
+        <div className="ws-column ws-column--results">{renderRight()}{activeRun && <HumanReviewPanel session={session} run={activeRun} analysis={analysis} onRecord={(input) => recordReview(session.sessionId, activeRun.runId, input)} />}</div>
       </div>
     </div>
   )

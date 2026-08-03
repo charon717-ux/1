@@ -1,12 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import type { AnalysisViewModel } from '../types/analysis'
+import type { AnalysisRequestViewModel, AnalysisViewModel } from '../types/analysis'
 import type { ChatMessage } from '../features/AgentWorkspace/ConversationThread'
 import type { AnalysisSessionRepository } from '../persistence/analysisSessionRepository'
 import { InMemorySessionRepository } from '../persistence/inMemorySessionRepository'
 import { IndexedDbSessionRepository } from '../persistence/indexedDbSessionRepository'
 import { SessionPersistenceError } from '../persistence/persistenceErrors'
 import { createAnalysisSession } from './sessionFactory'
+import { analysisRequestRegistry } from '../runtime/analysisRequestRegistry'
+import { MAX_RETRY_ATTEMPTS, isRetryableKind, manualInterventionRetryBlockedReason } from '../runtime/retryPolicy'
+import { userAbortSnapshot } from '../runtime/analysisErrors'
+import { PAGE_LIFECYCLE_REASON, SESSION_DELETE_REASON } from '../api/abortSignals'
 import {
   MAX_RUNS_PER_SESSION,
   MAX_SESSIONS,
@@ -15,6 +19,9 @@ import {
   type AnalysisRun,
   type AnalysisSession,
   type AnalysisTabId,
+  type HumanReviewRecord,
+  type ReviewDecision,
+  type ReviewType,
   type SessionSummary,
 } from './sessionTypes'
 
@@ -27,10 +34,14 @@ interface SessionActions {
   deleteSession: (sessionId: string) => void
   clearSessions: () => void
   appendMessages: (sessionId: string, messages: ChatMessage[], critical?: boolean) => void
-  startRun: (sessionId: string) => string | null
+  startRun: (sessionId: string, request: AnalysisRequestViewModel, retryOfRunId?: string | null) => string | null
   markRunAnalyzing: (sessionId: string, runId: string) => void
   completeRun: (sessionId: string, runId: string, analysis: AnalysisViewModel, messages: ChatMessage[]) => void
-  failRun: (sessionId: string, runId: string, message: string, code?: string) => void
+  failRun: (sessionId: string, runId: string, snapshot: AnalysisRun['errorSnapshot']) => void
+  beginCancellation: (sessionId: string, runId: string) => boolean
+  finishCancellation: (sessionId: string, runId: string) => void
+  retryRun: (sessionId: string, runId: string) => { runId: string; request: AnalysisRequestViewModel } | null
+  recordReview: (sessionId: string, runId: string, input: { reviewType: ReviewType; decision: ReviewDecision; comment: string; supplementalInformation?: HumanReviewRecord['supplementalInformation'] }) => void
   setActiveTab: (sessionId: string, tab: AnalysisTabId) => void
 }
 
@@ -213,6 +224,7 @@ export function AnalysisSessionProvider({ children, repository }: { children: Re
   }, [mutate])
 
   const deleteSession = useCallback((sessionId: string) => {
+    analysisRequestRegistry.abortAllForSession(sessionId, SESSION_DELETE_REASON)
     const remaining = sessionsRef.current.filter((session) => session.sessionId !== sessionId)
     const nextId = currentIdRef.current === sessionId ? remaining[0]?.sessionId ?? null : currentIdRef.current
     commit(remaining, nextId)
@@ -221,6 +233,7 @@ export function AnalysisSessionProvider({ children, repository }: { children: Re
   }, [commit, queueDelete])
 
   const clearSessions = useCallback(() => {
+    analysisRequestRegistry.abortAll(PAGE_LIFECYCLE_REASON)
     sessionsRef.current.forEach((session) => deletedSessionIdsRef.current.add(session.sessionId))
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
     commit([], null)
@@ -237,11 +250,17 @@ export function AnalysisSessionProvider({ children, repository }: { children: Re
     mutate(sessionId, (session) => ({ ...session, messages: [...session.messages, ...messagesToAdd], updatedAt: now() }), critical)
   }, [mutate])
 
-  const startRun = useCallback((sessionId: string): string | null => {
+  const startRun = useCallback((sessionId: string, request: AnalysisRequestViewModel, retryOfRunId: string | null = null): string | null => {
     const existing = sessionsRef.current.find((session) => session.sessionId === sessionId)
     if (!existing || ['submitting', 'analyzing'].includes(currentRun(existing)?.status ?? 'idle')) return null
     const runId = globalThis.crypto?.randomUUID?.() ?? `run-${Date.now()}-${Math.random().toString(16).slice(2)}`
-    const startedRun: AnalysisRun = { runId, status: 'submitting', startedAt: now(), finishedAt: null, errorCode: null, errorMessage: null }
+    const previous = retryOfRunId ? existing.runs.find((run) => run.runId === retryOfRunId) : null
+    const startedRun: AnalysisRun = {
+      runId, status: 'submitting', startedAt: now(), finishedAt: null, errorCode: null, errorMessage: null,
+      errorSnapshot: null, requestSnapshot: request, retryOfRunId,
+      retryAttempt: previous ? previous.retryAttempt + 1 : 0,
+      cancellation: null, reviewRecordIds: [], userActionHistory: [],
+    }
     mutate(sessionId, (session) => ({
       ...session,
       updatedAt: now(),
@@ -251,23 +270,88 @@ export function AnalysisSessionProvider({ children, repository }: { children: Re
     return runId
   }, [mutate])
 
-  const updateMatchingRun = useCallback((sessionId: string, runId: string, status: AnalysisRunStatus, changes: Partial<Pick<AnalysisSession, 'analysis'>> & { messages?: ChatMessage[]; errorMessage?: string; errorCode?: string } = {}) => {
+  const updateMatchingRun = useCallback((sessionId: string, runId: string, status: AnalysisRunStatus, changes: Partial<Pick<AnalysisSession, 'analysis'>> & { messages?: ChatMessage[]; errorMessage?: string; errorCode?: string; errorSnapshot?: AnalysisRun['errorSnapshot'] } = {}) => {
     mutate(sessionId, (session) => {
       const run = currentRun(session)
       if (!run || run.runId !== runId) return null
+      if (status === 'analyzing' && run.status !== 'submitting') return null
+      if (status !== 'analyzing' && !['submitting', 'analyzing'].includes(run.status)) return null
       return {
         ...session,
         updatedAt: now(),
         analysis: changes.analysis === undefined ? session.analysis : changes.analysis,
         messages: changes.messages ? [...session.messages, ...changes.messages] : session.messages,
-        runs: [...session.runs.slice(0, -1), { ...run, status, finishedAt: ['submitting', 'analyzing'].includes(status) ? null : now(), errorCode: changes.errorCode ?? null, errorMessage: changes.errorMessage ?? null }],
+        runs: [...session.runs.slice(0, -1), { ...run, status, finishedAt: ['submitting', 'analyzing'].includes(status) ? null : now(), errorCode: changes.errorCode ?? null, errorMessage: changes.errorMessage ?? null, errorSnapshot: changes.errorSnapshot ?? null }],
       }
     }, !['submitting', 'analyzing'].includes(status))
   }, [mutate])
 
   const markRunAnalyzing = useCallback((sessionId: string, runId: string) => updateMatchingRun(sessionId, runId, 'analyzing'), [updateMatchingRun])
   const completeRun = useCallback((sessionId: string, runId: string, analysis: AnalysisViewModel, messagesToAdd: ChatMessage[]) => updateMatchingRun(sessionId, runId, analysis.finalStatus, { analysis, messages: messagesToAdd }), [updateMatchingRun])
-  const failRun = useCallback((sessionId: string, runId: string, message: string, code = 'CLIENT_REQUEST_FAILED') => updateMatchingRun(sessionId, runId, 'failed', { errorMessage: message, errorCode: code }), [updateMatchingRun])
+  const failRun = useCallback((sessionId: string, runId: string, snapshot: AnalysisRun['errorSnapshot']) => {
+    if (!snapshot) return
+    updateMatchingRun(sessionId, runId, 'failed', { errorMessage: snapshot.safeMessage, errorCode: snapshot.code, errorSnapshot: snapshot })
+  }, [updateMatchingRun])
+
+  const beginCancellation = useCallback((sessionId: string, runId: string): boolean => {
+    const requestedAt = now()
+    let changed = false
+    mutate(sessionId, (session) => {
+      const run = currentRun(session)
+      if (!run || run.runId !== runId || !['submitting', 'analyzing'].includes(run.status)) return null
+      const cancellation = { cancellationId: globalThis.crypto?.randomUUID?.() ?? `cancel-${Date.now()}`, sessionId, runId, requestedAt, acknowledgedAt: null, reason: 'user_requested_stop_waiting', scope: 'client_request_only' as const, clientRequestAborted: false, serverCancellationConfirmed: false as const, note: '仅停止浏览器等待；后端同步任务可能仍在执行。' }
+      changed = true
+      return { ...session, updatedAt: requestedAt, runs: [...session.runs.slice(0, -1), { ...run, status: 'cancelling', cancellation, userActionHistory: [...run.userActionHistory, cancellation.cancellationId] }], userActionAuditRecords: [...session.userActionAuditRecords, { actionId: cancellation.cancellationId, sessionId, runId, actionType: 'cancellation_requested', createdAt: requestedAt, summary: '用户请求停止等待响应', result: 'recorded', metadata: { serverCancellationConfirmed: false } }] }
+    }, true)
+    return changed
+  }, [mutate])
+
+  const finishCancellation = useCallback((sessionId: string, runId: string) => {
+    mutate(sessionId, (session) => {
+      const run = currentRun(session)
+      if (!run || run.runId !== runId || run.status !== 'cancelling' || !run.cancellation) return null
+      const acknowledgedAt = now()
+      const cancellation = { ...run.cancellation, acknowledgedAt, clientRequestAborted: true }
+      const snapshot = userAbortSnapshot(acknowledgedAt)
+      return { ...session, updatedAt: acknowledgedAt, runs: [...session.runs.slice(0, -1), { ...run, status: 'cancelled', finishedAt: acknowledgedAt, cancellation, errorCode: snapshot.code, errorMessage: snapshot.safeMessage, errorSnapshot: snapshot }], userActionAuditRecords: [...session.userActionAuditRecords, { actionId: globalThis.crypto?.randomUUID?.() ?? `audit-${Date.now()}`, sessionId, runId, actionType: 'cancellation_completed', createdAt: acknowledgedAt, summary: '客户端已停止等待响应', result: 'completed', metadata: { serverCancellationConfirmed: false } }] }
+    }, true)
+  }, [mutate])
+
+  const retryRun = useCallback((sessionId: string, runId: string): { runId: string; request: AnalysisRequestViewModel } | null => {
+    const session = sessionsRef.current.find((candidate) => candidate.sessionId === sessionId)
+    const run = session?.runs.find((candidate) => candidate.runId === runId)
+    // Re-runnable statuses: terminal/interrupted runs AND the two review holding
+    // states (needs_more_information / manual_intervention_required). A re-run
+    // always spawns a NEW run from the original request snapshot; the source run
+    // is never overwritten.
+    const rerunnable =
+      run?.status === 'interrupted'
+      || run?.status === 'cancelled'
+      || run?.status === 'failed'
+      || run?.status === 'needs_more_information'
+      || run?.status === 'manual_intervention_required'
+    if (!session || !run?.requestSnapshot || !rerunnable || run.retryAttempt >= MAX_RETRY_ATTEMPTS) return null
+    // Failed runs are only retryable when their error kind permits it.
+    if (run.errorSnapshot && !isRetryableKind(run.errorSnapshot.kind)) return null
+    // A manual-intervention run may only be re-executed for retryable causes
+    // (tool / network / temporary service). Security-class blocks stay put.
+    if (run.status === 'manual_intervention_required' && manualInterventionRetryBlockedReason(session.analysis?.errorCode ?? null)) return null
+    const newRunId = startRun(sessionId, run.requestSnapshot, runId)
+    if (!newRunId) return null
+    mutate(sessionId, (current) => ({ ...current, userActionAuditRecords: [...current.userActionAuditRecords, { actionId: globalThis.crypto?.randomUUID?.() ?? `audit-${Date.now()}`, sessionId, runId: newRunId, actionType: 'retry_requested', createdAt: now(), summary: `对运行 ${runId} 发起第 ${run.retryAttempt + 1} 次重试`, result: 'recorded', metadata: { retryOfRunId: runId, retryAttempt: run.retryAttempt + 1 } }] }), true)
+    return { runId: newRunId, request: run.requestSnapshot }
+  }, [mutate, startRun])
+
+  const recordReview = useCallback((sessionId: string, runId: string, input: { reviewType: ReviewType; decision: ReviewDecision; comment: string; supplementalInformation?: HumanReviewRecord['supplementalInformation'] }) => {
+    const createdAt = now()
+    const reviewId = globalThis.crypto?.randomUUID?.() ?? `review-${Date.now()}`
+    mutate(sessionId, (session) => {
+      const run = session.runs.find((candidate) => candidate.runId === runId)
+      if (!run) return null
+      const record: HumanReviewRecord = { reviewId, sessionId, runId, createdAt, updatedAt: createdAt, reviewType: input.reviewType, decision: input.decision, comment: input.comment.trim().slice(0, 2000), supplementalInformation: input.supplementalInformation ?? null, relatedRelationIds: session.analysis?.relations.map((relation) => relation.relationId) ?? [], relatedEvidenceIds: [], persistenceScope: 'local_browser', backendWriteStatus: 'not_supported', backendReference: null, reviewerLabel: '当前浏览器用户' }
+      return { ...session, updatedAt: createdAt, runs: session.runs.map((candidate) => candidate.runId === runId ? { ...candidate, reviewRecordIds: [...candidate.reviewRecordIds, reviewId], userActionHistory: [...candidate.userActionHistory, reviewId] } : candidate), reviewRecords: [...session.reviewRecords, record], userActionAuditRecords: [...session.userActionAuditRecords, { actionId: globalThis.crypto?.randomUUID?.() ?? `audit-${Date.now()}`, sessionId, runId, actionType: input.reviewType === 'information_supplement' ? 'supplement_recorded' : 'review_recorded', createdAt, summary: '已保存本地人工复核记录，尚未写回后端', result: 'recorded', metadata: { reviewType: input.reviewType, decision: input.decision, backendWriteStatus: 'not_supported' } }] }
+    }, true)
+  }, [mutate])
   const setActiveTab = useCallback((sessionId: string, tab: AnalysisTabId) => mutate(sessionId, (session) => ({ ...session, ui: { ...session.ui, activeTab: tab }, updatedAt: now() })), [mutate])
 
   const value = useMemo<AnalysisSessionContextValue>(() => ({
@@ -275,8 +359,8 @@ export function AnalysisSessionProvider({ children, repository }: { children: Re
     currentSession: sessions.find((session) => session.sessionId === currentSessionId) ?? null,
     persistenceStatus, persistenceMessage,
     createSession, selectSession, renameSession, deleteSession, clearSessions,
-    appendMessages, startRun, markRunAnalyzing, completeRun, failRun, setActiveTab,
-  }), [initialized, sessions, corruptedSessions, currentSessionId, persistenceStatus, persistenceMessage, createSession, selectSession, renameSession, deleteSession, clearSessions, appendMessages, startRun, markRunAnalyzing, completeRun, failRun, setActiveTab])
+    appendMessages, startRun, markRunAnalyzing, completeRun, failRun, beginCancellation, finishCancellation, retryRun, recordReview, setActiveTab,
+  }), [initialized, sessions, corruptedSessions, currentSessionId, persistenceStatus, persistenceMessage, createSession, selectSession, renameSession, deleteSession, clearSessions, appendMessages, startRun, markRunAnalyzing, completeRun, failRun, beginCancellation, finishCancellation, retryRun, recordReview, setActiveTab])
 
   return <AnalysisSessionContext.Provider value={value}>{children}</AnalysisSessionContext.Provider>
 }

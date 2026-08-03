@@ -1,7 +1,7 @@
-import type { AnalysisViewModel } from '../types/analysis'
+import type { AnalysisRequestViewModel, AnalysisViewModel } from '../types/analysis'
 import type { ChatMessage } from '../features/AgentWorkspace/ConversationThread'
 
-export const CURRENT_SESSION_SCHEMA_VERSION = 1
+export const CURRENT_SESSION_SCHEMA_VERSION = 2
 export const SESSION_DATABASE_NAME = 'low-altitude-analysis-sessions'
 export const SESSION_OBJECT_STORE = 'sessions'
 export const MAX_SESSIONS = 30
@@ -12,6 +12,8 @@ export type AnalysisRunStatus =
   | 'idle'
   | 'submitting'
   | 'analyzing'
+  | 'cancelling'
+  | 'cancelled'
   | 'completed'
   | 'waiting_for_human'
   | 'needs_more_information'
@@ -28,6 +30,102 @@ export interface AnalysisRun {
   finishedAt: string | null
   errorCode: string | null
   errorMessage: string | null
+  errorSnapshot: ErrorSnapshot | null
+  requestSnapshot: AnalysisRequestViewModel | null
+  retryOfRunId: string | null
+  retryAttempt: number
+  cancellation: CancellationRecord | null
+  reviewRecordIds: string[]
+  userActionHistory: string[]
+}
+
+export type RunErrorKind =
+  | 'network'
+  | 'timeout'
+  | 'api_business'
+  | 'contract_mismatch'
+  | 'validation'
+  | 'authorization'
+  | 'forbidden'
+  | 'not_found'
+  | 'server'
+  | 'aborted_by_user'
+  | 'interrupted'
+  | 'persistence'
+  | 'unknown'
+
+export interface ErrorSnapshot {
+  kind: RunErrorKind
+  code: string
+  safeMessage: string
+  httpStatus: number | null
+  occurredAt: string
+  retryable: boolean
+  detailsAvailable: boolean
+  requestId: string | null
+  validationIssues: string[]
+}
+
+export interface CancellationRecord {
+  cancellationId: string
+  sessionId: string
+  runId: string
+  requestedAt: string
+  acknowledgedAt: string | null
+  reason: string
+  scope: 'client_request_only'
+  clientRequestAborted: boolean
+  serverCancellationConfirmed: boolean
+  note: string
+  /** Set when the persisted record failed runtime validation; the record is
+   *  isolated (kept so the session still loads) but rendered as corrupted. */
+  corrupted?: boolean
+}
+
+export type ReviewType = 'confirmation' | 'information_supplement' | 'manual_intervention' | 'evidence_review' | 'relation_review'
+export type ReviewDecision = 'confirmed' | 'rejected' | 'returned_for_revision' | 'deferred' | 'information_added' | 'unresolved'
+export type BackendWriteStatus = 'not_supported' | 'not_attempted' | 'pending' | 'succeeded' | 'failed'
+
+export interface SupplementalInformation {
+  requirementId: string | null
+  fieldName: string
+  value: string
+  note: string
+}
+
+export interface HumanReviewRecord {
+  reviewId: string
+  sessionId: string
+  runId: string
+  createdAt: string
+  updatedAt: string
+  reviewType: ReviewType
+  decision: ReviewDecision
+  comment: string
+  supplementalInformation: SupplementalInformation | null
+  relatedRelationIds: string[]
+  relatedEvidenceIds: string[]
+  persistenceScope: 'local_browser'
+  backendWriteStatus: 'not_supported'
+  backendReference: null
+  reviewerLabel: string
+  /** Set when the persisted record failed runtime validation; the record is
+   *  isolated (kept so the session still loads) but rendered as corrupted. */
+  corrupted?: boolean
+}
+
+export interface UserActionAuditRecord {
+  actionId: string
+  sessionId: string
+  runId: string | null
+  actionType: 'retry_requested' | 'cancellation_requested' | 'cancellation_completed' | 'review_recorded' | 'supplement_recorded'
+  createdAt: string
+  summary: string
+  result: 'recorded' | 'completed'
+  metadata: Record<string, string | number | boolean | null>
+  /** Set when the persisted record failed runtime validation; the record is
+   *  isolated (kept so the session still loads) but rendered as corrupted. */
+  corrupted?: boolean
 }
 
 export interface SessionUiState {
@@ -45,6 +143,8 @@ export interface AnalysisSession {
   messages: ChatMessage[]
   analysis: AnalysisViewModel | null
   runs: AnalysisRun[]
+  reviewRecords: HumanReviewRecord[]
+  userActionAuditRecords: UserActionAuditRecord[]
   ui: SessionUiState
 }
 

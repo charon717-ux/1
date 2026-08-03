@@ -34,6 +34,8 @@ export function createAnalysisSession(title = '新分析', now = new Date().toIS
     messages: [welcome],
     analysis: null,
     runs: [],
+    reviewRecords: [],
+    userActionAuditRecords: [],
     ui: { activeTab: 'overview' },
   }
 }

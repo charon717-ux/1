@@ -18,7 +18,8 @@ export async function analyzeHybrid(
 ): Promise<AnalysisViewModel> {
   if (apiMode === 'mock') {
     const dto = buildMockAnalysisResponse({ requirementIds: request.requirementIds })
-    await delay(250)
+    const configuredDelay = Number(import.meta.env.VITE_E2E_MOCK_DELAY_MS ?? 250)
+    await delay(Number.isFinite(configuredDelay) && configuredDelay >= 0 ? configuredDelay : 250, options?.signal)
     return adaptAnalysisResponse(dto)
   }
   const body = JSON.stringify(adaptAnalysisRequest(request))

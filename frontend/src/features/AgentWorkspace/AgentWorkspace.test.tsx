@@ -72,7 +72,7 @@ describe('AgentWorkspace — conversation flow', () => {
     await user.click(screen.getByRole('button', { name: '开始混合冲突分析' }))
     expect(await screen.findByText('两项无人机任务空域重叠', { selector: '.chat-message p' })).toBeInTheDocument()
     expect(screen.getByText(/已接收 2 条需求，启动混合冲突分析工作流/)).toBeInTheDocument()
-    expect(analyzeHybrid).toHaveBeenCalledWith(completedRequest())
+    expect(analyzeHybrid).toHaveBeenCalledWith(completedRequest(), expect.objectContaining({ signal: expect.any(AbortSignal) }))
   })
 
   it('passes explicit requirement IDs through the request', async () => {
@@ -83,6 +83,7 @@ describe('AgentWorkspace — conversation flow', () => {
     await waitFor(() =>
       expect(analyzeHybrid).toHaveBeenCalledWith(
         expect.objectContaining({ requirementIds: ['REQ-AAA', 'REQ-BBB'] }),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
       ),
     )
   })
@@ -96,6 +97,19 @@ describe('AgentWorkspace — conversation flow', () => {
     expect(screen.getByRole('button', { name: '开始混合冲突分析' })).toBeDisabled()
     resolveAnalysis(adaptAnalysisResponse(buildMockAnalysisResponse()))
     await waitFor(() => expect(screen.getByRole('button', { name: '开始混合冲突分析' })).toBeEnabled())
+  })
+
+  it('stops waiting only for the current client request when the user cancels', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    vi.mocked(analyzeHybrid).mockImplementation((_request, options) => new Promise((_resolve, reject) => {
+      options?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), { once: true })
+    }))
+    render(<AgentWorkspace />)
+    await user.click(screen.getByRole('button', { name: '开始混合冲突分析' }))
+    await user.click(screen.getByRole('button', { name: '停止等待' }))
+    expect(await screen.findByText('已停止等待响应')).toBeInTheDocument()
+    expect(screen.getByText('后端同步任务可能仍在执行。')).toBeInTheDocument()
   })
 })
 
@@ -208,6 +222,18 @@ describe('AgentWorkspace — honest status states', () => {
     expect(await screen.findByText('待人工确认', { selector: '.ws-review-banner strong' })).toBeInTheDocument()
   })
 
+  it('stores human review locally without changing the original analysis state', async () => {
+    mockAnalysis('waiting_for_human')
+    const user = userEvent.setup()
+    render(<AgentWorkspace />)
+    await user.click(screen.getByRole('button', { name: '开始混合冲突分析' }))
+    await screen.findByText('待人工确认', { selector: '.ws-review-banner strong' })
+    expect(screen.getByText('本地复核记录，尚未写回后端。')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '确认' }))
+    expect(await screen.findByText('本地审核历史')).toBeInTheDocument()
+    expect(screen.getByText('待人工确认', { selector: '.ws-review-banner strong' })).toBeInTheDocument()
+  })
+
   it('FAILED shows an error state with the backend error code', async () => {
     mockAnalysis('failed')
     const user = userEvent.setup()
@@ -232,5 +258,102 @@ describe('AgentWorkspace — tab switching', () => {
     expect(within(panel).getByText('空间冲突')).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: '概览' }))
     expect(within(panel).getByText('资源消耗')).toBeInTheDocument()
+  })
+})
+
+describe('AgentWorkspace — review-state re-analysis actions', () => {
+  function runWithErrorCode(finalStatus: 'manual_intervention_required', errorCode: string) {
+    const analysis = adaptAnalysisResponse(buildMockAnalysisResponse({ finalStatus }))
+    return { ...analysis, errorCode }
+  }
+
+  it('shows a re-analysis entry point when the run needs more information', async () => {
+    mockAnalysis('needs_more_information')
+    const user = userEvent.setup()
+    render(<AgentWorkspace />)
+    await user.click(screen.getByRole('button', { name: '开始混合冲突分析' }))
+    expect(await screen.findByText('信息不足，未得出确定性结论')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '重新分析原请求' })).toBeInTheDocument()
+  })
+
+  it('re-analyses the original request without a saved supplement record', async () => {
+    mockAnalysis('needs_more_information')
+    const user = userEvent.setup()
+    render(<AgentWorkspace />)
+    await user.click(screen.getByRole('button', { name: '开始混合冲突分析' }))
+    await screen.findByText('信息不足，未得出确定性结论')
+    await user.click(screen.getByRole('button', { name: '重新分析原请求' }))
+    expect(await screen.findByText(/原始运行（needs_more_information） → 第 1 次重试/)).toBeInTheDocument()
+  })
+
+  it('does not send local supplement text into unknown backend request fields', async () => {
+    mockAnalysis('needs_more_information')
+    const user = userEvent.setup()
+    render(<AgentWorkspace />)
+    await user.click(screen.getByRole('button', { name: '开始混合冲突分析' }))
+    await screen.findByText('信息不足，未得出确定性结论')
+    await user.type(screen.getByLabelText('缺失字段'), 'area_description')
+    await user.type(screen.getByLabelText('补充说明'), '作业坐标 31.2N,121.4E')
+    await user.type(screen.getByLabelText('处理意见'), '补充坐标后重试')
+    await user.click(screen.getByRole('button', { name: '保存补充' }))
+    await user.click(screen.getByRole('button', { name: '重新分析原请求' }))
+    await screen.findByText(/原始运行（needs_more_information） → 第 1 次重试/)
+    const reAnalysisCall = vi.mocked(analyzeHybrid).mock.calls.at(-1)
+    const request = reAnalysisCall?.[0] as unknown as Record<string, unknown>
+    expect(request).toBeDefined()
+    expect('fieldName' in request!).toBe(false)
+    expect('value' in request!).toBe(false)
+    expect('supplementalInformation' in request!).toBe(false)
+  })
+
+  it('shows manual-intervention actions and keeps the original final status after a local record', async () => {
+    mockAnalysis('manual_intervention_required')
+    const user = userEvent.setup()
+    render(<AgentWorkspace />)
+    await user.click(screen.getByRole('button', { name: '开始混合冲突分析' }))
+    expect(await screen.findByText('需人工介入', { selector: '.ws-review-banner strong' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '重新执行分析' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '新建分析' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '保持待处理' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '问题已解除' }))
+    expect(await screen.findByText('本地审核历史')).toBeInTheDocument()
+    // A local record never rewrites the original holding status.
+    expect(screen.getByText('需人工介入', { selector: '.ws-review-banner strong' })).toBeInTheDocument()
+  })
+
+  it('disables re-execution for a non-retryable (security) intervention', async () => {
+    vi.mocked(analyzeHybrid).mockResolvedValue(
+      runWithErrorCode('manual_intervention_required', 'PROMPT_INJECTION_SIGNAL_DETECTED'),
+    )
+    const user = userEvent.setup()
+    render(<AgentWorkspace />)
+    await user.click(screen.getByRole('button', { name: '开始混合冲突分析' }))
+    const button = await screen.findByRole('button', { name: '重新执行分析' })
+    expect(button).toBeDisabled()
+    expect(screen.getByText(/该人工介入由安全阻断触发/)).toBeInTheDocument()
+  })
+
+  it('creates a new run when a retryable intervention is re-executed', async () => {
+    vi.mocked(analyzeHybrid).mockResolvedValue(
+      runWithErrorCode('manual_intervention_required', 'TOOL_EXECUTION_FAILED'),
+    )
+    const user = userEvent.setup()
+    render(<AgentWorkspace />)
+    await user.click(screen.getByRole('button', { name: '开始混合冲突分析' }))
+    const button = await screen.findByRole('button', { name: '重新执行分析' })
+    expect(button).not.toBeDisabled()
+    await user.click(button)
+    expect(await screen.findByText(/原始运行（manual_intervention_required） → 第 1 次重试/)).toBeInTheDocument()
+  })
+
+  it('keeps pending without spawning a new run', async () => {
+    mockAnalysis('manual_intervention_required')
+    const user = userEvent.setup()
+    render(<AgentWorkspace />)
+    await user.click(screen.getByRole('button', { name: '开始混合冲突分析' }))
+    await screen.findByText('需人工介入', { selector: '.ws-review-banner strong' })
+    await user.click(screen.getByRole('button', { name: '保持待处理' }))
+    expect(screen.queryByText(/第 1 次重试/)).not.toBeInTheDocument()
   })
 })

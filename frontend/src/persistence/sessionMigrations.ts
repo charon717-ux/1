@@ -1,5 +1,11 @@
 import { SessionPersistenceError } from './persistenceErrors'
-import { assertPersistedSession, isRecord } from './sessionSchema'
+import {
+  assertPersistedSession,
+  isRecord,
+  validateCancellationRecord,
+  validateReviewRecords,
+  validateUserActionRecords,
+} from './sessionSchema'
 import {
   CURRENT_SESSION_SCHEMA_VERSION,
   currentRun,
@@ -37,7 +43,18 @@ export function migratePersistedSession(raw: unknown): AnalysisSession {
     dataSource: raw.dataSource === 'real_fake_backend' ? 'real_fake_backend' : 'mock',
     analysis: raw.analysis ?? null,
     ui: { activeTab: typeof raw.ui.activeTab === 'string' ? raw.ui.activeTab as AnalysisSession['ui']['activeTab'] : 'overview' },
-    runs: raw.runs.map(interruptedRun).slice(-20),
+    runs: raw.runs.map((rawRun) => interruptedRun({
+      ...rawRun,
+      errorSnapshot: rawRun.errorSnapshot ?? null,
+      requestSnapshot: rawRun.requestSnapshot ?? null,
+      retryOfRunId: rawRun.retryOfRunId ?? null,
+      retryAttempt: typeof rawRun.retryAttempt === 'number' ? rawRun.retryAttempt : 0,
+      cancellation: validateCancellationRecord(rawRun.cancellation ?? null),
+      reviewRecordIds: Array.isArray(rawRun.reviewRecordIds) ? rawRun.reviewRecordIds.filter((value): value is string => typeof value === 'string') : [],
+      userActionHistory: Array.isArray(rawRun.userActionHistory) ? rawRun.userActionHistory.filter((value): value is string => typeof value === 'string') : [],
+    })).slice(-20),
+    reviewRecords: validateReviewRecords(raw.reviewRecords),
+    userActionAuditRecords: validateUserActionRecords(raw.userActionAuditRecords),
   }
   return currentRun(session)?.status === 'interrupted'
     ? { ...session, updatedAt: new Date().toISOString() }
