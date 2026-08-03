@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render as baseRender, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -7,6 +7,12 @@ import { adaptAnalysisResponse } from '../../adapters/hybridAnalysisAdapter'
 import { buildMockAnalysisResponse } from '../../api/mock/hybridAnalysisMock'
 import { analyzeHybrid } from '../../api/hybridAnalysis'
 import type { FinalStatus } from '../../types/analysis'
+import { AnalysisSessionProvider } from '../../state/AnalysisSessionContext'
+import { InMemorySessionRepository } from '../../persistence/inMemorySessionRepository'
+
+function render(ui: React.ReactElement) {
+  return baseRender(<AnalysisSessionProvider repository={new InMemorySessionRepository()}>{ui}</AnalysisSessionProvider>)
+}
 
 vi.mock('../../api/hybridAnalysis')
 
@@ -83,12 +89,13 @@ describe('AgentWorkspace — conversation flow', () => {
 
   it('disables the composer while a request is in flight', async () => {
     const user = userEvent.setup()
-    vi.mocked(analyzeHybrid).mockImplementation(
-      () => new Promise((resolve) => setTimeout(() => resolve(adaptAnalysisResponse(buildMockAnalysisResponse())), 50)),
-    )
+    let resolveAnalysis!: (value: ReturnType<typeof adaptAnalysisResponse>) => void
+    vi.mocked(analyzeHybrid).mockImplementation(() => new Promise((resolve) => { resolveAnalysis = resolve }))
     render(<AgentWorkspace />)
     await user.click(screen.getByRole('button', { name: '开始混合冲突分析' }))
     expect(screen.getByRole('button', { name: '开始混合冲突分析' })).toBeDisabled()
+    resolveAnalysis(adaptAnalysisResponse(buildMockAnalysisResponse()))
+    await waitFor(() => expect(screen.getByRole('button', { name: '开始混合冲突分析' })).toBeEnabled())
   })
 })
 

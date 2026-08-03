@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "npm.cmd run test:e2e:mock && npm.cmd run test:e2e:real",
+    "test:e2e:mock": "playwright test --project=mock",
+    "test:e2e:real": "set \"VITE_API_MODE=real\"&& playwright test --project=real"
   },
   "dependencies": {
     "react": "19.2.7",

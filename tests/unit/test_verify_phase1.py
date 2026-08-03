@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -37,8 +38,8 @@ def test_run_command_returns_unavailable_for_missing_binary(tmp_path: Path) -> N
 
 def test_run_command_returns_passed_for_successful_command(tmp_path: Path) -> None:
     status, rc, output = run_command(
-        "echo",
-        ["echo", "hello"],
+        "python-print",
+        [sys.executable, "-c", "print('hello')"],
         tmp_path,
         timeout_seconds=5,
     )

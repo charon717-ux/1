@@ -22,6 +22,8 @@ from __future__ import annotations
 import sys
 from uuid import UUID
 
+from fastapi import FastAPI
+
 from app.api.dependencies import get_hybrid_conflict_analysis_service
 from app.config import Settings
 from app.main import create_app
@@ -60,7 +62,9 @@ def seed_repository() -> InMemoryRequirementRepository:
             draft = complete_requirement(requirement_id=requirement_id).model_copy(
                 update={
                     "title": fact("开展A区河道巡查"),
-                    "department_alias": fact("水务部门" if requirement_id == SEED_IDS[0] else "城管部门"),
+                    "department_alias": fact(
+                        "水务部门" if requirement_id == SEED_IDS[0] else "城管部门"
+                    ),
                 }
             )
         else:
@@ -74,9 +78,9 @@ def seed_repository() -> InMemoryRequirementRepository:
     return repository
 
 
-def build_app() -> object:
+def build_app() -> FastAPI:
     settings = Settings(
-        _env_file=None,  # type: ignore[call-arg]
+        _env_file=None,
         environment="test",
         llm_provider="fake",
         embedding_provider="fake",

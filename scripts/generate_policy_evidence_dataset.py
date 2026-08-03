@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import sys
+from collections.abc import Mapping
 from datetime import date, datetime
 from pathlib import Path
 from uuid import NAMESPACE_DNS, uuid5
@@ -32,10 +33,9 @@ from app.evaluation.policy_evidence.schemas import (
     ExpectedApplicabilityOutcome,
     PolicyEvidenceEvaluationCase,
     PolicyEvidenceEvaluationDataset,
-    PolicyVersion,
     Split,
 )
-from app.schemas.policy_evidence import PolicyStatus
+from app.schemas.policy_evidence import PolicyStatus, PolicyVersion
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data" / "eval"
@@ -87,7 +87,7 @@ def _version(
     status: PolicyStatus = PolicyStatus.EFFECTIVE,
     eff_from: date | None = date(2020, 1, 1),
     eff_to: date | None = None,
-    scope: dict | None = None,
+    scope: Mapping[str, object] | None = None,
 ) -> PolicyVersion:
     return PolicyVersion(
         version_id=version_id,
@@ -124,7 +124,7 @@ def _core(
     description: str,
     query: EvalQuery,
     corpus: list[EvalCorpusChunk],
-    versions: dict[str, PolicyVersion | None],
+    versions: Mapping[str, PolicyVersion | None],
     expected: EvalExpectedRetrieval,
     tags: list[str],
     difficulty: Difficulty = Difficulty.MEDIUM,
@@ -138,7 +138,7 @@ def _core(
         description=description,
         query=query,
         corpus=corpus,
-        policy_versions=versions,
+        policy_versions=dict(versions),
         expected=expected,
         expected_hybrid_final_status=hybrid_final or ["completed", "needs_more_information"],
         tags=tags,
@@ -168,7 +168,7 @@ def _applicable(
     page_start: int | None = 3,
     final_score: float = 0.9,
     retrieval_jur: str = "CN",
-    scope: dict | None = None,
+    scope: Mapping[str, object] | None = None,
     jur: str = "CN-BJ",
     eff_at: date = date(2024, 1, 1),
     case_type: CaseType = CaseType.APPLICABLE_SUPPORTED,

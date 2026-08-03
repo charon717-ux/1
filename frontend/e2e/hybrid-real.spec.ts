@@ -56,4 +56,24 @@ test.describe('F2 real backend hybrid analysis (no mock)', () => {
     await page.getByRole('tab', { name: '冲突与依赖' }).click()
     await expect(page.getByText('冲突关系（1）')).toBeVisible()
   })
+
+  test('restores a real Fake-backend analysis without submitting it again', async ({ page }) => {
+    let hybridRequests = 0
+    page.on('request', (request) => {
+      if (request.url().includes('/api/requirement-relations/analyze-hybrid')) hybridRequests += 1
+    })
+
+    await page.goto('/agent')
+    await page.locator('#ws-scenario-select').selectOption('deterministic-conflict')
+    await page.getByRole('button', { name: '开始混合冲突分析' }).click()
+    await expect(page.locator('.ws-results')).toBeVisible()
+    await expect(page.locator('.ws-review-banner strong')).toBeVisible()
+    expect(hybridRequests).toBe(1)
+
+    await page.reload()
+    await expect(page.locator('.ws-results')).toBeVisible()
+    await expect(page.locator('.ws-review-banner strong')).toBeVisible()
+    expect(hybridRequests).toBe(1)
+    await expect(page.locator('.ws-real-badge')).toBeVisible()
+  })
 })

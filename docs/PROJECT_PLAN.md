@@ -219,6 +219,17 @@
 - **Phase 4B（LLM 语义精确率、Gate 和 implicit_dependency 优化）尚未开始**；前端正式开发可在本阶段封存后启动（独立工作流，不阻塞 4B）；OCR 全面实现与真实政策评测属于后续事项，可独立规划。
 - 验证：后端 pytest 通过（含新增迁移测试 9 项、backfill 测试 10 项）、coverage ≥ 80%、Ruff、Ruff format、mypy 通过；密钥扫描未触发；前端 Vitest 与 build 通过。详见 [阶段四 A 报告](docs/phase-4a-policy-evidence-chain.md)。
 
+## Frontend F2.2：分析会话持久化与恢复（2026-08-03）
+
+- 建立版本化 `AnalysisSession` / `AnalysisRun` 前端领域模型、Repository 抽象、IndexedDB v1 存储与内存测试实现；展示状态不直接依赖组件内部状态。
+- 工作台支持 `/agent` 与 `/agent/:sessionId`，侧栏支持新建、选择、重命名、删除和二次确认清空；会话数据仅保存于当前浏览器。
+- 自动保存覆盖消息、运行、结果、标题和 Tab；保存失败或存储配额不足不影响内存中的当前会话，也不会重复调用 Hybrid API。
+- 刷新时 `submitting` / `analyzing` 会标为 `interrupted`，明确不能继续执行且不自动重试；完成、信息不足、待人工确认和失败等终态可恢复。
+- 以 `sessionId` 与 `runId` 防止跨会话、旧运行和删除后的陈旧响应覆盖当前视图。
+- 未实现：云/多设备同步、取消、失败重试、人工复核写操作；F2.3 必须获得用户明确确认后才能开始。详见 [F2.2 会话持久化说明](frontend-f2-session-persistence.md)。
+
+**Frontend F2.2 验收状态（2026-08-03）：CLOSED。** 已完成真实 FastAPI Fake Provider 下的提交后刷新恢复（不经 `page.route`），并修复 Windows 上 Playwright 服务关闭问题；后端 pytest 556 项、Ruff、Ruff format、mypy、前后端契约检查、密钥扫描，以及前端 ESLint、Vitest 67 项、生产构建、Mock 8 项与 Real 2 项 Playwright E2E 均通过。未进入 F2.3。
+
 ## 假设
 
 1. 第一版为单用户/模拟多部门展示原型，但数据模型从开始保留租户/部门隔离字段。

@@ -18,7 +18,6 @@ export default defineConfig({
   retries: 0,
   reporter: [['list'], ['html', { open: 'never' }]],
   globalSetup: './e2e/globalSetup.ts',
-  globalTeardown: './e2e/globalTeardown.ts',
   use: {
     ...devices['Desktop Edge'],
     channel,
@@ -27,16 +26,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'mock', testMatch: /workbench\.spec\.ts/ },
+    { name: 'mock', testMatch: /(workbench|session-persistence)\.spec\.ts/ },
     { name: 'real', testMatch: /hybrid-real\.spec\.ts/ },
   ],
-  webServer: {
-    command: 'npm.cmd run dev -- --host 127.0.0.1 --port 4173',
-    url: 'http://127.0.0.1:4173',
-    env: { VITE_API_MODE: process.env.VITE_API_MODE ?? 'mock' },
-    // Always start a fresh dev server so the injected VITE_API_MODE is honoured
-    // (a reused server from a prior run may be in the wrong mode).
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
 })

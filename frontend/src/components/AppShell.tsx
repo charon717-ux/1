@@ -16,10 +16,12 @@ const NAVIGATION: Array<{ id: PageId; label: string; eyebrow: string }> = [
 export function AppShell({
   activePage,
   onNavigate,
+  agentSessions,
   children,
 }: {
   activePage: PageId
   onNavigate: (page: PageId) => void
+  agentSessions?: ReactNode
   children: ReactNode
 }) {
   return (
@@ -47,6 +49,7 @@ export function AppShell({
             </button>
           ))}
         </nav>
+        {agentSessions}
         <BoundaryNotice compact />
       </aside>
       <main className="main-content">{children}</main>

@@ -1,5 +1,3 @@
-import { useState } from 'react'
-
 import type { AnalysisViewModel } from '../../types/analysis'
 import { AnalysisSummary } from './tabs/AnalysisSummary'
 import { ConflictDependencyView } from './tabs/ConflictDependencyView'
@@ -18,8 +16,17 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]['id']
 
-export function AnalysisPanel({ analysis }: { analysis: AnalysisViewModel }) {
-  const [active, setActive] = useState<TabId>('overview')
+export function AnalysisPanel({
+  analysis,
+  activeTab,
+  onActiveTabChange,
+}: {
+  analysis: AnalysisViewModel
+  activeTab: TabId
+  onActiveTabChange: (tab: TabId) => void
+}) {
+  const active = activeTab
+  const setActive = onActiveTabChange
   return (
     <section className="ws-results" aria-label="分析结果">
       <ReviewStatusBanner analysis={analysis} />

@@ -20,6 +20,7 @@ import json
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from app.services.policy_backfill import (
     BackfillOutcome,
@@ -31,7 +32,7 @@ from app.services.policy_backfill import (
 DEFAULT_SOURCE_DIR = Path("data/public/policies/raw")
 
 
-def _collect(source_dir: Path, document_ids: list[str] | None, limit: int | None):
+def _collect(source_dir: Path, document_ids: list[str] | None, limit: int | None) -> list[Path]:
     files = sorted(source_dir.rglob("*")) if source_dir.exists() else []
     selected = []
     for path in files:
@@ -66,7 +67,7 @@ def run_backfill(
 
     selected = _collect(source_dir, document_ids, limit)
     stats = BackfillStats()
-    review_queue: list[dict] = []
+    review_queue: list[dict[str, Any]] = []
     processed_ids: set[str] = set()
 
     if resume and output_dir is not None:

@@ -16,6 +16,7 @@ Run:
 from __future__ import annotations
 
 import sys
+from typing import Any
 
 ENDPOINT = "/api/requirement-relations/analyze-hybrid"
 
@@ -65,10 +66,10 @@ def check(condition: bool, message: str) -> None:
         ERRORS.append(message)
 
 
-def _schema_for(properties: dict, ref_name: str) -> dict | None:
+def _schema_for(properties: dict[str, Any], ref_name: str) -> dict[str, Any] | None:
     ref = f"#/components/schemas/{ref_name}"
     for schema in properties.values():
-        if schema.get("$ref") == ref:
+        if isinstance(schema, dict) and schema.get("$ref") == ref:
             return schema
     return None
 
@@ -77,7 +78,7 @@ def main() -> int:
     from app.config import Settings
     from app.main import create_app
 
-    settings = Settings(_env_file=None, environment="test")  # type: ignore[call-arg]
+    settings = Settings(_env_file=None, environment="test")
     app = create_app(settings)
     spec = app.openapi()
     paths = spec.get("paths", {})
@@ -139,9 +140,7 @@ def main() -> int:
     )
 
     # final_status enum must be the lowercase set the frontend validates
-    final_status_node = (
-        schemas.get(resp_name, {}).get("properties", {}).get("final_status", {})
-    )
+    final_status_node = schemas.get(resp_name, {}).get("properties", {}).get("final_status", {})
     fs_ref = final_status_node.get("$ref")
     fs_def = schemas.get(fs_ref.split("/")[-1], {}) if fs_ref else final_status_node
     fs_enum = set(fs_def.get("enum", []))
@@ -156,8 +155,10 @@ def main() -> int:
     for tok in ("prompt_tokens", "completion_tokens", "total_tokens"):
         if tok in usage_props:
             tok_def = usage_def["properties"][tok]
-            nullable = tok_def.get("nullable") is True or "null" in tok_def.get("type", "") or any(
-                "null" in str(t.get("type", "")) for t in tok_def.get("anyOf", [])
+            nullable = (
+                tok_def.get("nullable") is True
+                or "null" in tok_def.get("type", "")
+                or any("null" in str(t.get("type", "")) for t in tok_def.get("anyOf", []))
             )
             check(nullable, f"usage.{tok} must be nullable (fake provider returns null)")
 
