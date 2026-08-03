@@ -8,7 +8,7 @@
 - 下一阶段：Phase 4B（LLM 语义精确率、Gate 和 implicit_dependency 优化，尚未开始）；真实政策专项评测与 OCR 全面实现属后续事项
 - 当前状态：代码与本地数据闭环完成；真实 LLM 访谈、Embedding/Reranker 与 PostgreSQL 检索均已运行；政策证据链工程与离线 Fake 评测管线完成
 - 复杂度：Large
-- 最后更新：2026-07-30
+- 最后更新：2026-08-03
 
 ## 阶段 0 审查结论
 
@@ -229,6 +229,19 @@
 - 未实现：云/多设备同步、取消、失败重试、人工复核写操作；F2.3 必须获得用户明确确认后才能开始。详见 [F2.2 会话持久化说明](frontend-f2-session-persistence.md)。
 
 **Frontend F2.2 验收状态（2026-08-03）：CLOSED。** 已完成真实 FastAPI Fake Provider 下的提交后刷新恢复（不经 `page.route`），并修复 Windows 上 Playwright 服务关闭问题；后端 pytest 556 项、Ruff、Ruff format、mypy、前后端契约检查、密钥扫描，以及前端 ESLint、Vitest 67 项、生产构建、Mock 8 项与 Real 2 项 Playwright E2E 均通过。未进入 F2.3。
+
+## Frontend F2.3：失败重试、请求取消与人工复核交互（2026-08-03）
+
+**Frontend F2.3 验收状态（2026-08-03）：CLOSED。** 修复并验收四个阻断问题（Blocker 1–4），未进入 F2.4，未调用真实模型或公网，仅本地逻辑提交、未 push：
+- **Blocker 1（AbortSignal + 超时组合）**：新增 `combineAbortSignals`（优先原生 `AbortSignal.any`，回退手动 first-reason-wins）与 `classifyAbortReason`；`requestJson` 在 `timeoutMs>0` 时**始终**创建超时控制器，按组合信号原因分类（超时为 `REQUEST_TIMEOUT`、用户取消为 `REQUEST_ABORTED_BY_USER`），`finally` 清理监听/定时器无泄漏。
+- **Blocker 2（重新分析入口）**：`needs_more_information` 提供「重新分析原请求」（新 run，`retryOfRunId` 指向原运行，本地补充信息不进入未知后端字段）；`manual_intervention_required` 提供「重新执行分析」「新建分析」「保持待处理」，安全阻断触发的不可重试人工介入禁用「重新执行分析」并给原因；原运行 `finalStatus` 永不被本地动作改写。
+- **Blocker 3（v2 持久化运行时校验）**：`sessionSchema.ts` 增加原型污染防护（拒绝 `__proto__`/`constructor`/`prototype`）、`validateCancellationRecord`/`validateHumanReviewRecord`/`validateUserActionAuditRecord`/`validateAnalysisRun` 严格轻量校验、损坏记录标记 `corrupted` 隔离不崩溃、`assertPersistedSession` 拒绝更高 `schemaVersion`；`HumanReviewPanel` 跳过损坏记录并提示。
+- **Blocker 4（Real FastAPI Fake Provider E2E）**：`scripts/run_e2e_backend.py` 在 `environment=='test'` 时挂载 `/api/e2e/__scenario` 与 `/api/e2e/__scenario/metrics`（非生产端点）；新增 `frontend/e2e/real-cancel-timeout.spec.ts` 经 Vite 代理连接真实 `/api`，**不使用 `page.route` 伪造**，覆盖取消、迟到响应保护、取消后重试、客户端超时、needs_more 重新分析；`globalSetup` 同时持有 Vite（41730）与后端（8001）子进程并统一 teardown。根因修复：经 Vite 代理中止的 fetch 浏览器交付网络级错误（非 AbortError），`client.ts` 改为优先检查 `combinedSignal.aborted` 再按原因分类，超时现正确映射为 `REQUEST_TIMEOUT`（渲染「请求超时」）。
+
+质量门禁（本地全绿，未 push）：
+- 后端：pytest 556 passed、Ruff、Ruff format、mypy（145 源文件无问题）、前后端契约检查（aligned）、密钥扫描（high=0 / medium=0 / total=0）。
+- 前端：ESLint 无错误、Vitest 124 passed、生产构建（`tsc -b && vite build`）、Mock 9 项 + Real 7 项 Playwright E2E 全绿。
+- 约束遵守：取消/重试/复核仅落本地 IndexedDB 与前端运行态；Hybrid API 无取消/复核写端点，不宣称服务器已停止或已写回；未调用真实模型、未访问公网、未使用真实密钥；未进入 F2.4。
 
 ## 假设
 
