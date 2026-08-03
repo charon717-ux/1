@@ -21,12 +21,12 @@ export default defineConfig({
   use: {
     ...devices['Desktop Edge'],
     channel,
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: 'http://127.0.0.1:41730',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'mock', testMatch: /(workbench|session-persistence)\.spec\.ts/ },
-    { name: 'real', testMatch: /hybrid-real\.spec\.ts/ },
+    { name: 'mock', testMatch: /(workbench|session-persistence|retry-cancel-review)\.spec\.ts/, workers: 1 },
+    { name: 'real', testMatch: /(hybrid-real|real-cancel-timeout)\.spec\.ts/ },
   ],
 })

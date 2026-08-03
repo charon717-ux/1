@@ -39,7 +39,7 @@ test.describe('F2.2 local analysis sessions', () => {
     }, { sessionId, timestamp: now })
 
     await page.goto(`/agent/${sessionId}`)
-    await expect(page.getByText('上一次分析在页面关闭或刷新时中断，无法自动恢复执行。可以重新提交该分析。')).toBeVisible()
+    await expect(page.locator('.session-interrupted')).toHaveText('上一次分析在页面关闭或刷新时中断，无法自动恢复执行。可以重新提交该分析。')
     await expect(page.getByRole('button', { name: '开始混合冲突分析' })).toBeEnabled()
   })
 })
