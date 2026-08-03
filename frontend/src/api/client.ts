@@ -1,4 +1,5 @@
 import { ApiClientError } from './errors'
+import { classifyAbortReason, combineAbortSignals, TIMEOUT_REASON } from './abortSignals'
 
 export type ApiMode = 'mock' | 'real'
 
@@ -12,14 +13,27 @@ const configuredMode = import.meta.env.VITE_API_MODE
 export const apiMode: ApiMode = configuredMode === 'real' ? 'real' : 'mock'
 export const apiBaseUrl: string = import.meta.env.VITE_API_BASE_URL ?? ''
 
-export function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
+export function delay(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timeoutId = setTimeout(resolve, ms)
+    signal?.addEventListener('abort', () => {
+      clearTimeout(timeoutId)
+      reject(new DOMException('Request aborted by user', 'AbortError'))
+    }, { once: true })
+  })
 }
 
 // Real-mode requests abort if they exceed this ceiling (no UI cancel yet — the
 // signal plumbing exists so a cancel button can be wired later without a
-// contract change). Set to 0 to disable.
+// contract change). Set to 0 to disable. The resolved value may be overridden
+// at build time via VITE_API_TIMEOUT_MS (used by the Real E2E timeout test to
+// exercise the client timeout without waiting two minutes — this is a normal
+// client-side ceiling, not a debug backdoor and it never forges a response).
 export const DEFAULT_REQUEST_TIMEOUT_MS = 120_000
+
+const configuredTimeoutMs = Number(import.meta.env.VITE_API_TIMEOUT_MS)
+export const REQUEST_TIMEOUT_MS =
+  Number.isFinite(configuredTimeoutMs) && configuredTimeoutMs > 0 ? configuredTimeoutMs : DEFAULT_REQUEST_TIMEOUT_MS
 
 async function parseClientError(response: Response): Promise<ApiClientError> {
   try {
@@ -45,37 +59,65 @@ export interface RequestOptions {
 
 // Real-mode JSON request. Throws ApiClientError on network or non-2xx.
 // Never silently falls back to mock — a real-mode failure is an explicit error.
+//
+// Cancellation guarantees:
+//   * An internal timeout controller is ALWAYS created when timeoutMs > 0,
+//     regardless of whether the caller passed its own AbortSignal. The two are
+//     combined so that whichever fires first aborts the fetch.
+//   * The abort reason is classified so a user cancellation is never reported
+//     as a timeout, and a timeout is never reported as a network error. The
+//     first trigger wins — a late signal cannot re-classify the error.
 export async function requestJson<T>(path: string, init?: RequestInit, options?: RequestOptions): Promise<T> {
   const url = apiBaseUrl ? `${apiBaseUrl}${path}` : path
 
-  const timeoutMs = options?.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS
-  let abortController: AbortController | null = null
-  let signal: AbortSignal | undefined = options?.signal
+  const timeoutMs = options?.timeoutMs ?? REQUEST_TIMEOUT_MS
+  const timeoutController = timeoutMs > 0 ? new AbortController() : null
   let timeoutId: ReturnType<typeof setTimeout> | undefined
 
-  if (timeoutMs > 0 && !signal) {
-    abortController = new AbortController()
-    signal = abortController.signal
-    timeoutId = setTimeout(() => abortController?.abort(), timeoutMs)
+  if (timeoutController) {
+    timeoutId = setTimeout(() => timeoutController.abort(TIMEOUT_REASON), timeoutMs)
   }
+
+  const { signal: combinedSignal, cleanup } = combineAbortSignals({
+    callerSignal: options?.signal,
+    timeoutSignal: (timeoutController?.signal ?? new AbortController().signal),
+  })
 
   let response: Response
   try {
     response = await fetch(url, {
       ...init,
-      signal,
+      signal: combinedSignal,
       headers: {
         ...(init?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         ...init?.headers,
       },
     })
   } catch (error) {
+    // When a timeout or user-cancel aborts the fetch through an HTTP proxy
+    // (e.g. Vite dev server), the browser may deliver a network-level error
+    // (TypeError / ECONNRESET) instead of a clean AbortError.  Detect this
+    // by checking whether the combined signal *was* aborted — if so, classify
+    // from the abort reason so that timeouts surface as REQUEST_TIMEOUT, not
+    // NETWORK_UNAVAILABLE.
+    if (combinedSignal.aborted) {
+      const category = classifyAbortReason(combinedSignal.reason)
+      if (category === 'timeout') {
+        throw new ApiClientError('REQUEST_TIMEOUT', '请求超时，请稍后重试或检查服务状态', 0, false)
+      }
+      throw new ApiClientError('REQUEST_ABORTED_BY_USER', '已停止等待响应。后端同步任务可能仍在执行。', 0, false)
+    }
     if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new ApiClientError('REQUEST_TIMEOUT', '请求超时，请稍后重试或检查服务状态', 0, true)
+      const category = classifyAbortReason(combinedSignal.reason)
+      if (category === 'timeout') {
+        throw new ApiClientError('REQUEST_TIMEOUT', '请求超时，请稍后重试或检查服务状态', 0, false)
+      }
+      throw new ApiClientError('REQUEST_ABORTED_BY_USER', '已停止等待响应。后端同步任务可能仍在执行。', 0, false)
     }
     throw new ApiClientError('NETWORK_UNAVAILABLE', '无法连接后端服务，请确认 API 已启动', 0, true)
   } finally {
     if (timeoutId !== undefined) clearTimeout(timeoutId)
+    cleanup()
   }
 
   if (!response.ok) throw await parseClientError(response)
