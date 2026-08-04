@@ -26,7 +26,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'mock', testMatch: /(workbench|session-persistence|retry-cancel-review)\.spec\.ts/, workers: 1 },
+    { name: 'mock', testMatch: /(workbench|session-persistence|retry-cancel-review|policy-evidence)\.spec\.ts/, workers: 1 },
     { name: 'real', testMatch: /(hybrid-real|real-cancel-timeout)\.spec\.ts/ },
   ],
 })
