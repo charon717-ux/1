@@ -41,7 +41,7 @@ interface SessionActions {
   beginCancellation: (sessionId: string, runId: string) => boolean
   finishCancellation: (sessionId: string, runId: string) => void
   retryRun: (sessionId: string, runId: string) => { runId: string; request: AnalysisRequestViewModel } | null
-  recordReview: (sessionId: string, runId: string, input: { reviewType: ReviewType; decision: ReviewDecision; comment: string; supplementalInformation?: HumanReviewRecord['supplementalInformation'] }) => void
+  recordReview: (sessionId: string, runId: string, input: { reviewType: ReviewType; decision: ReviewDecision; comment: string; supplementalInformation?: HumanReviewRecord['supplementalInformation']; relatedEvidenceIds?: string[]; relatedRelationIds?: string[] }) => void
   setActiveTab: (sessionId: string, tab: AnalysisTabId) => void
 }
 
@@ -342,13 +342,13 @@ export function AnalysisSessionProvider({ children, repository }: { children: Re
     return { runId: newRunId, request: run.requestSnapshot }
   }, [mutate, startRun])
 
-  const recordReview = useCallback((sessionId: string, runId: string, input: { reviewType: ReviewType; decision: ReviewDecision; comment: string; supplementalInformation?: HumanReviewRecord['supplementalInformation'] }) => {
+  const recordReview = useCallback((sessionId: string, runId: string, input: { reviewType: ReviewType; decision: ReviewDecision; comment: string; supplementalInformation?: HumanReviewRecord['supplementalInformation']; relatedEvidenceIds?: string[]; relatedRelationIds?: string[] }) => {
     const createdAt = now()
     const reviewId = globalThis.crypto?.randomUUID?.() ?? `review-${Date.now()}`
     mutate(sessionId, (session) => {
       const run = session.runs.find((candidate) => candidate.runId === runId)
       if (!run) return null
-      const record: HumanReviewRecord = { reviewId, sessionId, runId, createdAt, updatedAt: createdAt, reviewType: input.reviewType, decision: input.decision, comment: input.comment.trim().slice(0, 2000), supplementalInformation: input.supplementalInformation ?? null, relatedRelationIds: session.analysis?.relations.map((relation) => relation.relationId) ?? [], relatedEvidenceIds: [], persistenceScope: 'local_browser', backendWriteStatus: 'not_supported', backendReference: null, reviewerLabel: '当前浏览器用户' }
+      const record: HumanReviewRecord = { reviewId, sessionId, runId, createdAt, updatedAt: createdAt, reviewType: input.reviewType, decision: input.decision, comment: input.comment.trim().slice(0, 2000), supplementalInformation: input.supplementalInformation ?? null, relatedRelationIds: input.relatedRelationIds ?? session.analysis?.relations.map((relation) => relation.relationId) ?? [], relatedEvidenceIds: input.relatedEvidenceIds ?? [], persistenceScope: 'local_browser', backendWriteStatus: 'not_supported', backendReference: null, reviewerLabel: '当前浏览器用户' }
       return { ...session, updatedAt: createdAt, runs: session.runs.map((candidate) => candidate.runId === runId ? { ...candidate, reviewRecordIds: [...candidate.reviewRecordIds, reviewId], userActionHistory: [...candidate.userActionHistory, reviewId] } : candidate), reviewRecords: [...session.reviewRecords, record], userActionAuditRecords: [...session.userActionAuditRecords, { actionId: globalThis.crypto?.randomUUID?.() ?? `audit-${Date.now()}`, sessionId, runId, actionType: input.reviewType === 'information_supplement' ? 'supplement_recorded' : 'review_recorded', createdAt, summary: '已保存本地人工复核记录，尚未写回后端', result: 'recorded', metadata: { reviewType: input.reviewType, decision: input.decision, backendWriteStatus: 'not_supported' } }] }
     }, true)
   }, [mutate])

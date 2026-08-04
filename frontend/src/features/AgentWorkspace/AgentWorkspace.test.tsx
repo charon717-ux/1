@@ -158,7 +158,11 @@ describe('AgentWorkspace — completed analysis', () => {
     await user.click(screen.getByRole('button', { name: '开始混合冲突分析' }))
     await screen.findByText('分析完成（演示数据）')
     await user.click(screen.getByRole('tab', { name: '政策证据' }))
-    expect(await screen.findByText('民用无人驾驶航空器运行安全管理规则')).toBeInTheDocument()
+    // Title now renders twice: policy group heading (h4) + evidence card title
+    // (<strong>). Scope the assertion to the group heading to disambiguate.
+    expect(
+      await screen.findByRole('heading', { name: /民用无人驾驶航空器运行安全管理规则/ }),
+    ).toBeInTheDocument()
     expect(screen.getByText('适用')).toBeInTheDocument()
     expect(screen.getByText('支持')).toBeInTheDocument()
   })

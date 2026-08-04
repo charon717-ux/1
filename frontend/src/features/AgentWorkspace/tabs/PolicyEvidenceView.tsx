@@ -1,5 +1,5 @@
 import type { AnalysisViewModel } from '../../../types/analysis'
-import { CardList, EvidenceCard } from '../cards'
+import { PolicyEvidenceDetailView } from '../policy/PolicyEvidenceDetailView'
 
 export function PolicyEvidenceView({ analysis }: { analysis: AnalysisViewModel }) {
   const evidenceMap = new Map<string, (typeof analysis.semanticDecisions)[number]['policyEvidenceRefs'][number]>()
@@ -29,11 +29,7 @@ export function PolicyEvidenceView({ analysis }: { analysis: AnalysisViewModel }
       <section>
         <h3 className="ws-section-title">引用的政策证据（{evidence.length}）</h3>
         {evidence.length > 0 ? (
-          <CardList>
-            {evidence.map((item) => (
-              <EvidenceCard key={item.evidenceId} evidence={item} />
-            ))}
-          </CardList>
+          <PolicyEvidenceDetailView analysis={analysis} />
         ) : (
           <p className="muted">
             {analysis.finalStatus === 'needs_more_information'
