@@ -29,6 +29,39 @@ EXPECTED_FINAL_STATUS = {
     "failed",
 }
 
+# Phase 4A policy-evidence endpoint surface the frontend depends on.
+EXPECTED_POLICY_ENDPOINTS = [
+    ("post", "/api/policy-evidence/search"),
+    ("get", "/api/policy-evidence/policies/{policy_id}/versions"),
+    ("get", "/api/policy-evidence/versions/{version_id}"),
+    ("post", "/api/policy-evidence/versions/{version_id}/applicability"),
+]
+
+# ApplicabilityStatus enum (9 values) the frontend renders.
+EXPECTED_APPLICABILITY_STATUS = {
+    "applicable",
+    "not_applicable",
+    "uncertain",
+    "superseded",
+    "expired",
+    "repealed",
+    "future_effective",
+    "jurisdiction_mismatch",
+    "missing_metadata",
+}
+
+# PolicyStatus enum (8 values) the frontend renders.
+EXPECTED_POLICY_STATUS = {
+    "unknown",
+    "draft",
+    "published",
+    "effective",
+    "amended",
+    "superseded",
+    "repealed",
+    "expired",
+}
+
 # Request fields the frontend sends (all optional/budget-nullable).
 EXPECTED_REQUEST_PROPS = {
     "requirement_ids",
@@ -161,6 +194,83 @@ def main() -> int:
                 or any("null" in str(t.get("type", "")) for t in tok_def.get("anyOf", []))
             )
             check(nullable, f"usage.{tok} must be nullable (fake provider returns null)")
+
+    # --- Phase 4A policy-evidence endpoint surface ---
+    for method, path in EXPECTED_POLICY_ENDPOINTS:
+        check(
+            path in paths and method in paths[path],
+            f"policy-evidence endpoint {method.upper()} {path} missing from OpenAPI",
+        )
+
+    def enum_values(node: dict[str, Any]) -> set[str]:
+        """Resolve a (possibly $ref'd) OpenAPI node to its enum value set."""
+        ref = node.get("$ref")
+        target = schemas.get(ref.split("/")[-1], {}) if ref else node
+        return set(target.get("enum", []))
+
+    # EvidenceReferenceV2 must carry a `locator` with the supported locator types.
+    ev_ref = schemas.get("EvidenceReferenceV2")
+    check(ev_ref is not None, "schema EvidenceReferenceV2 missing from OpenAPI")
+    if ev_ref:
+        ev_props = set(ev_ref.get("properties", {}))
+        check("locator" in ev_props, "EvidenceReferenceV2.locator missing")
+        loc_ref = ev_ref["properties"].get("locator", {}).get("$ref")
+        if loc_ref:
+            loc = schemas.get(loc_ref.split("/")[-1], {})
+            loc_props = set(loc.get("properties", {}))
+            check("locator_type" in loc_props, "EvidenceLocator.locator_type missing")
+            lt_enum = enum_values(loc["properties"].get("locator_type", {}))
+            for needed in ("page", "section", "paragraph", "character_range", "unavailable"):
+                check(
+                    needed in lt_enum,
+                    f"EvidenceLocator.locator_type missing '{needed}'",
+                )
+        # policy evidence must expose status + support status + locator.
+        for f in ("policy_status", "evidence_support_status", "applicability"):
+            check(f in ev_props, f"EvidenceReferenceV2.{f} missing")
+
+    # PolicyApplicability must expose status/reasons/confidence/requires_human_review.
+    pa = schemas.get("PolicyApplicability")
+    check(pa is not None, "schema PolicyApplicability missing from OpenAPI")
+    if pa:
+        pa_props = set(pa.get("properties", {}))
+        for f in ("status", "reasons", "confidence", "requires_human_review"):
+            check(f in pa_props, f"PolicyApplicability.{f} missing")
+        pa_enum = enum_values(pa["properties"].get("status", {}))
+        check(
+            pa_enum == EXPECTED_APPLICABILITY_STATUS,
+            f"PolicyApplicability.status enum drift: {sorted(pa_enum)}",
+        )
+        # The three per-dimension fields are ApplicabilityStatus enums too.
+        for dim in ("date_applicability", "jurisdiction_applicability", "version_applicability"):
+            dim_enum = enum_values(pa["properties"].get(dim, {}))
+            check(
+                dim_enum == EXPECTED_APPLICABILITY_STATUS,
+                f"PolicyApplicability.{dim} must be ApplicabilityStatus enum",
+            )
+
+    # PolicyVersion must carry dates, status and relation id lists.
+    pv = schemas.get("PolicyVersion")
+    check(pv is not None, "schema PolicyVersion missing from OpenAPI")
+    if pv:
+        pv_props = set(pv.get("properties", {}))
+        for f in (
+            "publication_date",
+            "effective_from",
+            "effective_to",
+            "status",
+            "superseded_by_version_ids",
+            "repeals_version_ids",
+            "references_version_ids",
+            "requires_human_review",
+            "review_status",
+        ):
+            check(f in pv_props, f"PolicyVersion.{f} missing")
+        pv_enum = enum_values(pv["properties"].get("status", {}))
+        check(
+            pv_enum == EXPECTED_POLICY_STATUS,
+            f"PolicyVersion.status enum drift: {sorted(pv_enum)}",
+        )
 
     return _report()
 

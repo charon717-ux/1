@@ -137,7 +137,7 @@ function realShapedResponse(): HybridConflictAnalysisResponseDTO {
     evidence_review: {
       passed: true,
       // object findings, not strings
-      findings: [{ code: 'NO_POLICY_CONFLICT', detail: '未发现政策冲突' }],
+      findings: [{ code: 'NO_POLICY_CONFLICT', severity: 'info', message: '未发现政策冲突', evidence_id: null }],
       reviewed_at: '2026-01-01T00:00:00Z',
       policy_conflict_without_evidence: false,
       forbidden_claim_detected: false,
@@ -146,7 +146,7 @@ function realShapedResponse(): HybridConflictAnalysisResponseDTO {
       policy_evidence_review: {
         approved: true,
         support_status: 'supported',
-        findings: [{ code: 'EVIDENCE_SUPPORTED', detail: '证据支持' }],
+        findings: [{ code: 'EVIDENCE_SUPPORTED', severity: 'info', message: '证据支持', evidence_id: 'ev-1' }],
         applicable_count: 1,
         uncertain_count: 0,
         rejected_count: 0,

@@ -18,7 +18,10 @@ import type {
   SemanticDecisionViewModel,
   UsageDTO,
 } from '../types/analysis'
-import { adaptEvidenceReference } from './policyEvidenceAdapter'
+import type {
+  EvidenceReviewFindingViewModel,
+} from '../types/policyEvidence'
+import { adaptEvidenceReference, adaptReviewFindings, adaptReviewResult } from './policyEvidenceAdapter'
 import { adaptNodeTrace } from './traceAdapter'
 
 // --- Normalization helpers ---------------------------------------------------
@@ -139,7 +142,7 @@ export function adaptSemanticDecision(
     confidence: dto.confidence,
     evidenceRefs: normalizeEvidenceRefs(dto.evidence_refs),
     evidenceSufficient: dto.evidence_sufficient,
-    policyEvidenceRefs: (dto.policy_evidence_refs ?? []).map(adaptEvidenceReference),
+    policyEvidenceRefs: (dto.policy_evidence_refs ?? []).map((ref) => adaptEvidenceReference(ref)),
     abstained: dto.abstained,
     abstentionReason: dto.abstention_reason,
     requiresHumanReview: dto.requires_human_review,
@@ -153,6 +156,7 @@ export function adaptEvidenceReview(
   dto: EvidenceReviewResultDTO | null,
 ): EvidenceReviewViewModel | null {
   if (!dto) return null
+  const per = dto.policy_evidence_review
   return {
     passed: dto.passed,
     findings: normalizeFindings(dto.findings),
@@ -161,9 +165,14 @@ export function adaptEvidenceReview(
     forbiddenClaimDetected: dto.forbidden_claim_detected,
     injectionDetected: dto.injection_detected,
     requiresHumanReview: dto.requires_human_review,
-    applicableCount: dto.policy_evidence_review?.applicable_count ?? 0,
-    uncertainCount: dto.policy_evidence_review?.uncertain_count ?? 0,
-    rejectedCount: dto.policy_evidence_review?.rejected_count ?? 0,
+    applicableCount: per?.applicable_count ?? 0,
+    uncertainCount: per?.uncertain_count ?? 0,
+    rejectedCount: per?.rejected_count ?? 0,
+    policyEvidenceReview: per ? adaptReviewResult(per) : null,
+    forceAbstention: per?.force_abstention ?? false,
+    rejectionReasons: per?.rejection_reasons ?? [],
+    supportStatus: per?.support_status ?? null,
+    aggregatedFindings: per ? adaptReviewFindings(per.findings) : [],
   }
 }
 
@@ -194,6 +203,31 @@ function extractNodeTraces(dto: HybridConflictAnalysisResponseDTO) {
 export function adaptAnalysisResponse(
   dto: HybridConflictAnalysisResponseDTO,
 ): AnalysisViewModel {
+  const semanticDecisions = (dto.semantic_decisions ?? []).map(adaptSemanticDecision)
+
+  // Attach the analysis-level policy-evidence review findings to their related
+  // evidence references (backend findings carry `evidence_id`). The aggregate
+  // review result is surfaced on every evidence for convenience, but is never
+  // used to *rewrite* the original system verdict.
+  const reviewResult = dto.evidence_review?.policy_evidence_review
+    ? adaptReviewResult(dto.evidence_review.policy_evidence_review)
+    : null
+  const findingsByEvidence = new Map<string, EvidenceReviewFindingViewModel[]>()
+  if (reviewResult) {
+    for (const finding of reviewResult.findings) {
+      if (!finding.evidenceId) continue
+      const arr = findingsByEvidence.get(finding.evidenceId) ?? []
+      arr.push(finding)
+      findingsByEvidence.set(finding.evidenceId, arr)
+    }
+  }
+  for (const decision of semanticDecisions) {
+    for (const evidence of decision.policyEvidenceRefs) {
+      evidence.reviewFindings = findingsByEvidence.get(evidence.evidenceId) ?? []
+      evidence.reviewResult = reviewResult
+    }
+  }
+
   return {
     analysisId: dto.analysis_id,
     analyzedAt: dto.analyzed_at,
@@ -208,7 +242,7 @@ export function adaptAnalysisResponse(
     issues: (dto.issues ?? []).map(adaptIssue),
     dependency: adaptDependency(dto.dependency_graph),
     coordinationSuggestions: (dto.coordination_suggestions ?? []).map(adaptCoordination),
-    semanticDecisions: (dto.semantic_decisions ?? []).map(adaptSemanticDecision),
+    semanticDecisions,
     evidenceReview: adaptEvidenceReview(dto.evidence_review),
     nodeTraces: extractNodeTraces(dto).map(adaptNodeTrace),
     usage: adaptUsage(dto.usage),

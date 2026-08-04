@@ -15,6 +15,9 @@
 import type {
   EvidenceReferenceV2DTO,
   EvidenceReferenceViewModel,
+  EvidenceReviewFindingViewModel,
+  EvidenceReviewResultViewModel,
+  EvidenceSupportStatus,
 } from './policyEvidence'
 import type { NodeTraceDTO, NodeTraceViewModel } from './trace'
 
@@ -160,8 +163,9 @@ export interface SemanticConflictDecisionDTO {
 
 export interface EvidenceReviewFindingDTO {
   code: string
-  detail: string
-  relates_to_pair?: unknown
+  severity: 'info' | 'warning' | 'error'
+  message: string
+  evidence_id: string | null
 }
 
 export interface EvidenceReviewResultDTO {
@@ -174,7 +178,7 @@ export interface EvidenceReviewResultDTO {
   requires_human_review: boolean
   policy_evidence_review: {
     approved: boolean
-    support_status: string | null
+    support_status: EvidenceSupportStatus | null
     findings: Array<EvidenceReviewFindingDTO | string>
     applicable_count: number
     uncertain_count: number
@@ -320,6 +324,12 @@ export interface EvidenceReviewViewModel {
   applicableCount: number
   uncertainCount: number
   rejectedCount: number
+  // Rich aggregate policy-evidence review (when present).
+  policyEvidenceReview: EvidenceReviewResultViewModel | null
+  forceAbstention: boolean
+  rejectionReasons: string[]
+  supportStatus: EvidenceSupportStatus | null
+  aggregatedFindings: EvidenceReviewFindingViewModel[]
 }
 
 export interface AnalysisUsageViewModel {
