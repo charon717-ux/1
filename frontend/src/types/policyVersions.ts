@@ -53,6 +53,8 @@ export interface PolicyVersionDTO {
   repeals_version_ids: string[]
   repealed_by_version_ids: string[]
   references_version_ids: string[]
+  // Phase 4A: inferred candidate relations (flagged "待确认" in the UI).
+  candidate_relations?: PolicyVersionRelationDTO[]
 }
 
 export interface PolicyVersionRelationDTO {

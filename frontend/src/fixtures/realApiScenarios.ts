@@ -75,6 +75,19 @@ export const REAL_API_SCENARIOS: RealApiScenario[] = [
     enablePolicyEvidence: false,
     requireHumanConfirmation: true,
   },
+  {
+    id: 'policy-evidence-real',
+    label: '政策证据（真实后端）',
+    description:
+      '开启政策证据检索，验证真实 FastAPI 政策端点（版本列表/单版本/适用性）经 Vite 代理被真实调用，且未使用 page.route 伪造。',
+    requirementIds: [
+      '00000000-0000-0000-0000-000000008001',
+      '00000000-0000-0000-0000-000000008002',
+    ],
+    enableSemanticAnalysis: false,
+    enablePolicyEvidence: true,
+    requireHumanConfirmation: true,
+  },
 ]
 
 export function findRealApiScenario(id: string): RealApiScenario | undefined {

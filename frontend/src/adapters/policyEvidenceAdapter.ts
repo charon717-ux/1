@@ -233,7 +233,10 @@ export function adaptPolicyVersion(dto: PolicyVersionDTO): PolicyVersionViewMode
     metadataConfidence: dto.metadata_confidence ?? 0,
     requiresHumanReview: dto.requires_human_review,
     reviewStatus: dto.review_status,
-    relations: adaptPolicyVersionRelations(dto),
+    relations: [
+      ...adaptPolicyVersionRelations(dto),
+      ...(dto.candidate_relations ?? []).map(adaptPolicyVersionRelation),
+    ],
     supersedesVersionIds: dto.supersedes_version_ids ?? [],
     supersededByVersionIds: dto.superseded_by_version_ids ?? [],
     amendsVersionIds: dto.amends_version_ids ?? [],

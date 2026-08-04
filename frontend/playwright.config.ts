@@ -27,6 +27,6 @@ export default defineConfig({
   },
   projects: [
     { name: 'mock', testMatch: /(workbench|session-persistence|retry-cancel-review|policy-evidence)\.spec\.ts/, workers: 1 },
-    { name: 'real', testMatch: /(hybrid-real|real-cancel-timeout)\.spec\.ts/ },
+    { name: 'real', testMatch: /(hybrid-real|real-cancel-timeout|policy-evidence-real)\.spec\.ts/ },
   ],
 })
