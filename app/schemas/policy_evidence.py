@@ -266,6 +266,12 @@ class PolicyVersion(StrictModel):
     repeals_version_ids: list[str] = Field(default_factory=list, max_length=200)
     repealed_by_version_ids: list[str] = Field(default_factory=list, max_length=200)
     references_version_ids: list[str] = Field(default_factory=list, max_length=200)
+    # Phase 4A: optionally surfaces inferred *candidate* relations that the
+    # deterministic extractor could not confirm against an explicit source
+    # reference. They default to empty and are always flagged "待确认" in the UI
+    # (never silently treated as confirmed). Optional / additive — production
+    # extraction leaves this empty.
+    candidate_relations: list[PolicyVersionRelation] = Field(default_factory=list, max_length=200)
 
     @model_validator(mode="after")
     def validate_dates(self) -> PolicyVersion:

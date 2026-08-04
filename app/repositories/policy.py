@@ -78,6 +78,12 @@ def _to_policy_version(record: PolicyVersionRecord) -> PolicyVersion:
         amended_by_version_ids=list(record.amended_by_version_ids or []),
         repeals_version_ids=list(record.repeals_version_ids or []),
         repealed_by_version_ids=list(record.repealed_by_version_ids or []),
+        # NOTE: `candidate_relations` is an additive, optional field populated
+        # only by the in-memory seeded E2E repository (which builds PolicyVersion
+        # objects directly). The production SQL model stores no such column, so
+        # the SQL path intentionally omits it and lets the DTO's
+        # `default_factory=list` supply an empty list. This keeps the production
+        # default repo untouched.
         references_version_ids=list(record.references_version_ids or []),
     )
 
