@@ -127,8 +127,17 @@ F2.4 严格限定为「前端展示与本地分层」，不触碰任何后端业
   4. 本地人工复核记录（不写回、刷新后 IndexedDB 持久化）。
 - 采用前端 **Mock 模式**（`VITE_API_MODE=mock`），由 `api/mock/policyEvidenceMock.ts` 原生提供
   fixture，**不使用 `page.route` 伪造、不占用后端端口**（符合「不伪造成功响应、不留端口残留」约束）。
-- 真实模式政策端点当前在 E2E 后端未播种（仅播种需求仓库），故 F2.4 E2E 以 Mock 模式覆盖；
-  真实模式 `hybrid-real` / `real-cancel-timeout`（F2.3）仍全绿，确认 F2.4 改动未引入回归。
+- **F2.4 Real E2E 7 项**（`e2e/policy-evidence-real.spec.ts`，`--project=real`，经 Vite 代理连真实
+  FastAPI，**不使用 `page.route` 伪造、不留端口残留**）：E2E 后端（`scripts/run_e2e_backend.py`，
+  `environment=='test'`）现已**播种政策仓库**——`InMemoryPolicyRepository` 覆盖 `get_policy_repository`
+  （仅 test 环境挂载，生产启动路径不触及）——提供 1 份政策（`POL-CAAC-URSAR-E2E` / CCAR-92）+ 2 个版本
+  （2024 现行有效、2018 已被替代）+ 候选关系（REFERENCES，待确认）+ 3 条证据引用（page 第 12 页 /
+  unavailable 缺定位 / missing 指向不存在政策）。覆盖：A 真实标题/文号/版本/页码/摘录 + 后端
+  `policy_endpoint_hits` 指标证明政策接口被真实调用；B 两版本状态正确 + 候选「待确认」；C 发布日与施行日
+  区分、不把「已发布」当「现行有效」；D 三维适用性 + 规则置信度标签、改地区触发第二次真实请求（无陈旧缓存）；
+  E honest unavailable 定位（不编造页码）+ 引用提示；F 不存在政策真实 404 → 安全错误 + 基础卡片完好
+  （白屏防护）；G 本地复核仅浏览器、刷新后 IndexedDB 持久化、绝无写回、原始系统判定不变。
+- 真实模式 `hybrid-real` / `real-cancel-timeout`（F2.3）仍全绿，确认 F2.4 改动未引入回归。
 
 ---
 
@@ -147,7 +156,7 @@ F2.4 严格限定为「前端展示与本地分层」，不触碰任何后端业
 - `vitest run`：**212 passed**（28 files，含 F2.4 86 项 policy 测试）
 - `npm run build`（`tsc -b && vite build`）：green
 - Mock E2E：**13 passed**（含 F2.4 policy-evidence 4 项）
-- Real E2E：**7 passed**（F2.3 真实 FastAPI Fake Provider，确认无回归）
+- Real E2E：**14 passed**（F2.3 真实 FastAPI Fake Provider 7 项 + F2.4 真实政策 API 7 项 A–G；均经 Vite 代理连真实 FastAPI，不使用 `page.route` 伪造、不留端口残留）
 
 约束遵守：仅本地逻辑提交、未 push；未调用真实模型或公网；未使用真实密钥；未进入 F2.5 / Phase 4B；
 本地复核仅落 IndexedDB，不写回后端。
@@ -168,5 +177,7 @@ F2.4 严格限定为「前端展示与本地分层」，不触碰任何后端业
 ## 8. 验收状态（规格 Section 22 / 23）
 
 **Frontend F2.4 验收状态（2026-08-04）：CLOSED。** 全部质量门通过后标记关闭；未进入 F2.5、未进入
-Phase 4B；仅本地逻辑提交、未 push。真实政策专项评测（Phase 4A `real_policy_evaluation_pending`）
-仍 pending，F2.4 不声称已具备法律效力裁决或行政审批替代能力。
+Phase 4B；仅本地逻辑提交、未 push。F2.4 现已补齐**真实 FastAPI 测试后端**下的政策 API 端到端验证
+（A–G 七项，E2E 后端在 `environment=='test'` 下播种内存政策仓库），此前仅以 Mock 覆盖；F2.3 真实
+后端 E2E 仍全绿，确认无回归。真实政策专项评测（Phase 4A `real_policy_evaluation_pending`）仍 pending，
+F2.4 不声称已具备法律效力裁决或行政审批替代能力。

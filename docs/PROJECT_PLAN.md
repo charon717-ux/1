@@ -267,11 +267,11 @@
 - **多证据分组**：`grouping.ts` 按政策身份→版本→证据三级分组，缺失 `policy_id` 回退 `doc:`/`title:`，不改写任何系统判定。
 - **本地人工复核分层**：复用 F2.3 `HumanReviewRecord`（`backendWriteStatus:'not_supported'`），追加式 IndexedDB，原系统结果不改写；UI 明示「本地复核记录，尚未写回后端。」；刷新后持久化（IndexedDB）。
 - **加载/缓存/错误**：`usePolicyEvidenceDetails` 错误种类映射 + 缓存守卫（发起请求前读取状态，修复「已缓存仍重取」缺陷）。
-- **测试/E2E**：单元/组件测试 86 项（超 41 要求）；Mock E2E 4 项（`--project=mock`，不使用 `page.route`、不占后端端口）；真实模式 F2.3 E2E 7 项仍全绿（无回归）。
+- **测试/E2E**：单元/组件测试 86 项（超 41 要求）；Mock E2E 4 项（`--project=mock`，不使用 `page.route`、不占后端端口）；真实模式 F2.3 E2E 7 项仍全绿（无回归）；**新增 F2.4 Real-backend E2E 7 项（`--project=real`，经 Vite 代理连真实 FastAPI，不使用 `page.route` 伪造）：E2E 后端在 `environment=='test'` 下播种政策仓库（内存 `InMemoryPolicyRepository` 覆盖 `get_policy_repository`，生产路径不触及），覆盖证据详情/版本关系/三维适用性/不可用定位/404 恢复/本地复核 A–G（见 feature doc §5）。**
 
 质量门禁（本地全绿，未 push）：
 - 后端：`pytest` 556 passed（coverage 85.76% ≥ 80%）、`ruff` 通过、`ruff format` 225 文件、`mypy`（145 源文件无问题）、前后端契约检查（aligned）、密钥扫描（high=0 / medium=0 / total=0）。
-- 前端：`eslint` 无错误、`vitest` 212 passed、`npm run build` 绿、Mock E2E 13 项 + Real E2E 7 项全绿。
+- 前端：`eslint` 无错误、`vitest` 212 passed、`npm run build` 绿、Mock E2E 13 项 + Real E2E 14 项全绿（F2.3 7 + F2.4 7）。
 - 诚实性约束：不编造页码/章节、不以最新=有效、不自动选正确版本、不做法律效力判定、不写回后端、不展示全文、不提供法律意见、不替代行政审批、不 push；真实政策专项评测（Phase 4A）仍 pending。
 
 ## 假设

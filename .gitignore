@@ -17,6 +17,7 @@ coverage/
 .npm-cache/
 playwright-report/
 test-results/
+.test-results-archive-*/
 *.tsbuildinfo
 .playwright-cli/
 output/playwright/
