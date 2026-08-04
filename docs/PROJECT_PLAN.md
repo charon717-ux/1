@@ -6,17 +6,17 @@
 - 基础主线阶段 0—8：工程实现完成
   - 专项增强：
     - Phase 4A：工程完成，真实政策专项评测 pending
-    - Frontend F1—F2.3：完成
+    - Frontend F1—F2.4：完成
     - Phase 4B：未开始
-    - Frontend F2.4：未开始
+    - Frontend F2.4：已完成并验收关闭
     - 完整三服务 Compose 干净环境构建：待网络条件恢复后补验
 - 当前开发状态：
   - 政策证据链 Phase 4A：工程与 Fake 评测完成，真实政策专项评测 pending
   - Frontend F2.3：已完成并验收关闭
+  - Frontend F2.4：已完成并验收关闭
   - Phase 4B：尚未开始
-  - Frontend F2.4：尚未开始
 - 下一阶段：
-  - 前端主线：Frontend F2.4 政策证据详情、版本关系与适用性解释交互
+  - 前端主线：Frontend F2.4 政策证据详情、版本关系与适用性解释交互（已完成并验收关闭）
   - 后端优化主线：Phase 4B LLM 语义精确率、Gate 与 implicit_dependency 优化
 - 当前状态：代码与本地数据闭环完成；真实 LLM 访谈、Embedding/Reranker 与 PostgreSQL 检索均已运行；政策证据链工程与离线 Fake 评测管线完成
 - 复杂度：Large
@@ -256,6 +256,23 @@
 - 后端：pytest 556 passed、Ruff、Ruff format、mypy（145 源文件无问题）、前后端契约检查（aligned）、密钥扫描（high=0 / medium=0 / total=0）。
 - 前端：ESLint 无错误、Vitest 124 passed、生产构建（`tsc -b && vite build`）、Mock 9 项 + Real 7 项 Playwright E2E 全绿。
 - 约束遵守：取消/重试/复核仅落本地 IndexedDB 与前端运行态；Hybrid API 无取消/复核写端点，不宣称服务器已停止或已写回；未调用真实模型、未访问公网、未使用真实密钥；未进入 F2.4。
+
+## Frontend F2.4：政策证据详情、版本关系与适用性解释交互（2026-08-04）
+
+**Frontend F2.4 验收状态（2026-08-04）：CLOSED。** 全部质量门通过后标记关闭，未进入 F2.5、未进入 Phase 4B，仅本地逻辑提交、未 push：
+- **详情抽屉（无障碍）**：`PolicyEvidenceDrawer` 为 `role="dialog"` + `aria-modal` + `aria-labelledby`，焦点管理、Esc 关闭、Tab 焦点陷阱；分区展示政策身份、定位、摘录、适用性、复核结论、版本关系、本地复核。
+- **版本时间线/关系**：`PolicyVersionTimeline` 按生效日排序，对多个现行/有效版本给出「请勿默认最新上传即最新有效」警告；`PolicyVersionRelationList` 以中文标签展示替代/修订/废止/实施/引用/待确认。
+- **适用性解释**：`ApplicabilityExplanation` 综合 + 三维（日期/地区/版本）分别展示，始终显示理由；置信度固定「规则判断置信度：」并附「基于规则引擎，非法律意见」；弃权提示。
+- **证据支持/复核**：`EvidenceReviewFindings` 支持状态标签、相矛盾不自动选边、`force_abstention` 提示。
+- **多证据分组**：`grouping.ts` 按政策身份→版本→证据三级分组，缺失 `policy_id` 回退 `doc:`/`title:`，不改写任何系统判定。
+- **本地人工复核分层**：复用 F2.3 `HumanReviewRecord`（`backendWriteStatus:'not_supported'`），追加式 IndexedDB，原系统结果不改写；UI 明示「本地复核记录，尚未写回后端。」；刷新后持久化（IndexedDB）。
+- **加载/缓存/错误**：`usePolicyEvidenceDetails` 错误种类映射 + 缓存守卫（发起请求前读取状态，修复「已缓存仍重取」缺陷）。
+- **测试/E2E**：单元/组件测试 86 项（超 41 要求）；Mock E2E 4 项（`--project=mock`，不使用 `page.route`、不占后端端口）；真实模式 F2.3 E2E 7 项仍全绿（无回归）。
+
+质量门禁（本地全绿，未 push）：
+- 后端：`pytest` 556 passed（coverage 85.76% ≥ 80%）、`ruff` 通过、`ruff format` 225 文件、`mypy`（145 源文件无问题）、前后端契约检查（aligned）、密钥扫描（high=0 / medium=0 / total=0）。
+- 前端：`eslint` 无错误、`vitest` 212 passed、`npm run build` 绿、Mock E2E 13 项 + Real E2E 7 项全绿。
+- 诚实性约束：不编造页码/章节、不以最新=有效、不自动选正确版本、不做法律效力判定、不写回后端、不展示全文、不提供法律意见、不替代行政审批、不 push；真实政策专项评测（Phase 4A）仍 pending。
 
 ## 假设
 
