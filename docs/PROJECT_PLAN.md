@@ -3,12 +3,24 @@
 ## 计划元数据
 
 - 项目：低空场景需求工程多智能体系统
-- 已完成阶段：阶段 0、阶段 1、阶段 2、阶段 3、阶段 4、阶段 5、阶段 6、阶段 7、阶段 8
-- 当前阶段：政策证据链 Phase 4A（工程 + Fake 评测完成，真实评测 pending）；阶段 8 真实模型适配已完成
-- 下一阶段：Phase 4B（LLM 语义精确率、Gate 和 implicit_dependency 优化，尚未开始）；真实政策专项评测与 OCR 全面实现属后续事项
+- 基础主线阶段 0—8：工程实现完成
+  - 专项增强：
+    - Phase 4A：工程完成，真实政策专项评测 pending
+    - Frontend F1—F2.3：完成
+    - Phase 4B：未开始
+    - Frontend F2.4：未开始
+    - 完整三服务 Compose 干净环境构建：待网络条件恢复后补验
+- 当前开发状态：
+  - 政策证据链 Phase 4A：工程与 Fake 评测完成，真实政策专项评测 pending
+  - Frontend F2.3：已完成并验收关闭
+  - Phase 4B：尚未开始
+  - Frontend F2.4：尚未开始
+- 下一阶段：
+  - 前端主线：Frontend F2.4 政策证据详情、版本关系与适用性解释交互
+  - 后端优化主线：Phase 4B LLM 语义精确率、Gate 与 implicit_dependency 优化
 - 当前状态：代码与本地数据闭环完成；真实 LLM 访谈、Embedding/Reranker 与 PostgreSQL 检索均已运行；政策证据链工程与离线 Fake 评测管线完成
 - 复杂度：Large
-- 最后更新：2026-08-03
+- 最后更新：2026-08-04
 
 ## 阶段 0 审查结论
 
@@ -127,6 +139,8 @@
 
 ## 阶段 6 完成记录
 
+> 说明：阶段 6 指早期完整演示前端；Frontend F1/F2.x 是基于 Phase 3、Phase 4A 后端能力开展的第二轮正式产品化前端，不是对阶段 6 完成状态的否定。
+
 - 建立 React 19 + TypeScript + Vite 前端，按应用外壳、页面、功能组件、工作区状态 Hook、API 适配层和严格响应类型分层；前端默认中文并使用相对 `/api` 路径。
 - 建立项目首页、需求工作台、文件/Excel 入口、评测页和安全边界页；工作台串联访谈补充、人工确认、合成证据入库、三 Agent 运行、能力匹配、证据、POC、Trace 与最终人工确认/退回。
 - 成功路径展示候选能力、覆盖/缺口/冲突、证据、POC 和 Trace；失败路径只显示后端稳定错误码和有界消息；人工退回进入明确终止态；提示词注入隔离结果可见且不回显原始内容。
@@ -210,7 +224,7 @@
 > **engineering_complete_real_policy_evaluation_pending**（工程完成，真实政策专项评测未完成）。
 
 - 建成页码 / 版本感知的政策证据链：`EvidenceLocator`、V2 证据引用、政策文档与版本模型、确定性适用性服务（日期 / 地区 / 版本状态三维）、升级版 `search_policy_evidence` 与 Evidence Review、政策证据 API、Backfill 工具。
-- 新增 Alembic 迁移 `0007`（页码列 + 五个政策证据表）与 `0008`（政策文档链接知识库 UUID）。迁移在 SQLite 上实际执行并通过 upgrade / downgrade(→0006) / re-upgrade、Phase 3 数据保留、新字段安全默认值、唯一约束（已修正为 SQLite 与 PostgreSQL 均创建）、索引、NOT NULL / FK 约束。**PostgreSQL 容器本环境不可用，真实 PG 迁移标记为 UNAVAILABLE，未伪称已验证。**
+- 新增 Alembic 迁移 `0007`（页码列 + 五个政策证据表）与 `0008`（政策文档链接知识库 UUID）。迁移在 SQLite 上实际执行并通过 upgrade / downgrade(→0006) / re-upgrade、Phase 3 数据保留、新字段安全默认值、唯一约束（已修正为 SQLite 与 PostgreSQL 均创建）、索引、NOT NULL / FK 约束。**Phase 4A 开发与验收所在环境中没有可用 PostgreSQL 容器，因此 0007/0008 政策证据迁移只在 SQLite 实际往返验证。项目其他阶段已经完成 PostgreSQL/pgvector 0006、真实向量入库和检索验证，但 Phase 4A 新增政策证据表在 PostgreSQL 上仍需补充专项迁移验证。**
 - Backfill 工具：默认 dry-run / Fake，不触碰数据库、不调付费 API；幂等（稳定 `version_id`）、`--resume`、单文档失败隔离、人工字段（human_confirmed / rejected）保护、扫描 PDF 标记 `OCR_NOT_AVAILABLE` 并 defer、不伪造页码。
 - 专项数据集：dev 30 例 / holdout 44 例（冻结 SHA-256 `6467ca2ead8d3117d98d0c9a18e802adfc1215cb9accf0ebb879b0a28e6392ca`），覆盖全部 24 种信任链案例类型；dev/holdout 无 ID 冲突、无重复文本、无模板复制；generator 完全确定性、重跑字节一致；篡改 holdout 触发冻结校验失败并返回 exit code 2。
 - 四策略 Fake 评测（retrieval_without_applicability / retrieval_with_applicability / hybrid_without_evidence_review / hybrid_full_evidence_review）：dev 30/30、holdout 44/44 均 0 失败运行。
