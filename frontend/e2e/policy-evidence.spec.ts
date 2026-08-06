@@ -19,7 +19,7 @@ const STARTER = '汛期河道巡查与医疗物资配送两项无人机任务，
 
 async function runAnalysis(page: import('@playwright/test').Page) {
   await page.goto('/')
-  await page.getByRole('button', { name: '智能体工作台' }).click()
+  await page.getByRole('button', { name: '任务工作台' }).click()
   await page.getByLabel('需求场景描述').fill(STARTER)
   await page.getByRole('button', { name: '开始混合冲突分析' }).click()
   await expect(page.getByText('分析完成（演示数据）')).toBeVisible({ timeout: 30_000 })
@@ -74,13 +74,13 @@ test.describe('F2.4 policy evidence detail (mock backend, no page.route)', () =>
     await dialog.getByRole('button', { name: '评估适用性' }).click()
 
     // Composite + three dimensions all render.
-    await expect(dialog.getByText('综合适用性')).toBeVisible()
-    await expect(dialog.getByText('日期适用性')).toBeVisible()
-    await expect(dialog.getByText('地区适用性')).toBeVisible()
-    await expect(dialog.getByText('版本适用性')).toBeVisible()
+    await expect(dialog.getByText('综合适用性').first()).toBeVisible()
+    await expect(dialog.getByText('日期适用性').first()).toBeVisible()
+    await expect(dialog.getByText('地区适用性').first()).toBeVisible()
+    await expect(dialog.getByText('版本适用性').first()).toBeVisible()
     // Confidence is labelled as a rule verdict, never a legal-validity odds.
-    await expect(dialog.getByText('规则判断置信度：')).toBeVisible()
-    await expect(dialog.getByText(/基于规则引擎，非法律意见/)).toBeVisible()
+    await expect(dialog.getByText('规则判断置信度：').first()).toBeVisible()
+    await expect(dialog.getByText(/基于规则引擎，非法律意见/).first()).toBeVisible()
   })
 
   test('records a local human review that is never written back and persists across reload', async ({ page }) => {

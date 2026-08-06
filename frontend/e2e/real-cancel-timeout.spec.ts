@@ -35,14 +35,14 @@ test.describe('F2.3 real backend cancellation / late-response / timeout / re-ana
   // localStorage persistence would restore an old session's AnalysisPanel on
   // mount, masking ErrorState / LoadingState in subsequent tests.
   test.beforeEach(async ({ page }) => {
-    await page.goto('/agent')
+    await page.goto('/workspace')
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear() })
   })
 
   test('cancels an in-flight real request and preserves the cancelled run', async ({ page, request }) => {
     page.on('dialog', (dialog) => dialog.accept())
     await setScenario(request, { delay_ms: 4000 })
-    await page.goto('/agent')
+    await page.goto('/workspace')
     await page.locator('#ws-scenario-select').selectOption('deterministic-conflict')
     await page.getByRole('button', { name: '开始混合冲突分析' }).click()
     await expect(page.getByRole('button', { name: '停止等待' })).toBeVisible()
@@ -55,7 +55,7 @@ test.describe('F2.3 real backend cancellation / late-response / timeout / re-ana
     page.on('dialog', (dialog) => dialog.accept())
     // Backend is slow; the client cancels long before the server responds.
     await setScenario(request, { delay_ms: 3000 })
-    await page.goto('/agent')
+    await page.goto('/workspace')
     await page.locator('#ws-scenario-select').selectOption('deterministic-conflict')
     await page.getByRole('button', { name: '开始混合冲突分析' }).click()
     await expect(page.getByRole('button', { name: '停止等待' })).toBeVisible()
@@ -73,7 +73,7 @@ test.describe('F2.3 real backend cancellation / late-response / timeout / re-ana
   test('retries the real analysis after cancelling', async ({ page, request }) => {
     page.on('dialog', (dialog) => dialog.accept())
     await setScenario(request, { delay_ms: 1500 })
-    await page.goto('/agent')
+    await page.goto('/workspace')
     await page.locator('#ws-scenario-select').selectOption('deterministic-conflict')
     await page.getByRole('button', { name: '开始混合冲突分析' }).click()
     await expect(page.getByRole('button', { name: '停止等待' })).toBeVisible()
@@ -91,7 +91,7 @@ test.describe('F2.3 real backend cancellation / late-response / timeout / re-ana
     // Backend is slower than the client ceiling (VITE_API_TIMEOUT_MS, 8s in the
     // real E2E). The client must time out and report it honestly.
     await setScenario(request, { delay_ms: 15_000 })
-    await page.goto('/agent')
+    await page.goto('/workspace')
     await page.locator('#ws-scenario-select').selectOption('deterministic-conflict')
     await page.getByRole('button', { name: '开始混合冲突分析' }).click()
     await expect(page.getByText('请求超时').first()).toBeVisible({ timeout: 15_000 })
@@ -110,7 +110,7 @@ test.describe('F2.3 real backend cancellation / late-response / timeout / re-ana
       }
     })
 
-    await page.goto('/agent')
+    await page.goto('/workspace')
     await page.locator('#ws-scenario-select').selectOption('deterministic-conflict')
     await page.getByRole('button', { name: '开始混合冲突分析' }).click()
     await expect(page.getByText('信息不足，未得出确定性结论')).toBeVisible({ timeout: 20_000 })

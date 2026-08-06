@@ -33,6 +33,58 @@ type PageState =
 
 const DEFAULT_IDS = ['REQ-2026-001', 'REQ-2026-002']
 
+function formatSessionTime(value: string): string {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
+function TaskRail({
+  sessions,
+  currentSessionId,
+  onCreate,
+  onSelect,
+}: {
+  sessions: AnalysisSession[]
+  currentSessionId: string | null
+  onCreate: () => void
+  onSelect: (sessionId: string) => void
+}) {
+  return (
+    <aside className="task-rail" aria-label="材料与任务">
+      <header className="task-rail__header">
+        <div><p className="eyebrow">TASK CONTEXT</p><h2>材料与任务</h2></div>
+        <button type="button" className="task-rail__new" onClick={onCreate}>新建</button>
+      </header>
+      <section className="task-rail__materials" aria-label="本次分析材料">
+        <div className="task-rail__section-title"><strong>本次分析</strong><span>合成演示</span></div>
+        <p>当前工作台仅使用公开改写或合成需求。不会上传真实敏感材料，也不会伪造政策结论。</p>
+        <ul>
+          <li><span aria-hidden="true">▣</span><div><strong>需求场景</strong><small>由对话或联调场景生成</small></div></li>
+          <li><span aria-hidden="true">⌁</span><div><strong>政策证据</strong><small>仅展示可追溯的返回证据</small></div></li>
+        </ul>
+      </section>
+      <section className="task-rail__history" aria-label="分析会话">
+        <div className="task-rail__section-title"><strong>历史任务</strong><span>{sessions.length}</span></div>
+        <div className="task-rail__history-list">
+          {sessions.length === 0 ? <p>尚无本地分析会话。</p> : sessions.map((candidate) => (
+            <button
+              type="button"
+              key={candidate.sessionId}
+              className={candidate.sessionId === currentSessionId ? 'task-rail__session task-rail__session--active' : 'task-rail__session'}
+              aria-current={candidate.sessionId === currentSessionId ? 'page' : undefined}
+              onClick={() => onSelect(candidate.sessionId)}
+            >
+              <strong>{candidate.title}</strong>
+              <small>{candidate.dataSource === 'mock' ? '模拟数据' : '真实接口·Fake 后端'} · {formatSessionTime(candidate.updatedAt)}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+      <p className="task-rail__notice">会话仅保存在当前浏览器，不会自动同步到其他设备。</p>
+    </aside>
+  )
+}
+
 function finalStatusToPageState(status: FinalStatus): PageState {
   return status
 }
@@ -171,6 +223,16 @@ export function AgentWorkspace({
     }
   }
 
+  const createTask = () => {
+    const created = createSession()
+    onRouteChange?.(created.sessionId)
+  }
+
+  const selectTask = (sessionId: string) => {
+    selectSession(sessionId)
+    onRouteChange?.(sessionId)
+  }
+
   const handleRetry = () => {
     if (!activeRun) return
     const next = retryRun(session.sessionId, activeRun.runId)
@@ -239,10 +301,20 @@ export function AgentWorkspace({
           </>
         })()}
       </section>}
-      <div className="ws-grid">
-        <section className="ws-column ws-column--conversation" aria-label="Agent 对话主流程"><ConversationThread messages={session.messages} /><Composer onSubmit={handleSubmit} disabled={busy} /></section>
-        <WorkflowStepList traces={analysis?.nodeTraces ?? []} finalStatus={analysis?.finalStatus ?? null} busy={busy} />
-        <div className="ws-column ws-column--results">{renderRight()}{activeRun && <HumanReviewPanel session={session} run={activeRun} analysis={analysis} onRecord={(input) => recordReview(session.sessionId, activeRun.runId, input)} />}</div>
+      <div className="task-workbench">
+        <TaskRail sessions={sessions} currentSessionId={currentSessionId} onCreate={createTask} onSelect={selectTask} />
+        <section className="task-workbench__main" aria-label="Agent 对话主流程">
+          <WorkflowStepList traces={analysis?.nodeTraces ?? []} finalStatus={analysis?.finalStatus ?? null} busy={busy} />
+          <section className="ws-column ws-column--conversation" aria-label="Agent 对话">
+            <ConversationThread messages={session.messages} />
+            <Composer onSubmit={handleSubmit} disabled={busy} />
+          </section>
+        </section>
+        <aside className="task-workbench__insights" aria-label="证据与风险">
+          <header className="task-workbench__insights-head"><div><p className="eyebrow">EVIDENCE & RISK</p><h2>证据与风险</h2></div><span>{analysis ? `${analysis.relations.length + analysis.issues.length} 项` : '等待分析'}</span></header>
+          {analysis && <div className="task-workbench__summary"><span>关系 {analysis.relations.length}</span><span>待澄清 {analysis.issues.length}</span><span>建议 {analysis.coordinationSuggestions.length}</span></div>}
+          <div className="ws-column ws-column--results">{renderRight()}{activeRun && <HumanReviewPanel session={session} run={activeRun} analysis={analysis} onRecord={(input) => recordReview(session.sessionId, activeRun.runId, input)} />}</div>
+        </aside>
       </div>
     </div>
   )

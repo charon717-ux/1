@@ -11,7 +11,7 @@ describe('App shell', () => {
     render(<App />)
 
     expect(screen.getByRole('button', { name: '项目首页' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '需求工作台' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '任务工作台' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '文件入口' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '评测结果' })).toBeInTheDocument()
     expect(
@@ -29,5 +29,17 @@ describe('App shell', () => {
     expect(screen.getByRole('heading', { name: '评测结果' })).toBeInTheDocument()
     await waitFor(() => expect(screen.getAllByText('未评测').length).toBeGreaterThan(0))
     expect(screen.queryByText(/\d+(\.\d+)?%/)).not.toBeInTheDocument()
+  })
+
+  it('opens the unified task workbench from the 02 navigation item', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: '任务工作台' }))
+
+    expect(
+      await screen.findByRole('complementary', { name: '材料与任务' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: '证据与风险' })).toBeInTheDocument()
   })
 })

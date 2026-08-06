@@ -26,7 +26,7 @@ async function runRealPolicyAnalysis(page: import('@playwright/test').Page) {
   await page.request
     .post('/api/e2e/__scenario', { data: { delay_ms: 0, forced_final_status: null } })
     .catch(() => undefined)
-  await page.getByRole('button', { name: '智能体工作台' }).click()
+  await page.getByRole('button', { name: '任务工作台' }).click()
   // Real-mode composer: scenario selector present, real backend badge present.
   await expect(page.locator('#ws-scenario-select')).toBeVisible()
   await expect(page.locator('.ws-real-badge')).toBeVisible()

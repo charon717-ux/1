@@ -102,11 +102,10 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 
   const vite: ViteDevServer = await createViteServer({
     root: frontendRoot,
-    // HMR / file watching / dep pre-bundling are all unnecessary for E2E and,
-    // on some Windows sandboxes, their handles (file watcher, esbuild service)
-    // keep the event loop alive so vite.close() never resolves and the runner
-    // hangs after the tests. Disable all three.
-    optimizeDeps: { noDiscovery: true, include: [] },
+    // HMR and file watching are unnecessary for E2E. React itself still must
+    // be pre-bundled: React 19's client entry is CommonJS and browsers cannot
+    // import its createRoot named export directly from node_modules.
+    optimizeDeps: { noDiscovery: true, include: ['react', 'react-dom/client'] },
     server: { host: '127.0.0.1', port: 41730, strictPort: true, watch: null, hmr: false },
   })
   await vite.listen()

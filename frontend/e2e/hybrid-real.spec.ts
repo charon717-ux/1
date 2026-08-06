@@ -22,7 +22,7 @@ const FINAL_STATUS_TITLES = [
 test.describe('F2 real backend hybrid analysis (no mock)', () => {
   test('drives the real backend end-to-end via the dev proxy', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('button', { name: '智能体工作台' }).click()
+    await page.getByRole('button', { name: '任务工作台' }).click()
 
     // Real-mode composer: scenario selector present, mock badge absent, real badge present.
     const select = page.locator('#ws-scenario-select')
@@ -63,7 +63,7 @@ test.describe('F2 real backend hybrid analysis (no mock)', () => {
       if (request.url().includes('/api/requirement-relations/analyze-hybrid')) hybridRequests += 1
     })
 
-    await page.goto('/agent')
+    await page.goto('/workspace')
     await page.locator('#ws-scenario-select').selectOption('deterministic-conflict')
     await page.getByRole('button', { name: '开始混合冲突分析' }).click()
     await expect(page.locator('.ws-results')).toBeVisible()

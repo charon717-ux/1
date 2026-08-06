@@ -40,6 +40,8 @@ describe('AgentWorkspace — idle state', () => {
     render(<AgentWorkspace />)
     expect(screen.getByRole('heading', { name: '低空需求冲突分析' })).toBeInTheDocument()
     expect(screen.getByText(/我是低空需求分析助手/)).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: '材料与任务' })).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: '证据与风险' })).toBeInTheDocument()
   })
 
   it('shows the mock badge in demo mode', () => {

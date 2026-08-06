@@ -2,13 +2,13 @@ import { expect, test } from '@playwright/test'
 
 test.describe('F2.2 local analysis sessions', () => {
   test('restores a completed mock analysis after a page refresh', async ({ page }) => {
-    await page.goto('/agent')
+    await page.goto('/workspace')
     const composer = page.getByLabel('需求场景描述')
     await expect(composer).toBeVisible()
     await composer.fill('会话恢复验证：两项无人机任务存在时间重叠。')
     await page.getByRole('button', { name: '开始混合冲突分析' }).click()
     await expect(page.getByText('分析完成（演示数据）')).toBeVisible()
-    await expect(page).toHaveURL(/\/agent\/[0-9a-f-]+/)
+    await expect(page).toHaveURL(/\/workspace\/[0-9a-f-]+/)
 
     await page.reload()
     await expect(page.locator('.chat-message--user').getByText('会话恢复验证：两项无人机任务存在时间重叠。')).toBeVisible()
@@ -38,7 +38,7 @@ test.describe('F2.2 local analysis sessions', () => {
       })
     }, { sessionId, timestamp: now })
 
-    await page.goto(`/agent/${sessionId}`)
+    await page.goto(`/workspace/${sessionId}`)
     await expect(page.locator('.session-interrupted')).toHaveText('上一次分析在页面关闭或刷新时中断，无法自动恢复执行。可以重新提交该分析。')
     await expect(page.getByRole('button', { name: '开始混合冲突分析' })).toBeEnabled()
   })
