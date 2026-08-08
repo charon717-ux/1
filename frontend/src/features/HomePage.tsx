@@ -1,10 +1,10 @@
 import { BoundaryNotice } from '../components/BoundaryNotice'
 
 const STEPS = [
-  ['01', '需求理解', '通过自然交流理解业务问题，实时形成可追溯需求画像。'],
-  ['02', '证据检索', '先做权限与地区过滤，再引用公开或合成资料。'],
-  ['03', '能力匹配', '呈现覆盖、缺口、冲突和人工核验标记。'],
-  ['04', '人工确认', 'POC 与审核结果必须由人确认后才算完成。'],
+  ['01', '需求理解', '通过自然语言对话形成结构化、可追溯的需求画像。'],
+  ['02', '冲突分析', '确定性规则检出重复、空间、时间、职责与政策冲突。'],
+  ['03', '政策证据', '检索政策库，附页码定位、文号与适用性判定。'],
+  ['04', '报告导出', '人工确认后一键导出 Word / Excel 需求分析报告。'],
 ]
 
 export function HomePage({ onStart }: { onStart: () => void }) {
@@ -12,15 +12,15 @@ export function HomePage({ onStart }: { onStart: () => void }) {
     <div className="page page--home">
       <header className="hero">
         <p className="eyebrow">LOW-ALTITUDE REQUIREMENT ENGINEERING</p>
-        <h1>低空应用需求分析 Agent</h1>
+        <h1>低空场景需求工程多智能体系统</h1>
         <p className="hero__lead">
-          与低空行业顾问自然交流，逐步完成场景澄清、政策证据检索、能力匹配和 POC 草案生成。
+          用自然语言描述低空场景需求，系统自动澄清、检出冲突、检索政策证据，输出可追溯的需求分析报告。
         </p>
         <div className="hero__actions">
           <button type="button" className="button button--primary" onClick={onStart}>
             开始需求分析
           </button>
-          <span>受控 AI 需求访谈 · 结构化需求工程</span>
+          <span>混合冲突分析 · 政策证据链 · 报告导出</span>
         </div>
       </header>
 
