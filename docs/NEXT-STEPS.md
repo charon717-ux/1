@@ -1,17 +1,19 @@
 # NEXT-STEPS — 继续工作交接（2026-08-08）
 
 > 本文件是**自包含**的交接入口。新会话或其他智能体接手前，先读本文件 + `AGENTS.md`，再按需深入下文索引的文档。它记录「当前状态 → 已完成 → 剩余工作 → 约束 → 验证命令 → 已知坑」。
+>
+> **明日的剩余收尾清单见 `docs/TASKS-TOMORROW.md`**（演示脚本/PPT、济南场景评测、阈值实测、C 盘排查）。
 
 ## 1. 当前状态
 
 - **仓库**：`github.com/zhaowenbo1520/low-altitude-requirement-agent`（PRIVATE）
 - **分支**：`codex/frontend-f2.5-unified-workbench`（工作区干净）；主分支 `phase-03-hybrid-conflict-agent`
 - **项目**：第八届中国研究生AI创新大赛 · **济南地方赛道**（13+34 产业链、中国算谷、低空经济、智能网联、工业大模型）
-- **最近提交**（`git log --oneline -6`）：
-  - `4a6ca69` docs: add continuation handoff (NEXT-STEPS) + AGENTS entry point ← **P0 交接已提交**
-  - `7d3afbe` feat(data): seed Jinan/Shandong policy corpus + policy-evidence backfill ← **P0 数据侧已提交**
-  - `e45f974` fix(e2e): stabilize real E2E with workers:1 and fix mypy in e2e backend
-  - `aec60d9` feat(frontend): unify task and agent workbench
+- **最近提交**（`git log --oneline -4`）：
+  - `b455b9e` docs: mark Phase 4B precision gate (P2-5) complete; correct remaining-work
+  - `2bfc2ea` feat(websearch): P2-6B runtime .gov.cn web search tool ← **产品愿景闭环**
+  - `cbdb3e7` feat(pipeline): P2-6A one-shot natural-language requirement pipeline
+  - `748083a` fix(eval): P2-5 semantic-precision confidence gate
   - `e3930c2` docs: mark F2.4 CLOSED with Real-backend policy E2E validation
   - `b687061` test(frontend): F2.4 Real-backend E2E (A-G) + candidate_relations wiring
 
