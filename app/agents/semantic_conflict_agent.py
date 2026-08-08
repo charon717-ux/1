@@ -37,6 +37,7 @@ from app.schemas.domain import EvidenceReference
 from app.schemas.policy_evidence import EvidenceReferenceV2
 from app.schemas.requirement_analysis import NormalizedRequirement
 from app.schemas.semantic_conflict import (
+    CONCRETE_SEMANTIC_RELATIONS,
     AgentActionType,
     CoordinationSuggestion,
     SemanticConflictDecision,
@@ -105,6 +106,7 @@ class SemanticConflictAgent:
         max_steps: int = 4,
         temperature: float = 0.0,
         max_tokens: int = 1024,
+        min_confidence: float = 0.5,
     ) -> None:
         if max_llm_calls < 1:
             raise ValueError("max_llm_calls must be >= 1")
@@ -112,6 +114,8 @@ class SemanticConflictAgent:
             raise ValueError("max_tool_calls must be >= 0")
         if max_steps < 1:
             raise ValueError("max_steps must be >= 1")
+        if not 0.0 <= min_confidence <= 1.0:
+            raise ValueError("min_confidence must be in [0, 1]")
         self._llm = llm_client
         self._tools = tool_registry
         self._prompt_version = prompt_version
@@ -121,6 +125,13 @@ class SemanticConflictAgent:
         self._max_steps = max_steps
         self._temperature = temperature
         self._max_tokens = max_tokens
+        # Phase 4B precision gate. Real-model holdout showed the semantic layer
+        # emitting low-confidence concrete relations as findings, collapsing
+        # hybrid precision to ~0.48 (deterministic stays at 1.0). A concrete
+        # relation below this confidence is downgraded to an abstention flagged
+        # for human review; the merge skips abstained decisions, so it is never
+        # asserted as a final finding.
+        self._min_confidence = min_confidence
 
     @property
     def max_llm_calls_per_pair(self) -> int:
@@ -365,6 +376,24 @@ class SemanticConflictAgent:
         relation_type = SemanticRelationType(
             parsed.get("relation_type", "insufficient_information")
         )
+        model_confidence = float(parsed.get("confidence", 0.0))
+        model_abstained = bool(parsed.get("abstained", False))
+        # Phase 4B confidence gate: a concrete relation asserted with low
+        # confidence is not emitted as a final finding. It becomes an abstention
+        # flagged for human review (the schema downgrades an abstained concrete
+        # relation to insufficient_information while keeping the reason), so the
+        # deterministic merge skips it and it never pollutes the precision.
+        low_confidence = (
+            relation_type in CONCRETE_SEMANTIC_RELATIONS and model_confidence < self._min_confidence
+        )
+        abstained = model_abstained or low_confidence
+        requires_human_review = bool(parsed.get("requires_human_review", False)) or low_confidence
+        abstention_reason = parsed.get("abstention_reason")
+        if low_confidence and not abstention_reason:
+            abstention_reason = (
+                f"model confidence {model_confidence:.2f} below min_confidence "
+                f"{self._min_confidence:.2f}; flagged for human review"
+            )
         # Coordination suggestions are auxiliary draft actions.  An invalid
         # suggestion (e.g. an invented suggestion_type outside the enum) must
         # NOT void an otherwise valid primary decision — drop it instead.
@@ -392,7 +421,7 @@ class SemanticConflictAgent:
             relation_type=relation_type,
             explanation=parsed.get("explanation", "模型未提供解释"),
             conflicting_fields=list(parsed.get("conflicting_fields", []) or []),
-            confidence=float(parsed.get("confidence", 0.0)),
+            confidence=model_confidence,
             evidence_refs=evidence_refs,
             evidence_sufficient=(
                 evidence_sufficient
@@ -400,9 +429,9 @@ class SemanticConflictAgent:
                 or bool(parsed.get("evidence_sufficient", False))
             ),
             policy_evidence_refs=list(policy_evidence_refs or []),
-            abstained=bool(parsed.get("abstained", False)),
-            abstention_reason=parsed.get("abstention_reason"),
-            requires_human_review=bool(parsed.get("requires_human_review", False)),
+            abstained=abstained,
+            abstention_reason=abstention_reason,
+            requires_human_review=requires_human_review,
             coordination_suggestions=suggestions,
             model_name=self._model_name,
             prompt_version=self._prompt_version,

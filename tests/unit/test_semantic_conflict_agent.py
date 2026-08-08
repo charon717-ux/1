@@ -9,10 +9,14 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from app.agents.semantic_conflict_agent import SemanticConflictAgent
+from app.schemas.requirement_analysis import NormalizedRequirement
 from app.schemas.semantic_conflict import (
     SemanticRelationType,
 )
+from app.services.relation_merge import merge_relations
 from app.tools import ToolRegistry
 from app.tools.policy_evidence_tool import PolicyEvidenceOutput
 from tests.helpers.semantic_fixtures import (
@@ -29,7 +33,7 @@ def _registry_with_evidence(output: PolicyEvidenceOutput) -> ToolRegistry:
     return reg
 
 
-def _left_right() -> tuple:
+def _left_right() -> tuple[NormalizedRequirement, NormalizedRequirement]:
     left = make_requirement(
         "r-left",
         "水务局",
@@ -82,6 +86,49 @@ async def test_final_decision_without_tool() -> None:
     assert decision.evidence_sufficient is True
     assert records == []  # no tool was invoked
     assert usage.call_count == 1
+
+
+async def test_low_confidence_concrete_relation_abstains_and_is_not_merged() -> None:
+    left, right = _left_right()
+    agent = SemanticConflictAgent(
+        llm_client=ScriptedLLMClient([_final_decision("semantic_duplicate", confidence=0.3)]),
+        tool_registry=ToolRegistry(),
+    )
+    decision, _records, _usage = await agent.analyze_pair(left, right, "无确定性冲突")
+
+    # Phase 4B precision gate: a concrete relation below min_confidence is
+    # downgraded to an abstention flagged for human review, so the deterministic
+    # merge skips it and it never becomes a final (false-positive) finding.
+    assert decision.abstained is True
+    assert decision.relation_type is SemanticRelationType.INSUFFICIENT_INFORMATION
+    assert decision.requires_human_review is True
+    assert decision.abstention_reason and "min_confidence" in decision.abstention_reason
+
+    merge = merge_relations([], [decision])
+    assert merge.relations == []
+    assert merge.skipped_decisions == 1
+
+
+async def test_high_confidence_concrete_relation_stays_concrete() -> None:
+    left, right = _left_right()
+    agent = SemanticConflictAgent(
+        llm_client=ScriptedLLMClient([_final_decision("semantic_duplicate", confidence=0.8)]),
+        tool_registry=ToolRegistry(),
+    )
+    decision, _records, _usage = await agent.analyze_pair(left, right, "无确定性冲突")
+
+    assert decision.abstained is False
+    assert decision.relation_type is SemanticRelationType.SEMANTIC_DUPLICATE
+    assert decision.requires_human_review is False
+
+
+def test_min_confidence_out_of_range_raises() -> None:
+    with pytest.raises(ValueError):
+        SemanticConflictAgent(
+            llm_client=ScriptedLLMClient([]),
+            tool_registry=ToolRegistry(),
+            min_confidence=1.5,
+        )
 
 
 async def test_call_tool_then_final_decision() -> None:
