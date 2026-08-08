@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 
 import { analyzeHybrid } from '../../api/hybridAnalysis'
+import { runPipeline } from '../../api/pipeline'
 import { apiMode } from '../../api/client'
 import { USER_CANCEL_REASON } from '../../api/abortSignals'
 import { ApiClientError } from '../../api/errors'
@@ -161,6 +162,9 @@ export function AgentWorkspace({
   const analysis = session.analysis
   const activeRun = session.runs.at(-1) ?? null
   const busy = activeRun?.status === 'submitting' || activeRun?.status === 'analyzing' || activeRun?.status === 'cancelling'
+  // One-shot pipeline runs cannot be retried through the hybrid-only endpoint;
+  // the run request carries a marker so the UI never offers a broken re-run.
+  const isPipelineRun = activeRun?.requestSnapshot?.pipelineSource === true
   const error = activeRun?.status === 'failed' ? activeRun.errorSnapshot?.safeMessage ?? activeRun.errorMessage : null
   const pageState: PageState = error
     ? 'error'
@@ -177,6 +181,68 @@ export function AgentWorkspace({
   const handleSubmit = async (input: ComposerInput) => {
     if (busy) return
     const sessionId = session.sessionId
+
+    // P2-6A one-shot pipeline: natural-language requirements -> extraction ->
+    // hybrid conflict analysis -> policy evidence -> exportable report.
+    if (input.mode === 'pipeline') {
+      const pipelineRequest: AnalysisRequestViewModel = {
+        requirementIds: [],
+        enableSemanticAnalysis: input.enableSemantic,
+        enablePolicyEvidence: input.enablePolicy,
+        requireHumanConfirmation: input.requireHuman,
+        maxLlmCalls: null,
+        maxToolCalls: null,
+        maxWorkflowSteps: null,
+        includeInformationGaps: true,
+        pipelineSource: true,
+      }
+      const submittedAt = new Date().toISOString()
+      const runId = startRun(sessionId, pipelineRequest)
+      if (!runId) return
+      if (session.title === '新分析') renameSession(sessionId, '对话需求分析')
+      appendMessages(sessionId, [
+        { id: `u-${submittedAt}`, kind: 'user', content: input.scenario, timestamp: submittedAt },
+        { id: `s-${submittedAt}`, kind: 'system_status', content: `已接收 ${input.requirements.length} 条自然语言需求，正在单轮抽取并执行混合冲突分析（确定性规则 + ${input.enablePolicy ? '政策证据' : ''}）。`, timestamp: submittedAt },
+      ], true)
+      const controller = new AbortController()
+      analysisRequestRegistry.register(sessionId, runId, controller)
+      try {
+        markRunAnalyzing(sessionId, runId)
+        const result = await runPipeline(
+          {
+            requirements: input.requirements,
+            enableSemanticAnalysis: input.enableSemantic,
+            enablePolicyEvidence: input.enablePolicy,
+            requireHumanConfirmation: input.requireHuman,
+          },
+          { signal: controller.signal },
+        )
+        const draftsSummary = result.sessions
+          .map((item) => `${item.draft.title}（${item.draft.scenarioType} · ${item.draft.departmentAlias}）`)
+          .join('；')
+        const finishedAt = new Date().toISOString()
+        const messages: ChatMessage[] = [
+          { id: `d-${finishedAt}`, kind: 'assistant', content: `已抽取 ${result.sessions.length} 条结构化需求：${draftsSummary}。`, timestamp: finishedAt },
+          ...buildResultMessages(result.analysis, finishedAt),
+        ]
+        if (result.notes.length > 0) {
+          messages.push({ id: `n-${finishedAt}`, kind: 'assistant', content: `说明：${result.notes.join(' ')}`, timestamp: finishedAt })
+        }
+        completeRun(sessionId, runId, result.analysis, messages)
+      } catch (caught) {
+        const message = caught instanceof ApiClientError ? caught.message : '分析请求失败，请稍后重试。'
+        if (controller.signal.aborted) {
+          finishCancellation(sessionId, runId)
+        } else {
+          failRun(sessionId, runId, errorSnapshot(caught))
+          appendMessages(sessionId, [{ id: `e-${new Date().toISOString()}`, kind: 'error', content: message, timestamp: new Date().toISOString() }], true)
+        }
+      } finally {
+        analysisRequestRegistry.release(sessionId, runId)
+      }
+      return
+    }
+
     const requirementIds = input.requirementIds.length ? input.requirementIds : DEFAULT_IDS
     const request: AnalysisRequestViewModel = {
       requirementIds,
@@ -234,7 +300,7 @@ export function AgentWorkspace({
   }
 
   const handleRetry = () => {
-    if (!activeRun) return
+    if (!activeRun || activeRun.requestSnapshot?.pipelineSource) return
     const next = retryRun(session.sessionId, activeRun.runId)
     if (!next) return
     const controller = new AbortController()
@@ -282,20 +348,23 @@ export function AgentWorkspace({
         <small>运行历史：{session.runs.map((run) => `${run.retryAttempt > 0 ? `第 ${run.retryAttempt} 次重试` : '原始运行'}（${run.status}）`).join(' → ')}</small>
         {busy && <button type="button" onClick={handleCancel} disabled={activeRun.status === 'cancelling'}>停止等待</button>}
         {['failed', 'interrupted', 'cancelled'].includes(activeRun.status) && <>
-          <button type="button" onClick={handleRetry} disabled={!activeRun.requestSnapshot || activeRun.retryAttempt >= MAX_RETRY_ATTEMPTS || Boolean(activeRun.errorSnapshot && retryBlockedReason(activeRun.errorSnapshot.kind))}>重新执行</button>
+          <button type="button" onClick={handleRetry} disabled={isPipelineRun || !activeRun.requestSnapshot || activeRun.retryAttempt >= MAX_RETRY_ATTEMPTS || Boolean(activeRun.errorSnapshot && retryBlockedReason(activeRun.errorSnapshot.kind))}>重新执行</button>
+          {isPipelineRun && <small>一条龙分析不支持直接重跑，请重新提交对话需求。</small>}
           {activeRun.errorSnapshot && retryBlockedReason(activeRun.errorSnapshot.kind) && <small>{retryBlockedReason(activeRun.errorSnapshot.kind)}</small>}
           {activeRun.retryAttempt >= MAX_RETRY_ATTEMPTS && <small>已达到连续重试上限，请新建分析。</small>}
         </>}
         {activeRun.status === 'needs_more_information' && <>
-          <button type="button" onClick={handleRetry} disabled={!activeRun.requestSnapshot || activeRun.retryAttempt >= MAX_RETRY_ATTEMPTS}>重新分析原请求</button>
+          <button type="button" onClick={handleRetry} disabled={isPipelineRun || !activeRun.requestSnapshot || activeRun.retryAttempt >= MAX_RETRY_ATTEMPTS}>重新分析原请求</button>
+          {isPipelineRun && <small>一条龙分析不支持直接重跑，请重新提交对话需求。</small>}
           {activeRun.retryAttempt >= MAX_RETRY_ATTEMPTS && <small>已达到连续重试上限，请新建分析。</small>}
         </>}
         {activeRun.status === 'manual_intervention_required' && (() => {
           const blocked = manualInterventionRetryBlockedReason(session.analysis?.errorCode ?? null)
           return <>
-            <button type="button" onClick={handleRetry} disabled={!activeRun.requestSnapshot || activeRun.retryAttempt >= MAX_RETRY_ATTEMPTS || Boolean(blocked)}>重新执行分析</button>
+            <button type="button" onClick={handleRetry} disabled={isPipelineRun || !activeRun.requestSnapshot || activeRun.retryAttempt >= MAX_RETRY_ATTEMPTS || Boolean(blocked)}>重新执行分析</button>
             <button type="button" onClick={() => createSession()}>新建分析</button>
             <button type="button" onClick={() => undefined}>保持待处理</button>
+            {isPipelineRun && <small>一条龙分析不支持直接重跑，请重新提交对话需求。</small>}
             {blocked && <small>{blocked}</small>}
             {activeRun.retryAttempt >= MAX_RETRY_ATTEMPTS && <small>已达到连续重试上限，请新建分析。</small>}
           </>

@@ -25,13 +25,20 @@ from uuid import UUID
 
 from fastapi import FastAPI, Request
 
-from app.api.dependencies import get_hybrid_conflict_analysis_service
+from app.api.dependencies import (
+    get_hybrid_conflict_analysis_service,
+    get_requirement_pipeline_service,
+)
 from app.api.policy_evidence_routes import get_policy_repository
 from app.api.report_routes import get_report_requirement_provider
 from app.config import Settings
 from app.main import create_app
+from app.provider_factory import build_interview_dialogue_model, build_interview_model
+from app.repositories.documents import InMemoryDocumentRepository
+from app.repositories.interviews import InMemoryInterviewRepository
 from app.repositories.requirements import InMemoryRequirementRepository
 from app.schemas.hybrid_api import HybridConflictAnalysisRequest, HybridConflictAnalysisResponse
+from app.schemas.interviews import InterviewSession
 from app.schemas.policy_evidence import (
     ApplicabilityStatus,
     EvidenceLocator,
@@ -52,7 +59,9 @@ from app.schemas.semantic_conflict import (
     SemanticRelationType,
 )
 from app.services.hybrid_conflict_analysis_service import HybridConflictAnalysisService
+from app.services.interviews import InterviewService
 from app.services.relation_report_provider import build_in_memory_report_provider
+from app.services.requirement_pipeline_service import RequirementPipelineService
 from app.services.requirement_relation_service import RequirementRelationService
 from tests.helpers.agents import complete_requirement, fact
 
@@ -384,6 +393,49 @@ def seed_repository() -> InMemoryRequirementRepository:
     return repository
 
 
+class _MirroredInterviewRepository(InMemoryInterviewRepository):
+    """In-memory interview repo that mirrors every draft into the shared
+    requirement repository.
+
+    The SQL backend's interview/requirement repositories share the same
+    ``RequirementDraftRecord`` table, so a draft saved by the interview repo is
+    immediately visible to the hybrid analysis loader. The in-memory repos have
+    separate dicts, so this wrapper reproduces that shared visibility for the
+    test harness — otherwise the pipeline's freshly-extracted drafts would 404
+    in the seeded requirement repo.
+    """
+
+    def __init__(self, requirement_repository: InMemoryRequirementRepository) -> None:
+        super().__init__()
+        self._requirements = requirement_repository
+
+    async def save(self, session: InterviewSession) -> None:
+        await super().save(session)
+        await self._requirements.save(session.draft)
+
+
+def build_pipeline_service(
+    hybrid_service: HybridConflictAnalysisService,
+    settings: Settings,
+    requirement_repository: InMemoryRequirementRepository,
+) -> RequirementPipelineService:
+    """Test-only one-shot pipeline service (no database, no network).
+
+    The interview subsystem runs against in-memory repositories with the
+    deterministic fake extraction model; extracted drafts are mirrored into the
+    seeded requirement repository so the real hybrid analysis can resolve them.
+    """
+    return RequirementPipelineService(
+        interview_service=InterviewService(
+            repository=_MirroredInterviewRepository(requirement_repository),
+            document_repository=InMemoryDocumentRepository(),
+            extraction_model=build_interview_model(settings),
+            dialogue_model=build_interview_dialogue_model(settings),
+        ),
+        hybrid_service=hybrid_service,
+    )
+
+
 def build_app() -> FastAPI:
     settings = Settings(
         _env_file=None,
@@ -405,6 +457,13 @@ def build_app() -> FastAPI:
     if settings.environment == "test":
         app.dependency_overrides[get_hybrid_conflict_analysis_service] = lambda: (
             ScenarioHybridService(service)
+        )
+        # P2-6A one-shot pipeline: extract free-text requirements (in-memory
+        # interview repos + fake extraction) then run the REAL seeded hybrid
+        # analysis. The scenario wrapper applies delay/forced status + the
+        # seeded policy-evidence injection exactly like the direct endpoint.
+        app.dependency_overrides[get_requirement_pipeline_service] = lambda: build_pipeline_service(
+            ScenarioHybridService(service), settings, repository
         )
         # Seed the Phase 4A policy-evidence endpoints with an in-memory repo so
         # the real FastAPI policy API is exercised end-to-end. Production keeps

@@ -8,6 +8,7 @@ from app.api.document_routes import router as document_router
 from app.api.evaluation_routes import router as evaluation_router
 from app.api.interview_routes import router as interview_router
 from app.api.knowledge_routes import router as knowledge_router
+from app.api.pipeline_routes import router as pipeline_router
 from app.api.policy_evidence_routes import router as policy_evidence_router
 from app.api.report_routes import router as report_router
 from app.api.requirement_relation_routes import router as requirement_relation_router
@@ -41,6 +42,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(requirement_relation_router)
     app.include_router(policy_evidence_router)
     app.include_router(report_router)
+    app.include_router(pipeline_router)
     return app
 
 

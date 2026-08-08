@@ -31,6 +31,6 @@ export default defineConfig({
     // (delay_ms / forced_final_status). Parallel workers would make one file's
     // scenario leak into another's requests, so the real project must run with
     // a single worker.
-    { name: 'real', testMatch: /(hybrid-real|real-cancel-timeout|policy-evidence-real)\.spec\.ts/, workers: 1 },
+    { name: 'real', testMatch: /(hybrid-real|real-cancel-timeout|policy-evidence-real|pipeline-real)\.spec\.ts/, workers: 1 },
   ],
 })

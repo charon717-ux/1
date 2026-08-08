@@ -239,6 +239,10 @@ export interface AnalysisRequestViewModel {
   maxToolCalls: number | null
   maxWorkflowSteps: number | null
   includeInformationGaps: boolean
+  /** Marks a run that originated from the natural-language one-shot pipeline
+   *  so the UI never offers "重新执行" against the wrong (hybrid-only)
+   *  endpoint. The adapter ignores it when building the request DTO. */
+  pipelineSource?: boolean
 }
 
 export interface RelationViewModel {

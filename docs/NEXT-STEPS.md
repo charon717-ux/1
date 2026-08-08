@@ -21,13 +21,13 @@
 
 | 门禁 | 结果 |
 |---|---|
-| pytest | 561 passed |
+| pytest | 582 passed |
 | ruff check / format | 通过 |
-| mypy（`app scripts conftest.py`） | **156 文件 0 错** |
+| mypy（`app scripts conftest.py`） | **163 文件 0 错** |
 | 密钥扫描 / 前后端契约 | 通过，无漂移 |
-| eslint / vitest / build | 通过 / 213 passed / green |
+| eslint / vitest / build | 通过 / 229 passed / green |
 | Mock E2E | 13/13 |
-| **Real E2E（默认配置）** | **14/14（54s）** |
+| **Real E2E（默认配置）** | **15/15（42.7s）** |
 
 ## 3. 已完成修复（无需重做）
 
@@ -80,7 +80,12 @@
 
 ### P2 — 看时间（按序，时间紧则砍）
 
-8. **对话入口 + 一条龙串联（最终愿景核心）**：前端访谈页（或并入工作台）+ `interview → agent-run → policy-evidence → report` 自动串联；把「选场景」入口换成「聊需求」。
+8. **对话入口 + 一条龙串联（最终愿景核心）**：
+   - **P2-6A ✅ 已完成 2026-08-08**：`POST /api/pipeline/run` 接受 1–5 条自然语言需求，单轮抽取 → 自动确认 → 混合冲突分析 → 政策证据 → 报告可导出，一次返回 `{ sessions, analysis, notes }`。
+     - 后端：`app/schemas/pipeline.py`、`app/services/requirement_pipeline_service.py`、`app/api/pipeline_routes.py`；`InterviewService` 新增 `single_shot=True`（不追问、缺省字段 defer 后确认，`auto_complete`）；E2E harness 用镜像仓库把抽取草稿写进共享需求仓库（复现 SQL 同表语义）。
+     - 前端：`src/api/pipeline.ts`（`runPipeline` + `splitRequirementBlocks`）；`Composer` 真实后端新增「自然语言对话」tab（`#ws-pipeline-text`，多条用空行分隔）；`AgentWorkspace.handleSubmit` pipeline 分支复用 `startRun/completeRun` 状态机，`pipelineSource` 标记禁止错误重跑。报告导出按钮直接复用。
+     - 测试：后端 +9（pytest 573→582）、前端 +8（vitest 221→229）、Real E2E +1（`pipeline-real.spec.ts`，15/15）。fake 抽取模型标题补动作词「开展」，使 E2E/demo 出 `completed`。
+   - **P2-6B（后续）**：运行时 WebSearch 工具（仅公开 .gov.cn + 来源校验 + 缓存），最后且看时间。
 9. **联网搜索（最终愿景，最后）**：运行时 WebSearch 工具，仅公开 .gov.cn 源 + 来源校验 + 缓存（复用 snapshot/锁机制）。边界：仅公开数据。
 10. **Phase 4B 语义冲突精确率优化**：确定性层已达 P=1.000/R=0.513，语义层是提升空间。**限时 1–2 天，无明确提升即止损**。
 11. **~~桌面壳（Tauri/Electron）~~ 已砍**：答辩用浏览器演示即可，打包不改变作品实质；仅当需要「单机可交付」再启用。
@@ -143,5 +148,6 @@ npm.cmd run test:e2e:real   # 14 条 —— 见坑 #1
 - 政策证据链：`docs/phase-4a-policy-evidence-chain.md`、`docs/frontend-f2-policy-evidence-details.md`
 - 前端契约/工作台：`docs/frontend-f2-api-contract.md`、`docs/frontend-f2-policy-contract.md`
 - 评测：`docs/deepseek-v4-flash-real-evaluation-v1.3.md`、`docs/real-model-evaluation-status.md`
+- 对话入口/一条龙：`docs/phase-p2-6a-requirement-pipeline.md`
 - 演示：`docs/demo-script.md`、`docs/demo-conversation-templates.md`
 - 数据边界：`docs/data-policy.md`、`docs/security.md`

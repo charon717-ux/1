@@ -132,6 +132,7 @@ class InterviewService:
         document_id: UUID | None,
         data_classification: DataClassification | None,
         max_question_rounds: int,
+        single_shot: bool = False,
     ) -> InterviewSession:
         if (initial_message is None) == (document_id is None):
             raise InterviewError(
@@ -199,6 +200,15 @@ class InterviewService:
             updated_at=now,
         )
         self._refresh_state(session)
+        if single_shot:
+            # One-shot pipeline mode (``POST /api/pipeline/run``): proceed with
+            # what was extracted, never interrogate the user. The draft is
+            # persisted first, then finalized via ``auto_complete`` — missing
+            # fields stay flagged and are deferred for honest human follow-up,
+            # and no clarifying question is ever asked that would then be
+            # ignored.
+            await self._repository.save(session)
+            return await self.auto_complete(session.session_id)
         await self._append_questions(session)
         await self._repository.save(session)
         return session
@@ -330,6 +340,27 @@ class InterviewService:
         session.draft.updated_at = now
         await self._repository.save(session)
         return session
+
+    async def auto_complete(self, session_id: UUID) -> InterviewSession:
+        """One-shot pipeline finalization (``POST /api/pipeline/run``).
+
+        The single-shot pipeline extracts what it can and then proceeds instead
+        of interrogating the user: any still-missing required fields are marked
+        deferred — they stay flagged in ``missing_information`` for honest
+        display and human follow-up — and the draft is finalized to
+        ``completed`` / ``ready_for_analysis`` so the conflict analysis can
+        consume it.
+        """
+        session = await self.get(session_id)
+        if session.status is InterviewStatus.COMPLETED:
+            return session
+        missing = list(session.draft.missing_information)
+        if missing:
+            session.draft.deferred_information = list(
+                dict.fromkeys([*session.draft.deferred_information, *missing])
+            )
+            await self._repository.save(session)
+        return await self.confirm(session_id)
 
     def _create_draft(
         self,

@@ -79,9 +79,9 @@ class DeterministicFakeInterviewModel:
         business_problem = None
         if scenario_type and any(token in text for token in ("我们想", "拟", "需要", "希望")):
             title = {
-                "urban_governance_inspection": "城市治理巡查需求",
-                "emergency_flood_control": "应急防汛需求",
-                "infrastructure_inspection": "基础设施巡检需求",
+                "urban_governance_inspection": "开展城市治理巡查需求",
+                "emergency_flood_control": "开展应急防汛巡查需求",
+                "infrastructure_inspection": "开展基础设施巡检需求",
             }[scenario_type]
             business_problem = text.strip()
 

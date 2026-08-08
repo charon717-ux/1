@@ -31,6 +31,7 @@ from app.services.hybrid_conflict_analysis_service import HybridConflictAnalysis
 from app.services.interviews import InterviewService
 from app.services.knowledge import KnowledgeRetrievalService
 from app.services.readiness import DatabaseReadinessProbe, ReadinessProbe
+from app.services.requirement_pipeline_service import RequirementPipelineService
 from app.services.requirement_relation_service import RequirementRelationService
 
 
@@ -114,6 +115,16 @@ def get_hybrid_conflict_analysis_service(
         ),
         settings=settings,
         knowledge_service=get_knowledge_service(session, settings),
+    )
+
+
+def get_requirement_pipeline_service(
+    interview: Annotated[InterviewService, Depends(get_interview_service)],
+    hybrid: Annotated[HybridConflictAnalysisService, Depends(get_hybrid_conflict_analysis_service)],
+) -> RequirementPipelineService:
+    return RequirementPipelineService(
+        interview_service=interview,
+        hybrid_service=hybrid,
     )
 
 
