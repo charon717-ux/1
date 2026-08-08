@@ -27,6 +27,10 @@ export default defineConfig({
   },
   projects: [
     { name: 'mock', testMatch: /(workbench|session-persistence|retry-cancel-review|policy-evidence)\.spec\.ts/, workers: 1 },
-    { name: 'real', testMatch: /(hybrid-real|real-cancel-timeout|policy-evidence-real)\.spec\.ts/ },
+    // Real specs share ONE E2E backend process and its global _Scenario state
+    // (delay_ms / forced_final_status). Parallel workers would make one file's
+    // scenario leak into another's requests, so the real project must run with
+    // a single worker.
+    { name: 'real', testMatch: /(hybrid-real|real-cancel-timeout|policy-evidence-real)\.spec\.ts/, workers: 1 },
   ],
 })

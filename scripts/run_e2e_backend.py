@@ -30,6 +30,7 @@ from app.api.policy_evidence_routes import get_policy_repository
 from app.config import Settings
 from app.main import create_app
 from app.repositories.requirements import InMemoryRequirementRepository
+from app.schemas.hybrid_api import HybridConflictAnalysisRequest, HybridConflictAnalysisResponse
 from app.schemas.policy_evidence import (
     ApplicabilityStatus,
     EvidenceLocator,
@@ -84,7 +85,9 @@ class ScenarioHybridService(HybridConflictAnalysisService):
             policy_version_provider=real._policy_version_provider,
         )
 
-    async def analyze(self, payload):  # type: ignore[override]
+    async def analyze(
+        self, payload: HybridConflictAnalysisRequest
+    ) -> HybridConflictAnalysisResponse:
         _Scenario.metrics["requests"] += 1
         if _Scenario.delay_ms > 0:
             await asyncio.sleep(_Scenario.delay_ms / 1000)
@@ -408,7 +411,7 @@ def build_app() -> FastAPI:
         app.dependency_overrides[get_policy_repository] = lambda: policy_repo
 
         @app.post("/api/e2e/__scenario")
-        async def set_scenario(request: Request):  # noqa: ANN201
+        async def set_scenario(request: Request) -> dict[str, object]:
             body = await request.json()
             _Scenario.delay_ms = int(body.get("delay_ms", 0) or 0)
             _Scenario.forced_final_status = body.get("forced_final_status") or None
@@ -422,7 +425,7 @@ def build_app() -> FastAPI:
             }
 
         @app.get("/api/e2e/__scenario/metrics")
-        async def get_metrics():  # noqa: ANN201
+        async def get_metrics() -> dict[str, int]:
             return dict(_Scenario.metrics)
 
     return app
