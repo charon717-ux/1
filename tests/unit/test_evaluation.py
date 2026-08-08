@@ -15,7 +15,7 @@ DATASET_PATH = Path("data/eval/golden_requirements_v1.json")
 def test_golden_dataset_is_versioned_bounded_and_covers_required_case_families() -> None:
     dataset = load_evaluation_dataset(DATASET_PATH)
 
-    assert dataset.version == "golden-requirements-v1.1"
+    assert dataset.version == "golden-requirements-v1.2"
     assert 30 <= len(dataset.cases) <= 50
     assert len({case.case_id for case in dataset.cases}) == len(dataset.cases)
     assert {case.kind for case in dataset.cases} == {

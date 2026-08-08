@@ -273,7 +273,7 @@ class RealLLMInterviewBenchmark:
                 "字段指标采用单人标注的严格字符串/列表完全匹配，同义改写也可能被判错。",
                 "延迟为当前机器串行请求的墙钟时间，不是并发容量或生产 SLA。",
                 "Token 来自提供商 usage；本报告不固化可能变化的价格，因此不推算费用。",
-                "Prompt 在同一 18 条数据上迭代调优，本结果属于 in-sample 诊断，"
+                f"Prompt 在同一 {total} 条数据上迭代调优，本结果属于 in-sample 诊断，"
                 "未经独立 holdout 验证。",
             ],
         )

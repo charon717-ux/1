@@ -1,5 +1,5 @@
 {
-  "version": "golden-requirements-v1.1",
+  "version": "golden-requirements-v1.2",
   "description": "阶段7后评测增强黄金集：含公开政策改写与合成数据，并提供文档和片段相关性标注；不代表真实飞行、供应商、生产质量或真实语义模型效果。",
   "cases": [
     {
@@ -344,5 +344,34 @@
       "payload": {"scenario_type": "urban_governance_inspection", "scenario_confidence": 1.5, "task_objects": "河道"},
       "expected_rejected": true
     }
+,
+    {
+      "case_id": "interview-jinan-urban-inspection",
+      "kind": "interview",
+      "tags": ["jinan", "urban", "missing-timeliness"],
+      "text": "济南市城管部门计划开展城区治理巡查，作业区域为济南市历下区泉城路及周边主干道，每周3次，发现占道经营等问题需交付问题清单与标注影像，由历下区属地部门处置。",
+      "expected_scenario": "urban_governance_inspection",
+      "expected_fields": {"department_alias": "城管部门", "jurisdiction_id": "济南市", "task_objects": ["主干道"], "area_description": "济南市历下区泉城路及周边主干道", "frequency": "每周3次", "expected_outputs": ["问题清单", "标注影像"], "stakeholders": ["历下区属地部门"], "business_problem": "发现占道经营等问题"},
+      "expected_missing": ["timeliness_requirement"]
+    },
+    {
+      "case_id": "interview-jinan-flood-control",
+      "kind": "interview",
+      "tags": ["jinan", "emergency", "missing-constraints"],
+      "text": "因汛期水位上涨、堤防风险增大，济南市应急部门计划对小清河济南段开展无人机防汛巡查，作业对象为河道堤防与沿线风险点，30分钟内输出灾情快报与现场影像，由应急部门牵头、属地防汛单位处置。",
+      "expected_scenario": "emergency_flood_control",
+      "expected_fields": {"department_alias": "应急部门", "jurisdiction_id": "济南市", "task_objects": ["河道堤防", "沿线风险点"], "area_description": "小清河济南段", "timeliness_requirement": "30分钟内", "expected_outputs": ["灾情快报", "现场影像"], "stakeholders": ["应急部门", "属地防汛单位"], "business_problem": "汛期水位上涨、堤防风险增大"},
+      "expected_missing": ["constraints"]
+    },
+    {
+      "case_id": "interview-jinan-bridge-inspection",
+      "kind": "interview",
+      "tags": ["jinan", "infrastructure", "missing-frequency"],
+      "text": "因汛期后桥梁需全面隐患排查，济南市市政部门计划对小清河上三座跨河桥梁开展无人机巡检，作业区域为桥梁及上下游河道，交付缺陷清单与定位影像，由桥梁权属单位复核。",
+      "expected_scenario": "infrastructure_inspection",
+      "expected_fields": {"department_alias": "市政部门", "jurisdiction_id": "济南市", "task_objects": ["跨河桥梁"], "area_description": "小清河上三座跨河桥梁", "expected_outputs": ["缺陷清单", "定位影像"], "stakeholders": ["桥梁权属单位"], "business_problem": "汛期后桥梁需全面隐患排查"},
+      "expected_missing": ["frequency"]
+    }
+
   ]
 }
