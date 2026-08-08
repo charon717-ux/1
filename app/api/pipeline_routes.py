@@ -29,7 +29,11 @@ router = APIRouter(prefix="/api/pipeline", tags=["requirement-pipeline"])
         403: {"description": "实时语义分析未获服务端授权"},
         404: {"description": "抽取出的需求草稿不存在"},
         409: {"description": "访谈会话已处于完成态，无法重复收尾"},
-        422: {"description": "请求体校验失败（空白/超长需求文本、超过 5 条、未知字段、内容被安全网关拒绝）"},
+        422: {
+            "description": (
+                "请求体校验失败（空白/超长需求文本、超过 5 条、未知字段、内容被安全网关拒绝）"
+            )
+        },
         503: {
             "description": "真实模型 Provider 未正确配置（无法执行实时语义分析）",
         },

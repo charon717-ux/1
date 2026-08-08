@@ -33,6 +33,7 @@ from app.services.knowledge import KnowledgeRetrievalService
 from app.services.readiness import DatabaseReadinessProbe, ReadinessProbe
 from app.services.requirement_pipeline_service import RequirementPipelineService
 from app.services.requirement_relation_service import RequirementRelationService
+from app.services.web_search_service import WebSearchService
 
 
 def get_readiness_probe() -> ReadinessProbe:
@@ -105,9 +106,16 @@ def get_requirement_relation_service(
     )
 
 
+def get_web_search_service(
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> WebSearchService:
+    return WebSearchService(settings)
+
+
 def get_hybrid_conflict_analysis_service(
     session: Annotated[AsyncSession, Depends(get_db_session)],
     settings: Annotated[Settings, Depends(get_app_settings)],
+    web_search: Annotated[WebSearchService, Depends(get_web_search_service)],
 ) -> HybridConflictAnalysisService:
     return HybridConflictAnalysisService(
         relation_service=RequirementRelationService(
@@ -115,6 +123,7 @@ def get_hybrid_conflict_analysis_service(
         ),
         settings=settings,
         knowledge_service=get_knowledge_service(session, settings),
+        web_search_service=web_search,
     )
 
 

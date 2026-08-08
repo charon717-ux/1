@@ -63,6 +63,7 @@ from app.services.interviews import InterviewService
 from app.services.relation_report_provider import build_in_memory_report_provider
 from app.services.requirement_pipeline_service import RequirementPipelineService
 from app.services.requirement_relation_service import RequirementRelationService
+from app.services.web_search_service import FakeWebSearchService
 from tests.helpers.agents import complete_requirement, fact
 
 # Test-only scenario control. This state and the control endpoints below are
@@ -94,6 +95,7 @@ class ScenarioHybridService(HybridConflictAnalysisService):
             llm_client_factory=real._llm_client_factory,
             injection_detector=real._injection,
             policy_version_provider=real._policy_version_provider,
+            web_search_service=real._web_search_service,
         )
 
     async def analyze(
@@ -444,12 +446,14 @@ def build_app() -> FastAPI:
         embedding_provider="fake",
         reranker_provider="none",
         allow_live_semantic_analysis=False,
+        allow_web_search=True,
     )
     repository = seed_repository()
 
     service = HybridConflictAnalysisService(
         relation_service=RequirementRelationService(requirement_repository=repository),
         settings=settings,
+        web_search_service=FakeWebSearchService(allow_web_search=True),
     )
     app = create_app(settings)
     app.dependency_overrides[get_hybrid_conflict_analysis_service] = lambda: service

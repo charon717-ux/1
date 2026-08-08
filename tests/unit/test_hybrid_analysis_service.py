@@ -348,3 +348,81 @@ async def test_include_information_gaps_false_filters_gap_issues() -> None:
         HybridConflictAnalysisRequest(requirement_ids=ids, include_information_gaps=False)
     )
     assert all(issue.get("relation_type") != "information_gap" for issue in response.issues)
+
+
+# --------------------------------------------------------------------------- #
+# P2-6B web search tool registration gate
+# --------------------------------------------------------------------------- #
+class _RecordingWebSearchService:
+    def __init__(self) -> None:
+        self.calls: int = 0
+
+    async def search(self, args: object) -> object:
+        self.calls += 1
+        return None
+
+
+def _service_with_web_search(
+    relation_service: RequirementRelationService,
+    settings: Settings,
+    *,
+    web_search_service: object | None,
+) -> HybridConflictAnalysisService:
+    return HybridConflictAnalysisService(
+        relation_service=relation_service,
+        settings=settings,
+        web_search_service=web_search_service,  # type: ignore[arg-type]
+    )
+
+
+async def test_web_search_tool_not_registered_when_server_disallows() -> None:
+    relation_service, _, _ = await seeded_relation_service()
+    service = _service_with_web_search(
+        relation_service,
+        fake_settings(allow_web_search=False),
+        web_search_service=_RecordingWebSearchService(),
+    )
+    registry = service._build_tool_registry(
+        HybridConflictAnalysisRequest(requirement_ids=["r1", "r2"], enable_policy_evidence=True)
+    )
+    assert "search_web" not in registry.names()
+
+
+async def test_web_search_tool_not_registered_when_policy_evidence_off() -> None:
+    relation_service, _, _ = await seeded_relation_service()
+    service = _service_with_web_search(
+        relation_service,
+        fake_settings(allow_web_search=True),
+        web_search_service=_RecordingWebSearchService(),
+    )
+    registry = service._build_tool_registry(
+        HybridConflictAnalysisRequest(requirement_ids=["r1", "r2"])
+    )
+    assert "search_web" not in registry.names()
+
+
+async def test_web_search_tool_registered_only_when_both_gates_pass() -> None:
+    relation_service, _, _ = await seeded_relation_service()
+    service = _service_with_web_search(
+        relation_service,
+        fake_settings(allow_web_search=True),
+        web_search_service=_RecordingWebSearchService(),
+    )
+    registry = service._build_tool_registry(
+        HybridConflictAnalysisRequest(requirement_ids=["r1", "r2"], enable_policy_evidence=True)
+    )
+    assert "search_web" in registry.names()
+    assert "search_policy_evidence" not in registry.names()  # no knowledge service
+
+
+async def test_web_search_tool_absent_without_an_injected_service() -> None:
+    relation_service, _, _ = await seeded_relation_service()
+    service = _service_with_web_search(
+        relation_service,
+        fake_settings(allow_web_search=True),
+        web_search_service=None,
+    )
+    registry = service._build_tool_registry(
+        HybridConflictAnalysisRequest(requirement_ids=["r1", "r2"], enable_policy_evidence=True)
+    )
+    assert "search_web" not in registry.names()

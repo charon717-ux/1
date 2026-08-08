@@ -37,6 +37,12 @@ class Settings(BaseSettings):
     # ``false`` (default) means the hybrid API refuses live semantic analysis
     # with a stable configuration error instead of silently falling back.
     allow_live_semantic_analysis: bool = False
+    # Runtime web search over public .gov.cn sources (P2-6B). Off by default:
+    # outbound HTTP to government sites is an external call and must be
+    # explicitly enabled.
+    allow_web_search: bool = False
+    web_search_timeout_seconds: float = Field(default=30.0, gt=0.0, le=60.0)
+    web_search_max_bytes: int = Field(default=5 * 1024 * 1024, ge=1, le=20 * 1024 * 1024)
     embedding_provider: Literal["fake", "openai_compatible"] = "fake"
     embedding_model: str = "fake-hash-embedding-v1"
     embedding_dimensions: int = Field(default=16, ge=4, le=4_096)

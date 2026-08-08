@@ -21,13 +21,13 @@
 
 | 门禁 | 结果 |
 |---|---|
-| pytest | 582 passed |
+| pytest | 609 passed |
 | ruff check / format | 通过 |
-| mypy（`app scripts conftest.py`） | **163 文件 0 错** |
+| mypy（`app scripts conftest.py`） | **168 文件 0 错** |
 | 密钥扫描 / 前后端契约 | 通过，无漂移 |
 | eslint / vitest / build | 通过 / 229 passed / green |
 | Mock E2E | 13/13 |
-| **Real E2E（默认配置）** | **15/15（42.7s）** |
+| **Real E2E（默认配置）** | **15/15（39.7s）** |
 
 ## 3. 已完成修复（无需重做）
 
@@ -45,13 +45,14 @@
 
 | 愿景环节 | 现状 |
 |---|---|
-| ① 自然语言对话输入 | ⚠️ 后端 `/api/interviews` 访谈子系统完整（LLM 对话→需求草稿→确认，5 路由已注册 [app/main.py](app/main.py)），但**前端无访谈页**（App.tsx 仅 home/workspace/files/evaluation/safety）。现工作台入口是「选场景 + 结构化参数」，不是「聊需求」 |
-| ② 联网搜索 | ❌ 无。运行时仅 LLM 客户端用 httpx；政策是离线语料（快照 + sha256 锁） |
+| ① 自然语言对话输入 | ✅ P2-6A 工作台「自然语言对话」tab（一条龙抽取→冲突→证据→报告） |
+| ② 联网搜索 | ✅ P2-6B `search_web` 工具（公开 .gov.cn + 来源校验 + 缓存，`LARA_ALLOW_WEB_SEARCH` 门控） |
 | ③ 政策库检索 | ✅ Phase 4A 完整（证据链 + 适用性 + 页码定位） |
 | ④ 分析回答 | ✅ 9 节点 HybridConflictWorkflow + 人类评审 |
-| ⑤ 报告导出 Word/Excel | ❌ 无。仅有 Excel **导入**（UploadPage），无导出 |
+| ⑤ 报告导出 Word/Excel | ✅ P1 已交付（导出按钮复用；详见 P1 完成记录） |
 
-**结论**：核心智能已就位约 8 成；剩余工作量全在「入口（对话 UI）、出口（报告导出）、串联（一条龙）、联网搜索」。
+**结论**：产品愿景全部环节已闭环。剩余可做：语义精确率优化（P2-10，限时）、演示脚本/PPT 更新、
+真实模型评测补济南场景。
 
 ### P0 — 数据侧（✅ 已完成 2026-08-08）
 
@@ -85,8 +86,19 @@
      - 后端：`app/schemas/pipeline.py`、`app/services/requirement_pipeline_service.py`、`app/api/pipeline_routes.py`；`InterviewService` 新增 `single_shot=True`（不追问、缺省字段 defer 后确认，`auto_complete`）；E2E harness 用镜像仓库把抽取草稿写进共享需求仓库（复现 SQL 同表语义）。
      - 前端：`src/api/pipeline.ts`（`runPipeline` + `splitRequirementBlocks`）；`Composer` 真实后端新增「自然语言对话」tab（`#ws-pipeline-text`，多条用空行分隔）；`AgentWorkspace.handleSubmit` pipeline 分支复用 `startRun/completeRun` 状态机，`pipelineSource` 标记禁止错误重跑。报告导出按钮直接复用。
      - 测试：后端 +9（pytest 573→582）、前端 +8（vitest 221→229）、Real E2E +1（`pipeline-real.spec.ts`，15/15）。fake 抽取模型标题补动作词「开展」，使 E2E/demo 出 `completed`。
-   - **P2-6B（后续）**：运行时 WebSearch 工具（仅公开 .gov.cn + 来源校验 + 缓存），最后且看时间。
-9. **联网搜索（最终愿景，最后）**：运行时 WebSearch 工具，仅公开 .gov.cn 源 + 来源校验 + 缓存（复用 snapshot/锁机制）。边界：仅公开数据。
+   - **P2-6B ✅ 已完成 2026-08-08**：运行时 WebSearch 工具（`search_web`，语义智能体第二证据工具）。
+     - 后端：`app/security/web_fetch.py`（异步 SSRF 防护 + 有界抓取 + 文本抽取，从快照管线提取）；
+       `app/services/web_search_service.py`（真实 + Fake）；`app/tools/web_search_tool.py`；
+       `app/prompts/semantic_conflict_v3.py`（双证据工具指引）；`allow_web_search` 门控（默认关）。
+     - 发现机制：对 `phase8_sources.json` 清单做字符 bigram 重叠评分（无分词库、确定性、诚实）；
+       抓取经 SSRF 校验 + 5MB 上限；`data/public/web_search/` 缓存（raw/ + processed/ + sha256 index）。
+     - 管线：无独立客户端开关，联网搜索随 `enable_policy_evidence` + 服务端 `allow_web_search` 注册；
+       响应 `web_search_used` 据 agent_trace 如实报告（代码评审收敛：移除易误导的
+       `enable_web_search` 请求字段）。
+     - 测试：后端 +31（pytest 582→613）、mypy 163→168 文件；前端无改动；Real E2E 15/15（harness 注入 Fake）。
+     - 详见 `docs/phase-p2-6b-web-search.md`。现场演示需管理员显式 `LARA_ALLOW_WEB_SEARCH=true`。
+9. **~~联网搜索（最终愿景，最后）~~ ✅ 已由 P2-6B 完成**：运行时 WebSearch 工具，仅公开 .gov.cn 源 +
+   来源校验 + 缓存（复用 snapshot/锁机制）。边界：仅公开数据。
 10. **Phase 4B 语义冲突精确率优化**：确定性层已达 P=1.000/R=0.513，语义层是提升空间。**限时 1–2 天，无明确提升即止损**。
 11. **~~桌面壳（Tauri/Electron）~~ 已砍**：答辩用浏览器演示即可，打包不改变作品实质；仅当需要「单机可交付」再启用。
 
@@ -102,10 +114,11 @@
 3. 演示脚本/PPT 对齐（依赖 1、2 的形态）
 4. 评测补济南场景（数据侧已就绪）
 5. 语义精确率优化（限时 1–2 天）
-6. 对话入口 + 联网搜索（最终愿景，最后且看时间）
+6. ~~对话入口 + 联网搜索（最终愿景）~~ ✅ 已由 P2-6A + P2-6B 完成
 ```
 
 > 若大赛截止 <2 周：砍掉 P2 第 8/9/10，报告导出只做 Excel 版。
+> （注：对话入口与联网搜索已提前完成，P2 剩余仅第 10 项语义精确率优化。）
 
 ## 5. 关键约束（不可违反）
 
@@ -149,5 +162,6 @@ npm.cmd run test:e2e:real   # 14 条 —— 见坑 #1
 - 前端契约/工作台：`docs/frontend-f2-api-contract.md`、`docs/frontend-f2-policy-contract.md`
 - 评测：`docs/deepseek-v4-flash-real-evaluation-v1.3.md`、`docs/real-model-evaluation-status.md`
 - 对话入口/一条龙：`docs/phase-p2-6a-requirement-pipeline.md`
+- 联网搜索：`docs/phase-p2-6b-web-search.md`
 - 演示：`docs/demo-script.md`、`docs/demo-conversation-templates.md`
 - 数据边界：`docs/data-policy.md`、`docs/security.md`

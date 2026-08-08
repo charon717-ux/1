@@ -60,3 +60,6 @@ class RequirementPipelineResponse(StrictModel):
     sessions: list[InterviewSession] = Field(default_factory=list)
     analysis: HybridConflictAnalysisResponse
     notes: list[str] = Field(default_factory=list)
+    # P2-6B: whether the run actually used the runtime web search tool (looked up
+    # via the agent tool trace). Always false when web search was not registered.
+    web_search_used: bool = False

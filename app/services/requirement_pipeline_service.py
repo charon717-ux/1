@@ -75,6 +75,11 @@ class RequirementPipelineService:
                 include_information_gaps=True,
             )
         )
+        # Truthful accounting: whether the runtime web search tool actually fired
+        # during this run (looked up via the agent tool trace). Web search rides
+        # on enable_policy_evidence + server-side LARA_ALLOW_WEB_SEARCH; the
+        # client has no separate toggle, so we only ever report what happened.
+        web_search_used = any(record.tool_name == "search_web" for record in analysis.agent_trace)
         return RequirementPipelineResponse(
             pipeline_id=f"pip-{uuid4().hex[:16]}",
             created_at=utc_now(),
@@ -83,4 +88,5 @@ class RequirementPipelineService:
             sessions=sessions,
             analysis=analysis,
             notes=notes,
+            web_search_used=web_search_used,
         )

@@ -28,7 +28,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from app.llm.base import LLMClient, LLMRequest, LLMResponse, ModelInvocationError
-from app.prompts.semantic_conflict_v2 import (
+from app.prompts.semantic_conflict_v3 import (
     PROMPT_VERSION,
     SYSTEM_PROMPT,
     build_user_prompt,
@@ -92,7 +92,7 @@ def _parse_action(parsed: dict[str, Any]) -> AgentActionType | None:
 
 class SemanticConflictAgent:
     agent_name = "semantic_conflict_agent"
-    allowed_tools: tuple[str, ...] = ("search_policy_evidence",)
+    allowed_tools: tuple[str, ...] = ("search_policy_evidence", "search_web")
 
     def __init__(
         self,
@@ -212,7 +212,7 @@ class SemanticConflictAgent:
 
             if state == _STATE_TOOL:
                 tool_calls += 1
-                ok, refs, sufficient, policy_evidence, record = await self._call_tool(
+                ok, refs, sufficient, policy_evidence, record, output = await self._call_tool(
                     last_parsed, as_of
                 )
                 tool_records.append(record)
@@ -221,7 +221,7 @@ class SemanticConflictAgent:
                     evidence_sufficient = sufficient
                     policy_evidence_refs = policy_evidence
                     prior_tool_results = self._summarize_tool(
-                        record, refs, sufficient, policy_evidence
+                        record, refs, sufficient, policy_evidence, raw_output=output
                     )
                 state = _STATE_LLM  # the model must now issue FINAL_DECISION
                 continue
@@ -289,7 +289,14 @@ class SemanticConflictAgent:
 
     async def _call_tool(
         self, parsed: dict[str, Any] | None, as_of: datetime | None
-    ) -> tuple[bool, list[EvidenceReference], bool, list[EvidenceReferenceV2], ToolExecutionRecord]:
+    ) -> tuple[
+        bool,
+        list[EvidenceReference],
+        bool,
+        list[EvidenceReferenceV2],
+        ToolExecutionRecord,
+        object | None,
+    ]:
         if not isinstance(parsed, dict):
             parsed = {}
         tool_name = parsed.get("tool")
@@ -301,7 +308,7 @@ class SemanticConflictAgent:
                 latency_ms=0,
                 status=ToolResultStatus.REJECTED,
             )
-            return False, [], False, [], record
+            return False, [], False, [], record, None
         args = dict(parsed.get("args", {}) or {})
         if as_of is not None and "effective_at" not in args:
             args["effective_at"] = as_of.date()
@@ -315,16 +322,16 @@ class SemanticConflictAgent:
                 latency_ms=0,
                 status=ToolResultStatus.ERROR,
             )
-            return False, [], False, [], record
+            return False, [], False, [], record, None
         if output is None:
-            return False, [], False, [], record
+            return False, [], False, [], record, None
         refs = list(getattr(output, "evidence", []) or [])
         sufficient = bool(getattr(output, "has_sufficient_evidence", False))
         # Phase 4A: attach the page/version-aware references when the tool
         # produced them (requires an injected PolicyVersionProvider). Legacy
         # output simply has an empty list here.
         policy_evidence = list(getattr(output, "policy_evidence", []) or [])
-        return True, refs, sufficient, policy_evidence, record
+        return True, refs, sufficient, policy_evidence, record, output
 
     def _finalize(
         self,
@@ -474,9 +481,27 @@ class SemanticConflictAgent:
         refs: list[EvidenceReference],
         sufficient: bool,
         policy_evidence: list[EvidenceReferenceV2] | None = None,
+        *,
+        raw_output: object | None = None,
     ) -> str:
         if record.status.value != "success":
             return f"工具 {record.tool_name} 执行失败：{record.error_code}"
+        # P2-6B: the web search tool returns WebSearchOutput (results, status)
+        # rather than EvidenceReference lists — summarize its hits truthfully.
+        if record.tool_name == "search_web":
+            status = getattr(raw_output, "status", None) or "none"
+            hits = list(getattr(raw_output, "results", []) or [])
+            lines = [
+                f"工具 {record.tool_name} 检索状态={status}，命中 {len(hits)} 条 .gov.cn 来源。"
+            ]
+            for hit in hits[:3]:
+                title = getattr(hit, "title", "")
+                url = getattr(hit, "url", "")
+                snippet = (getattr(hit, "snippet", "") or "")[:120]
+                lines.append(f"- {title}（{url}）{snippet}")
+            if not hits:
+                lines.append("未检索到匹配的政府网站内容。")
+            return "\n".join(lines)
         v2 = len(policy_evidence or [])
         lines = [
             f"工具 {record.tool_name} 返回 {len(refs)} 条证据（其中 {v2} 条带页码/版本标注），"

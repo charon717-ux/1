@@ -59,6 +59,7 @@ from app.services.requirement_relation_service import (
     RequirementRelationError,
     RequirementRelationService,
 )
+from app.services.web_search_service import WebSearchServiceProtocol
 from app.tools import ToolRegistry
 from app.tools.completeness_tool import (
     CompletenessOutput,
@@ -66,6 +67,7 @@ from app.tools.completeness_tool import (
 )
 from app.tools.deterministic_relations_tool import AnalyzeDeterministicRelationsTool
 from app.tools.policy_evidence_tool import SearchPolicyEvidenceTool
+from app.tools.web_search_tool import WebSearchTool
 
 #: Phase-2 error codes that must surface as HTTP errors, not business states.
 _PHASE2_ERROR_STATUS: dict[str, tuple[int, str]] = {
@@ -95,6 +97,7 @@ class HybridConflictAnalysisService:
         llm_client_factory: Callable[[], LLMClient] | None = None,
         injection_detector: PromptInjectionDetector | None = None,
         policy_version_provider: PolicyVersionProvider | None = None,
+        web_search_service: WebSearchServiceProtocol | None = None,
     ) -> None:
         self._relation_service = relation_service
         self._settings = settings
@@ -105,6 +108,9 @@ class HybridConflictAnalysisService:
         self._policy_version_provider = policy_version_provider
         self._llm_client_factory = llm_client_factory
         self._injection = injection_detector or PromptInjectionDetector()
+        # Optional P2-6B wiring. When None (or web search not authorized), the
+        # search_web tool is simply not registered — the agent never learns of it.
+        self._web_search_service = web_search_service
 
     # ------------------------------------------------------------------ #
     # public entrypoint
@@ -232,6 +238,12 @@ class HybridConflictAnalysisService:
                     version_provider=self._policy_version_provider,
                 )
             )
+        if (
+            payload.enable_policy_evidence
+            and self._settings.allow_web_search
+            and self._web_search_service is not None
+        ):
+            registry.register(WebSearchTool(self._web_search_service))
         return registry
 
     # ------------------------------------------------------------------ #
