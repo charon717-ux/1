@@ -21,6 +21,7 @@ test-results/
 *.tsbuildinfo
 .playwright-cli/
 output/playwright/
+frontend/.visual-acceptance/
 
 # Environment and secrets
 .env

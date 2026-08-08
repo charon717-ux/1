@@ -639,3 +639,29 @@ textarea:focus, select:focus, input:focus-visible { border-color: var(--accent);
   .pe-applicability__dims { grid-template-columns: 1fr; }
   .pe-group__version { padding-left: 8px; }
 }
+
+/* ---- P1-1 visual acceptance: accessibility polish ---- */
+/* Keyboard focus: consistent accent ring on non-input interactive controls
+   (nav items, result tabs, card buttons, drawer close). Inputs keep their own
+   border + ring style above. */
+button:focus-visible,
+a:focus-visible,
+[role="tab"]:focus-visible,
+[role="button"]:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Respect the OS reduced-motion preference: collapse decorative animations and
+   transitions so the workbench stays usable for motion-sensitive users. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
