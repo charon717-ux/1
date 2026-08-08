@@ -8,7 +8,9 @@
 - **分支**：`codex/frontend-f2.5-unified-workbench`（工作区干净）；主分支 `phase-03-hybrid-conflict-agent`
 - **项目**：第八届中国研究生AI创新大赛 · **济南地方赛道**（13+34 产业链、中国算谷、低空经济、智能网联、工业大模型）
 - **最近提交**（`git log --oneline -6`）：
-  - `e45f974` fix(e2e): stabilize real E2E with workers:1 and fix mypy in e2e backend ← **本次修复已提交**
+  - `4a6ca69` docs: add continuation handoff (NEXT-STEPS) + AGENTS entry point ← **P0 交接已提交**
+  - `7d3afbe` feat(data): seed Jinan/Shandong policy corpus + policy-evidence backfill ← **P0 数据侧已提交**
+  - `e45f974` fix(e2e): stabilize real E2E with workers:1 and fix mypy in e2e backend
   - `aec60d9` feat(frontend): unify task and agent workbench
   - `e3930c2` docs: mark F2.4 CLOSED with Real-backend policy E2E validation
   - `b687061` test(frontend): F2.4 Real-backend E2E (A-G) + candidate_relations wiring
@@ -19,9 +21,9 @@
 
 | 门禁 | 结果 |
 |---|---|
-| pytest | 556 passed |
+| pytest | 561 passed |
 | ruff check / format | 通过 |
-| mypy（`app scripts conftest.py`） | **155 文件 0 错** |
+| mypy（`app scripts conftest.py`） | **156 文件 0 错** |
 | 密钥扫描 / 前后端契约 | 通过，无漂移 |
 | eslint / vitest / build | 通过 / 213 passed / green |
 | Mock E2E | 13/13 |
@@ -34,6 +36,22 @@
 - **C 盘应急**：曾 0 字节，清 npm/pip/Temp 缓存后恢复到 4.5GB（详见 §7）。
 
 ## 4. 剩余工作（按优先级）
+
+### 最终愿景（产品形态，2026-08-08 对齐）
+
+> **对话式需求工程系统**：用户在对话框用自然语言提出需求 → 智能体对话澄清（访谈）→ 联网搜索 + 政策库检索 → 多智能体冲突/依赖分析 → 输出分析结论 + Word/Excel 报告。
+
+**现状 vs 愿景差距**（已核实代码）：
+
+| 愿景环节 | 现状 |
+|---|---|
+| ① 自然语言对话输入 | ⚠️ 后端 `/api/interviews` 访谈子系统完整（LLM 对话→需求草稿→确认，5 路由已注册 [app/main.py](app/main.py)），但**前端无访谈页**（App.tsx 仅 home/workspace/files/evaluation/safety）。现工作台入口是「选场景 + 结构化参数」，不是「聊需求」 |
+| ② 联网搜索 | ❌ 无。运行时仅 LLM 客户端用 httpx；政策是离线语料（快照 + sha256 锁） |
+| ③ 政策库检索 | ✅ Phase 4A 完整（证据链 + 适用性 + 页码定位） |
+| ④ 分析回答 | ✅ 9 节点 HybridConflictWorkflow + 人类评审 |
+| ⑤ 报告导出 Word/Excel | ❌ 无。仅有 Excel **导入**（UploadPage），无导出 |
+
+**结论**：核心智能已就位约 8 成；剩余工作量全在「入口（对话 UI）、出口（报告导出）、串联（一条龙）、联网搜索」。
 
 ### P0 — 数据侧（✅ 已完成 2026-08-08）
 
@@ -53,20 +71,36 @@
    - **slug/GB 码双命名约定缺口**：知识库/需求用 slug（`jinan`/`national`…），适用性判定只认 GB 码 → slug 查询对全部政策证据判 `jurisdiction_mismatch`。已在 `query_context_from_jurisdiction_id` 加 `_JURISDICTION_SLUG_CODES` 映射（`app/services/policy_applicability.py`），济南链路现返回 `applicable`。新增 5 个单测。
    - 验证：jinan 查询 `/api/policy-evidence/search` → 命中济南办法（applicable/effective 2026-03-01）+ 实施方案（applicable），解读正确标 missing_metadata。
 
-### P1 — 产品收尾
+### P1 — 产品收尾（必做，演示直接相关）
 
-3. **人工视觉验收 F2.5 统一工作台**：桌面形态、视觉质量（勿做成模板感）、对照 5 个真实场景走一遍。相关：`frontend/src/features/AgentWorkspace/`、`frontend/src/fixtures/realApiScenarios.ts`。
-4. **演示脚本/PPT 更新到 F2.5**：`docs/demo-script.md` 已有，需对齐当前工作台 + 现场演示流程 + 一句话卖点（济南专项叙事）。
-5. **真实模型评测补济南专项场景**：基于 `docs/deepseek-v4-flash-real-evaluation-v1.3.md` 的方法，加济南场景样例。
+4. **人工视觉验收 F2.5 统一工作台**：桌面形态、视觉质量（勿做成模板感）、对照 5 个真实场景走一遍。相关：`frontend/src/features/AgentWorkspace/`、`frontend/src/fixtures/realApiScenarios.ts`。
+5. **报告导出 Word/Excel（新功能，并进 P1）**：`python-docx` + `openpyxl` 生成「需求清单 / 冲突结论 / 政策证据」报告；新增下载端点 + 前端导出按钮。现状为 0 产出（仅有 Excel 导入）。**须在演示脚本对齐之前做**（演示脚本内容依赖报告章节形态）。
+6. **演示脚本/PPT 更新到 F2.5**：`docs/demo-script.md` 对齐当前工作台 + 现场演示流程 + 一句话卖点（济南专项叙事）。收尾动作改为「下载 Word/Excel 报告」。
+7. **真实模型评测补济南专项场景**：基于 `docs/deepseek-v4-flash-real-evaluation-v1.3.md` 的方法，加济南场景样例。
 
-### P2 — 可选（决定名次上限）
+### P2 — 看时间（按序，时间紧则砍）
 
-6. **Phase 4B 语义冲突精确率优化**：确定性层已达 P=1.000/R=0.513，语义层是提升空间。
-7. **桌面壳**（Tauri/Electron）打包单机可演示。
+8. **对话入口 + 一条龙串联（最终愿景核心）**：前端访谈页（或并入工作台）+ `interview → agent-run → policy-evidence → report` 自动串联；把「选场景」入口换成「聊需求」。
+9. **联网搜索（最终愿景，最后）**：运行时 WebSearch 工具，仅公开 .gov.cn 源 + 来源校验 + 缓存（复用 snapshot/锁机制）。边界：仅公开数据。
+10. **Phase 4B 语义冲突精确率优化**：确定性层已达 P=1.000/R=0.513，语义层是提升空间。**限时 1–2 天，无明确提升即止损**。
+11. **~~桌面壳（Tauri/Electron）~~ 已砍**：答辩用浏览器演示即可，打包不改变作品实质；仅当需要「单机可交付」再启用。
 
 ### 机器环境（待办）
 
-8. **C 盘"大头"排查**：用户此前要求「再查大头」未完成——报告 C 盘 ~94GB 被哪些目录占用（已清：Temp 886M / npm-cache 655M / pip 321M / Roaming npm 711M）。
+12. **C 盘"大头"排查**：用户此前要求「再查大头」未完成——报告 C 盘 ~94GB 被哪些目录占用（已清：Temp 886M / npm-cache 655M / pip 321M / Roaming npm 711M）。
+
+### 建议执行顺序
+
+```
+1. 视觉验收 F2.5（快，先摸底）
+2. 报告导出 Word/Excel（新功能，并进 P1）
+3. 演示脚本/PPT 对齐（依赖 1、2 的形态）
+4. 评测补济南场景（数据侧已就绪）
+5. 语义精确率优化（限时 1–2 天）
+6. 对话入口 + 联网搜索（最终愿景，最后且看时间）
+```
+
+> 若大赛截止 <2 周：砍掉 P2 第 8/9/10，报告导出只做 Excel 版。
 
 ## 5. 关键约束（不可违反）
 
