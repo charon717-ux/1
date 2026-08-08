@@ -441,6 +441,13 @@ textarea:focus, select:focus, input:focus-visible { border-color: var(--accent);
 .ws-review-banner strong { display: block; margin-bottom: 4px; font-size: 12px; }
 .ws-review-banner p { margin: 0; font-size: 11px; line-height: 1.6; }
 
+.ws-export-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fbfcfb; font-size: 12px; }
+.ws-export-bar > span { color: var(--muted); font-weight: 800; }
+.ws-export-bar button { border: 1px solid #16745d; border-radius: 6px; background: #fff; color: #0b624b; padding: 5px 10px; cursor: pointer; font-size: 12px; }
+.ws-export-bar button:hover:not(:disabled) { background: #eef8f4; }
+.ws-export-bar button:disabled { color: #75817c; border-color: #c9d0cd; cursor: not-allowed; }
+.ws-export-error { color: var(--danger); font-size: 11px; }
+
 .ws-mock-badge { display: inline-block; padding: 2px 7px; border-radius: 6px; color: #805707; background: var(--warning-bg); border: 1px solid #ecd49a; font-size: 10px; font-weight: 800; }
 
 .ws-system-message { display: flex; gap: 9px; align-items: flex-start; max-width: 88%; margin-bottom: 16px; padding: 9px 12px; border-radius: 10px; font-size: 12px; line-height: 1.55; }

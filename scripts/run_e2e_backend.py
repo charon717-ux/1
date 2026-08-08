@@ -27,6 +27,7 @@ from fastapi import FastAPI, Request
 
 from app.api.dependencies import get_hybrid_conflict_analysis_service
 from app.api.policy_evidence_routes import get_policy_repository
+from app.api.report_routes import get_report_requirement_provider
 from app.config import Settings
 from app.main import create_app
 from app.repositories.requirements import InMemoryRequirementRepository
@@ -51,6 +52,7 @@ from app.schemas.semantic_conflict import (
     SemanticRelationType,
 )
 from app.services.hybrid_conflict_analysis_service import HybridConflictAnalysisService
+from app.services.relation_report_provider import build_in_memory_report_provider
 from app.services.requirement_relation_service import RequirementRelationService
 from tests.helpers.agents import complete_requirement, fact
 
@@ -409,6 +411,11 @@ def build_app() -> FastAPI:
         # the SQL-backed repository; this override is test-only.
         policy_repo = InMemoryPolicyRepository()
         app.dependency_overrides[get_policy_repository] = lambda: policy_repo
+        # P1-2 report export: resolve requirement texts from the same seeded
+        # in-memory repository so the "导出报告" button works end-to-end.
+        app.dependency_overrides[get_report_requirement_provider] = lambda: (
+            build_in_memory_report_provider(repository)
+        )
 
         @app.post("/api/e2e/__scenario")
         async def set_scenario(request: Request) -> dict[str, object]:
