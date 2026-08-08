@@ -212,6 +212,33 @@
       "jurisdiction_id": "national",
       "document_type": "regulatory_notice",
       "published_on": "2026-03-06"
+    },
+    {
+      "source_id": "jinan-low-altitude-implementation-2024",
+      "title": "济南市人民政府办公厅关于印发《济南市低空经济高质量发展实施方案》的通知",
+      "url": "https://www.jinan.gov.cn/col123498/art/2024/art_123498_4991278.html",
+      "jurisdiction_id": "jinan",
+      "document_type": "official_policy_release",
+      "published_on": "2024-11-06",
+      "effective_to": null
+    },
+    {
+      "source_id": "jinan-low-altitude-implementation-2024-interp",
+      "title": "政策解读：关于《济南市低空经济高质量发展实施方案》的解读",
+      "url": "https://www.jinan.gov.cn/col121799/art/2024/art_121799_4990533.html",
+      "jurisdiction_id": "jinan",
+      "document_type": "policy_interpretation",
+      "published_on": "2024-11-07",
+      "effective_to": null
+    },
+    {
+      "source_id": "shandong-low-altitude-implementation-roundup-2025",
+      "title": "日照、青岛、济南、枣庄市相继印发低空经济高质量发展实施方案",
+      "url": "https://jtt.shandong.gov.cn/art/2025/3/14/art_101906_10325364.html",
+      "jurisdiction_id": "shandong",
+      "document_type": "official_news",
+      "published_on": "2025-03-14",
+      "effective_to": null
     }
   ]
 }

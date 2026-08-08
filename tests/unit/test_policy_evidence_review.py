@@ -272,3 +272,44 @@ async def test_tool_legacy_path_has_empty_v2_without_provider() -> None:
     )
     assert output.policy_evidence == []
     assert output.status == "found"
+
+
+# --------------------------------------------------------------------------- #
+# query_context_from_jurisdiction_id: knowledge-corpus slug -> GB codes
+# --------------------------------------------------------------------------- #
+def test_query_context_maps_jinan_slug_to_gb_codes() -> None:
+    ctx = _ctx("jinan", date(2026, 8, 8))
+    assert ctx.country_codes == {"CN"}
+    assert ctx.province_codes == {"CN-37"}
+    assert ctx.city_codes == {"CN-37-3701"}
+
+
+def test_query_context_maps_national_slug_to_country_only() -> None:
+    ctx = _ctx("national", date(2026, 8, 8))
+    assert ctx.country_codes == {"CN"}
+    assert ctx.province_codes == set()
+    assert ctx.city_codes == set()
+
+
+def test_query_context_maps_shandong_slug_to_province() -> None:
+    ctx = _ctx("shandong", date(2026, 8, 8))
+    assert ctx.country_codes == {"CN"}
+    assert ctx.province_codes == {"CN-37"}
+    assert ctx.city_codes == set()
+
+
+def test_query_context_unknown_slug_falls_back_to_hyphen_split() -> None:
+    ctx = _ctx("CN-BJ", date(2026, 8, 8))
+    assert ctx.country_codes == {"CN"}
+    assert ctx.province_codes == {"CN-BJ"}
+    assert ctx.city_codes == set()
+
+
+def test_jinan_scope_applies_to_jinan_slug_query() -> None:
+    """A jinan-scoped policy version is APPLICABLE to a 'jinan' requirement."""
+    version = _version(province_codes=["CN-37"])
+    doc = uuid4()
+    hit = _hit(doc, page_start=3, page_end=4)
+    ref = build_evidence_reference_v2(hit, _Provider(version), _ctx("jinan", date(2026, 8, 8)))
+    assert ref.applicability.status is ApplicabilityStatus.APPLICABLE
+    assert ref.applicability.requires_human_review is False

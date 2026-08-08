@@ -42,16 +42,47 @@ class QueryContext:
     organization_scope: str | None = None
 
 
-def query_context_from_jurisdiction_id(jurisdiction_id: str, query_date: date) -> QueryContext:
-    """Build a :class:`QueryContext` from a hyphen-delimited jurisdiction id.
+#: Known knowledge-corpus jurisdiction slugs mapped to cumulative GB
+#: administrative-division codes. The corpus and requirement drafts identify
+#: regions by slug (``jinan``, ``national``, ``beijing`` ...), while
+#: applicability matching uses GB codes; this lookup bridges the two so a
+#: jinan-scoped policy applies to a ``jinan`` requirement without guessing.
+#: Unlisted slugs fall through to the legacy hyphen-split behaviour (the scope
+#: will not match and the evidence is flagged for review -- honest, not wrong).
+_JURISDICTION_SLUG_CODES: dict[str, str] = {
+    "national": "CN",
+    "shandong": "CN-37",
+    "jinan": "CN-37-3701",
+    "beijing": "CN-11-1101",
+    "tianjin-bonded": "CN-12-1201",
+    "shanghai": "CN-31-3101",
+    "chongqing": "CN-50-5001",
+    "guangdong": "CN-44",
+    "guangzhou": "CN-44-4401",
+    "zhanjiang": "CN-44-4408",
+    "zhongshan": "CN-44-4420",
+    "guizhou": "CN-52",
+    "hubei": "CN-42",
+    "henan": "CN-41",
+    "changzhou": "CN-32-3204",
+    "harbin": "CN-23-2301",
+    "wuhu": "CN-34-3402",
+}
 
-    Convention (cumulative codes): ``"CN"`` -> country ``CN``;
+
+def query_context_from_jurisdiction_id(jurisdiction_id: str, query_date: date) -> QueryContext:
+    """Build a :class:`QueryContext` from a jurisdiction identifier.
+
+    ``jurisdiction_id`` is either a known corpus slug (``jinan``, ``national``
+    ...) mapped via :data:`_JURISDICTION_SLUG_CODES`, or a hyphen-delimited GB
+    code. Convention (cumulative codes): ``"CN"`` -> country ``CN``;
     ``"CN-BJ"`` -> country ``CN`` + province ``CN-BJ``;
     ``"CN-BJ-HD"`` -> country ``CN`` + province ``CN-BJ`` + city ``CN-BJ-HD``.
     This lets a province-scoped policy match both province-level and
     city-level queries without guessing.
     """
-    parts = [p for p in jurisdiction_id.split("-") if p]
+    normalized = _JURISDICTION_SLUG_CODES.get(jurisdiction_id, jurisdiction_id)
+    parts = [p for p in normalized.split("-") if p]
     ctx = QueryContext(query_date=query_date)
     if not parts:
         return ctx

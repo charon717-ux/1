@@ -15,7 +15,6 @@ All endpoints are deterministic; none call a paid model. Missing data yields a
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -47,7 +46,6 @@ def get_policy_repository(
     return SqlAlchemyPolicyRepository(session)
 
 
-@asynccontextmanager
 async def get_policy_version_provider() -> AsyncIterator[SyncPolicyVersionProvider]:
     """Yield the synchronous DB-backed PolicyVersionProvider for the search tool.
 

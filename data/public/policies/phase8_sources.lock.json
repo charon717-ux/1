@@ -1,7 +1,7 @@
 {
   "corpus_id": "low-altitude-public-source-expansion",
   "corpus_version": "2.0.0",
-  "retrieved_on": "2026-07-20",
+  "retrieved_on": "2026-08-08",
   "sources": [
     {
       "source_id": "low-altitude-information-infrastructure-2026",
@@ -288,6 +288,39 @@
       "extracted_sha256": "9b24ccadbfa05c9908c8aee2ddadf6e81d431670665fcd3b552007a88668392e",
       "byte_count": 48424,
       "extracted_char_count": 1332
+    },
+    {
+      "source_id": "jinan-low-altitude-implementation-2024",
+      "source_url": "https://www.jinan.gov.cn/col123498/art/2024/art_123498_4991278.html",
+      "final_url": "https://www.jinan.gov.cn/col123498/art/2024/art_123498_4991278.html",
+      "filename": "jinan-low-altitude-implementation-2024.html",
+      "content_type": "text/html",
+      "sha256": "ac932746a931932042e067e0e02b07c1ee12b1a7c55425e82aacd1107f869e1c",
+      "extracted_sha256": "f4de6226e3de4d01cb63490c15880e4bc90b404006400a912a3e5e873159f531",
+      "byte_count": 27909,
+      "extracted_char_count": 5681
+    },
+    {
+      "source_id": "jinan-low-altitude-implementation-2024-interp",
+      "source_url": "https://www.jinan.gov.cn/col121799/art/2024/art_121799_4990533.html",
+      "final_url": "https://www.jinan.gov.cn/col121799/art/2024/art_121799_4990533.html",
+      "filename": "jinan-low-altitude-implementation-2024-interp.html",
+      "content_type": "text/html",
+      "sha256": "49b4243e61125d584fda68aa21cf1a4a8dd7614ba28ec2723376631eecea968c",
+      "extracted_sha256": "7426536fc4fc3efa7a1a4c6348fa35f529a58ddf912339d6fa139baa43206d6e",
+      "byte_count": 18354,
+      "extracted_char_count": 1766
+    },
+    {
+      "source_id": "shandong-low-altitude-implementation-roundup-2025",
+      "source_url": "https://jtt.shandong.gov.cn/art/2025/3/14/art_101906_10325364.html",
+      "final_url": "https://jtt.shandong.gov.cn/art/2025/3/14/art_101906_10325364.html",
+      "filename": "shandong-low-altitude-implementation-roundup-2025.html",
+      "content_type": "text/html",
+      "sha256": "dd9c6ea8a300d9d8cae1f6f7388c58ae0acfa118c4f254cb5c7e882de5ee1b10",
+      "extracted_sha256": "255d9e2dfcd75e9e63293f767e09821d3792160160563f9f0848135250693cd7",
+      "byte_count": 13865,
+      "extracted_char_count": 2083
     }
   ]
 }
