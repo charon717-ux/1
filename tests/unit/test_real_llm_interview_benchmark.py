@@ -55,7 +55,10 @@ async def test_real_llm_benchmark_scores_only_interview_cases_and_tracks_usage()
     assert metrics["prompt_cache_miss_tokens"].value == 1_260
     # These are deterministic outcomes of the *fake* extractor on the longer
     # Jinan texts (it under-extracts), not a statement about the real model.
-    assert metrics["field_accuracy_department_alias"].value == pytest.approx(0.9)
+    # v1.3 added the "济南市" prefix to the Jinan gold department_alias values
+    # (kept verbatim per prompt rule), which the under-extracting fake model
+    # cannot reproduce, so department_alias drops from 18/20 (0.9) to 17/20 (0.85).
+    assert metrics["field_accuracy_department_alias"].value == pytest.approx(0.85)
     assert metrics["missing_information_precision"].value == pytest.approx(18 / 35)
     assert all(result.input_excerpt is None for result in report.case_results)
     assert any("field:department_alias" in result.checks for result in report.case_results)
@@ -109,15 +112,28 @@ def test_jinan_interview_cases_are_internally_consistent() -> None:
             "emergency_flood_control",
             "infrastructure_inspection",
         }
+        # v1.4: business_problem is excluded from ``expected_fields`` (strict
+        # string match) because the prompt defines it as a free-form short
+        # summary. It is still a required template field and is always stated in
+        # the Jinan texts, so a perfect extractor fills it and ``predicted_missing``
+        # must NOT flag it. Build that "perfect extraction" here.
+        perfect_fields = dict(case.expected_fields)
+        perfect_fields["business_problem"] = "（自由简短摘要，文本中已给出）"
         output = ExtractedRequirementFields(
             scenario_type=case.expected_scenario,
             scenario_confidence=1.0,
-            **case.expected_fields,
+            **perfect_fields,
         )
         assert predicted_missing(output) == set(case.expected_missing)
         # Every flagged missing field must genuinely be required by the template.
         required = get_template_map()[case.expected_scenario].required_fields
         assert set(case.expected_missing) <= set(required)
+        # v1.4 contract: business_problem is required by the template but
+        # deliberately absent from expected_fields — it must never be marked as
+        # missing for these cases (the text always states a business problem).
+        assert "business_problem" in required
+        assert "business_problem" not in case.expected_fields
+        assert "business_problem" not in case.expected_missing
 
 
 @pytest.mark.asyncio
