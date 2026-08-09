@@ -1,21 +1,20 @@
-# NEXT-STEPS — 继续工作交接（2026-08-08）
+# NEXT-STEPS — 继续工作交接（2026-08-09）
 
 > 本文件是**自包含**的交接入口。新会话或其他智能体接手前，先读本文件 + `AGENTS.md`，再按需深入下文索引的文档。它记录「当前状态 → 已完成 → 剩余工作 → 约束 → 验证命令 → 已知坑」。
 >
-> **明日的剩余收尾清单见 `docs/TASKS-TOMORROW.md`**（演示脚本/PPT、济南场景评测、阈值实测、C 盘排查）。
+> **2026-08-09 收尾完成**：T1 演示脚本/PPT、T2 济南场景真实模型评测、T3 语义精确率阈值实测均已闭环（见 `docs/TASKS-TOMORROW.md`）。
 
 ## 1. 当前状态
 
 - **仓库**：`github.com/zhaowenbo1520/low-altitude-requirement-agent`（PRIVATE）
-- **分支**：`codex/frontend-f2.5-unified-workbench`（工作区干净）；主分支 `phase-03-hybrid-conflict-agent`
+- **分支**：`codex/frontend-f2.5-unified-workbench`（含今日未提交改动：T1/T2/T3 收尾 + 测试修正）；主分支 `phase-03-hybrid-conflict-agent`
 - **项目**：第八届中国研究生AI创新大赛 · **济南地方赛道**（13+34 产业链、中国算谷、低空经济、智能网联、工业大模型）
 - **最近提交**（`git log --oneline -4`）：
+  - `c75a3a8` docs: add TASKS-TOMORROW for 2026-08-09 remaining wrap-up
   - `b455b9e` docs: mark Phase 4B precision gate (P2-5) complete; correct remaining-work
   - `2bfc2ea` feat(websearch): P2-6B runtime .gov.cn web search tool ← **产品愿景闭环**
   - `cbdb3e7` feat(pipeline): P2-6A one-shot natural-language requirement pipeline
   - `748083a` fix(eval): P2-5 semantic-precision confidence gate
-  - `e3930c2` docs: mark F2.4 CLOSED with Real-backend policy E2E validation
-  - `b687061` test(frontend): F2.4 Real-backend E2E (A-G) + candidate_relations wiring
 
 ## 2. 基线体检结论（2026-08-08 全部实测通过）
 
@@ -53,8 +52,8 @@
 | ④ 分析回答 | ✅ 9 节点 HybridConflictWorkflow + 人类评审 |
 | ⑤ 报告导出 Word/Excel | ✅ P1 已交付（导出按钮复用；详见 P1 完成记录） |
 
-**结论**：产品愿景全部环节已闭环。剩余可做：演示脚本/PPT 更新、真实模型评测补济南场景、
-（付费门控的）语义精确率阈值实测——均非代码缺口。
+**结论**：产品愿景全部环节已闭环。2026-08-09 收尾的剩余可做项（演示脚本/PPT、济南场景评测、
+语义精确率阈值实测）均已闭环——均非代码缺口。
 
 ### P0 — 数据侧（✅ 已完成 2026-08-08）
 
@@ -76,10 +75,10 @@
 
 ### P1 — 产品收尾（必做，演示直接相关）
 
-4. **人工视觉验收 F2.5 统一工作台**：桌面形态、视觉质量（勿做成模板感）、对照 5 个真实场景走一遍。相关：`frontend/src/features/AgentWorkspace/`、`frontend/src/fixtures/realApiScenarios.ts`。
-5. **报告导出 Word/Excel（新功能，并进 P1）**：`python-docx` + `openpyxl` 生成「需求清单 / 冲突结论 / 政策证据」报告；新增下载端点 + 前端导出按钮。现状为 0 产出（仅有 Excel 导入）。**须在演示脚本对齐之前做**（演示脚本内容依赖报告章节形态）。
-6. **演示脚本/PPT 更新到 F2.5**：`docs/demo-script.md` 对齐当前工作台 + 现场演示流程 + 一句话卖点（济南专项叙事）。收尾动作改为「下载 Word/Excel 报告」。
-7. **真实模型评测补济南专项场景**：基于 `docs/deepseek-v4-flash-real-evaluation-v1.3.md` 的方法，加济南场景样例。
+4. **人工视觉验收 F2.5 统一工作台 ✅ 已完成 2026-08-08（P1-1）**：桌面形态、视觉质量（勿做成模板感）、对照 5 个真实场景走一遍。相关：`frontend/src/features/AgentWorkspace/`、`frontend/src/fixtures/realApiScenarios.ts`；报告见 `docs/visual-acceptance-f25.md`。
+5. **报告导出 Word/Excel ✅ 已完成 2026-08-08（P1-2）**：`python-docx` + `openpyxl` 生成「需求清单 / 冲突结论 / 政策证据」报告；新增下载端点 + 前端导出按钮。
+6. **演示脚本/PPT 更新到 F2.5 ✅ 已完成 2026-08-09（T1）**：`docs/demo-script.md` 对齐当前工作台 + 现场演示流程 + 一句话卖点（济南专项叙事）+ 联网搜索能力展示章节；补拍对话 tab/一条龙/导出截图。
+7. **真实模型评测补济南专项场景 ✅ 已完成 2026-08-09（T2）**：黄金集 v1.1→v1.4（新增 3 条济南案例 + 5 处标注修正 + business_problem 移出严格匹配）；真实模型（deepseek-v4-flash）21 条全跑 **17/21 逐项全过，ready**；剩余失败定位为标注选择分歧 + 采样噪声。报告 `docs/deepseek-v4-flash-real-evaluation-v1.4.md`。
 
 ### P2 — 看时间（按序，时间紧则砍）
 
@@ -104,26 +103,29 @@
 10. **Phase 4B 语义冲突精确率优化 ✅ 已完成 2026-08-08（P2-5）**：确定性层 P=1.000/R=0.512 已到安全天花板；
     `SemanticConflictAgent` 新增 `min_confidence` 门控（低置信度具体结论 → 弃权 + 人工复核，不进 merge），
     修掉 `hybrid_full` 精确率从 1.0 崩到 0.477 的误报根因。详见 `docs/phase-4b-semantic-precision.md`。
-    **剩余唯一项（付费门控，非代码缺口）**：真实模型（`ALLOW_PAID_EVALUATION` 门控）实测门控后精确率并调
-    0.5 阈值；若真实模型 TP/FP 置信度无分离，备选改为 prompt 侧加强弃权指引。示例命令见该文档。
+    **真实模型门控实测 ✅ 已完成 2026-08-09（T3）**：`holdout-v2` 55 案例 `hybrid_full` + 0.5 门控
+    （deepseek-v4-flash）实测 P=0.7500（未门控基线 0.4773）、R=0.5854、F1=0.6575，FP 23→8；
+    门控有效分离 TP/FP。按用户决定接受 0.5 为实测默认，不再跑阈值扫描/A-B；对比混杂
+    deepseek-chat→flash + prompt v1→v2 已在文档如实注明。产物：
+    `artifacts/evaluation/semantic-conflicts-v1/real-holdout-v2-precision-gate/`。
 11. **~~桌面壳（Tauri/Electron）~~ 已砍**：答辩用浏览器演示即可，打包不改变作品实质；仅当需要「单机可交付」再启用。
 
 ### 机器环境（待办）
 
 12. **C 盘"大头"排查**：用户此前要求「再查大头」未完成——报告 C 盘 ~94GB 被哪些目录占用（已清：Temp 886M / npm-cache 655M / pip 321M / Roaming npm 711M）。
 
-### 建议执行顺序
+### 建议执行顺序（2026-08-09 已全部执行）
 
 ```
-1. 演示脚本/PPT 对齐（依赖工作台形态）
-2. 评测补济南场景（数据侧已就绪）
-3. 语义精确率阈值实测（付费门控，限时 1–2 天）
+1. 演示脚本/PPT 对齐（依赖工作台形态）          ✅ T1（2026-08-09）
+2. 评测补济南场景（数据侧已就绪）              ✅ T2（2026-08-09，17/21 + 诊断）
+3. 语义精确率阈值实测（付费门控，限时 1–2 天）  ✅ T3（2026-08-09，P=0.75，接受 0.5）
 4. ~~对话入口 + 联网搜索（最终愿景）~~ ✅ 已由 P2-6A + P2-6B 完成
 5. ~~Phase 4B 语义精确率优化~~ ✅ 已由 P2-5 confidence gate 完成
 ```
 
-> 若大赛截止 <2 周：只做演示脚本/PPT + 济南场景评测；付费实测与阈值调整全部砍掉。
-> （注：P2 剩余均非代码缺口——对话入口/联网搜索/P2-5 精确率门控均已提前完成。）
+> 剩余可做（均非代码缺口）：C 盘"大头"排查（用户未选）、golden 集语义级业务问题评测的宽松匹配方案（未做）。
+> 无未决付费评测；已记录的全部真实模型评测结果均可如实引用。
 
 ## 5. 关键约束（不可违反）
 
@@ -165,7 +167,8 @@ npm.cmd run test:e2e:real   # 14 条 —— 见坑 #1
 - 总览：`docs/PROJECT_PLAN.md`、`docs/product-scope.md`
 - 政策证据链：`docs/phase-4a-policy-evidence-chain.md`、`docs/frontend-f2-policy-evidence-details.md`
 - 前端契约/工作台：`docs/frontend-f2-api-contract.md`、`docs/frontend-f2-policy-contract.md`
-- 评测：`docs/deepseek-v4-flash-real-evaluation-v1.3.md`、`docs/real-model-evaluation-status.md`
+- 评测：`docs/deepseek-v4-flash-real-evaluation-v1.4.md`（济南专项，2026-08-09）、`docs/real-model-evaluation-status.md`
+- 语义精确率门控实测：`docs/phase-4b-semantic-precision.md`（T3，P=0.75）
 - 对话入口/一条龙：`docs/phase-p2-6a-requirement-pipeline.md`
 - 联网搜索：`docs/phase-p2-6b-web-search.md`
 - 演示：`docs/demo-script.md`、`docs/demo-conversation-templates.md`

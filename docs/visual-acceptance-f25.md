@@ -55,6 +55,6 @@ npm.cmd run test:e2e:visual   # = VITE_API_MODE=real playwright test --config=pl
 
 ## 6. 截图清单（供人眼复核）
 
-`frontend/.visual-acceptance/`：`01-home`、`02-workspace-empty`、`03-overview`、`04-requirements`、`05-conflicts`、`06-evidence-empty`、`07-execution`、`08-evidence-list`、`09-evidence-drawer`、`10-evidence-1024`。
+`frontend/.visual-acceptance/`：`01-home`、`02-workspace-empty`、`03-overview`、`04-requirements`、`05-conflicts`、`06-evidence-empty`、`07-execution`、`08-evidence-list`、`09-evidence-drawer`、`10-evidence-1024`、`11-pipeline-dialogue`（自然语言对话 tab）、`12-pipeline-results`（一条龙五标签结果）、`13-pipeline-export`（导出栏 Word/Excel 聚焦）。
 
-> 建议用户重点目验：`01-home`（品牌首页）、`03-overview`（分析完成态三列）、`08/09`（政策证据列表 + 抽屉）。
+> 建议用户重点目验：`01-home`（品牌首页）、`03-overview`（分析完成态三列）、`08/09`（政策证据列表 + 抽屉）、`11/12/13`（对话 tab + 一条龙结果 + 导出按钮，P2-6A 演示主画面）。
