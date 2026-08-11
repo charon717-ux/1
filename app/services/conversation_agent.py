@@ -1,0 +1,960 @@
+from __future__ import annotations
+
+import logging
+import sys
+import traceback
+from collections.abc import Awaitable, Callable
+from typing import Protocol
+
+from app.agents.conversation_planner import ConversationDecision, ConversationPlanner
+from app.agents.fact_extractor import (
+    CapacityExceededError,
+    ExtractionFailedError,
+    FactExtractionModel,
+)
+from app.agents.requirement_resolver import RequirementResolver
+from app.constants import MAX_REQUIREMENTS
+from app.domain.input_segmentation import DeterministicInputSegmenter, InputSegmenter
+from app.exceptions import ApiError
+from app.schemas.agent_chat import (
+    AgentChatTurnRequest,
+    AgentChatTurnResponse,
+    AgentCitation,
+    AgentEvent,
+)
+from app.schemas.atomic_fact import TrackedFact
+from app.schemas.conversation_state import ConversationState
+from app.schemas.pipeline import (
+    CapacityInfo,
+    RequirementPipelineRequest,
+    RequirementPipelineResponse,
+)
+from app.schemas.web_search import WebSearchArgs, WebSearchOutput
+from app.security.content import ContentSecurityGateway
+from app.services.answer_context_builder import AnswerContextBuilder
+from app.services.grounded_answer_verbalizer import (
+    GroundedAnswerVerbalizer,
+    VerbalizerError,
+)
+from app.services.response_generation import AnalysisResponseGenerator
+from app.tools.policy_evidence_tool import (
+    PolicyEvidenceOutput,
+    SearchPolicyEvidenceArgs,
+    SearchPolicyEvidenceTool,
+)
+
+logger = logging.getLogger(__name__)
+
+# Stage names for structured debug tracing.
+_STAGE = (
+    "TURN_START",
+    "STATE_LOAD_START", "STATE_LOAD_OK",
+    "REQUEST_HYDRATE_START", "REQUEST_HYDRATE_OK",
+    "PLANNER_START", "PLANNER_OK",
+    "PIPELINE_REQUEST_BUILD_START", "PIPELINE_REQUEST_BUILD_OK",
+    "PIPELINE_START", "PIPELINE_OK",
+    "RESPONSE_GENERATION_START", "RESPONSE_GENERATION_OK",
+    "STATE_SAVE_START", "STATE_SAVE_OK",
+    "TURN_COMPLETE",
+)
+
+
+class PipelineProtocol(Protocol):
+    async def run(self, request: RequirementPipelineRequest) -> RequirementPipelineResponse: ...
+
+
+class PolicySearchProtocol(Protocol):
+    async def search(self, args: SearchPolicyEvidenceArgs) -> PolicyEvidenceOutput: ...
+
+
+class WebSearchProtocol(Protocol):
+    async def search(self, args: WebSearchArgs) -> WebSearchOutput: ...
+
+
+class PolicySearchAdapter:
+    def __init__(self, tool: SearchPolicyEvidenceTool) -> None:
+        self._tool = tool
+
+    async def search(self, args: SearchPolicyEvidenceArgs) -> PolicyEvidenceOutput:
+        return await self._tool.execute(args)
+
+
+class ConversationAgentError(ApiError):
+    pass
+
+
+class ConversationStateStoreProto(Protocol):
+    """Protocol for the state store so tests can supply a stub."""
+
+    async def load(self, conversation_id: str) -> ConversationState | None: ...
+
+    async def save_from_turn(
+        self,
+        conversation_id: str,
+        turn_index: int,
+        message: str,
+        response: AgentChatTurnResponse,
+        *,
+        tracked_facts: list[TrackedFact] | None = None,
+    ) -> ConversationState: ...
+
+
+AgentEventSink = Callable[[AgentEvent], Awaitable[None]]
+
+
+class ConversationAgentService:
+    """Bounded conversational controller over existing analysis and retrieval tools."""
+
+    def __init__(
+        self,
+        *,
+        planner: ConversationPlanner,
+        pipeline_service: PipelineProtocol,
+        policy_search: PolicySearchProtocol,
+        web_search: WebSearchProtocol,
+        allow_web_search: bool,
+        enable_semantic_analysis: bool,
+        security_gateway: ContentSecurityGateway | None = None,
+        state_store: ConversationStateStoreProto | None = None,
+        response_generator: AnalysisResponseGenerator | None = None,
+        requirement_resolver: RequirementResolver | None = None,
+        segmenter: InputSegmenter | None = None,
+        fact_extractor: FactExtractionModel | None = None,
+        # F2.8.1: optional LLM verbalizer for grounded natural language answers.
+        answer_context_builder: AnswerContextBuilder | None = None,
+        llm_verbalizer: GroundedAnswerVerbalizer | None = None,
+    ) -> None:
+        self._planner = planner
+        self._pipeline = pipeline_service
+        self._policy = policy_search
+        self._web = web_search
+        self._allow_web_search = allow_web_search
+        self._enable_semantic_analysis = enable_semantic_analysis
+        self._security = security_gateway or ContentSecurityGateway()
+        self._state_store = state_store
+        self._response_generator = response_generator or AnalysisResponseGenerator()
+        # F2.9.3: reconstructs the complete requirement set from facts + state.
+        self._requirement_resolver = requirement_resolver or RequirementResolver()
+        # F2.9.3: deterministic input segmentation (structural boundaries only).
+        self._segmenter = segmenter or DeterministicInputSegmenter()
+        # F2.9.3: LLM-based atomic fact extraction (or fake for offline mode).
+        self._fact_extractor: FactExtractionModel | None = fact_extractor
+        # F2.8.1: grounded answer generation (optional — when absent falls back
+        # to deterministic renderer).
+        self._answer_context_builder = answer_context_builder
+        self._llm_verbalizer = llm_verbalizer
+
+    async def run_turn(
+        self,
+        request: AgentChatTurnRequest,
+        *,
+        event_sink: AgentEventSink | None = None,
+    ) -> AgentChatTurnResponse:
+        cid = request.conversation_id
+        _log_stage("TURN_START", cid, turn_id=0, extra={"message": request.message})
+
+        # --- Security precheck ---
+        try:
+            self._validate_current_message(request)
+        except Exception:
+            _log_stage_failure(
+                "TURN_START", cid, turn_id=0, action="precheck",
+                exception=_capture_exc(),
+            )
+            raise
+
+        # --- Restore previous session state if the client didn't send it ---
+        restored_state: ConversationState | None = None
+        turn_index = 0
+
+        _log_stage("STATE_LOAD_START", cid, turn_id=0)
+        try:
+            if request.conversation_state is None and self._state_store is not None:
+                restored_state = await self._state_store.load(request.conversation_id)
+                if restored_state is not None:
+                    logger.info(
+                        "[STAGE] STATE_LOAD_OK restored turn %d → turn %d for %r",
+                        restored_state.turn_index,
+                        restored_state.turn_index + 1,
+                        cid,
+                    )
+                    _log_stage(
+                        "REQUEST_HYDRATE_START", cid,
+                        turn_id=restored_state.turn_index + 1,
+                    )
+                    request = self._hydrate_request(request, restored_state)
+                    turn_index = restored_state.turn_index + 1
+                    _log_stage("REQUEST_HYDRATE_OK", cid, turn_id=turn_index)
+                else:
+                    _log_stage("STATE_LOAD_OK", cid, turn_id=0,
+                               extra={"detail": "no previous state found"})
+            elif request.conversation_state is not None:
+                turn_index = request.conversation_state.turn_index + 1
+                _log_stage("STATE_LOAD_OK", cid, turn_id=turn_index,
+                           extra={"detail": "client-supplied state"})
+            else:
+                _log_stage("STATE_LOAD_OK", cid, turn_id=0,
+                           extra={"detail": "no state store configured"})
+        except Exception:
+            _log_stage_failure(
+                "STATE_LOAD_START", cid, turn_id=0, action="state_load",
+                exception=_capture_exc(),
+            )
+            raise
+
+        # --- Planner ---
+        _log_stage("PLANNER_START", cid, turn_id=turn_index,
+                   extra={"has_analysis_summary": request.analysis_summary is not None})
+        try:
+            await _publish_event(
+                event_sink,
+                AgentEvent(kind="planning", label="正在理解任务", status="running"),
+            )
+            decision = await self._planner.decide(request)
+        except Exception:
+            _log_stage_failure(
+                "PLANNER_START", cid, turn_id=turn_index,
+                action="planner.decide", exception=_capture_exc(),
+            )
+            raise
+
+        _log_stage("PLANNER_OK", cid, turn_id=turn_index,
+                   extra={"action": decision.action})
+
+        events = [
+            AgentEvent(
+                kind="planning",
+                label="判断任务意图",
+                detail=decision.execution_summary,
+                status="completed",
+            )
+        ]
+        await _publish_event(event_sink, events[-1])
+
+        if decision.action in {"analyze", "reanalyze"}:
+            # --- F2.9.3: Input Segmentation ---
+            segments = self._segmenter.segment(request.message)
+            _log_stage("PIPELINE_REQUEST_BUILD_START", cid, turn_id=turn_index,
+                       extra={"action": decision.action,
+                              "segment_count": len(segments)})
+
+            # --- F2.9.3: Fact Extraction (if extractor is wired) ---
+            coverage_report = None
+            capacity_info: CapacityInfo | None = None
+            # F2.9.3c: carried to _maybe_save_state for persistence.
+            resolved_tracked_facts: list[TrackedFact] | None = None
+            turn_type = "initial" if decision.action == "analyze" else "update"
+            state_summary = (
+                request.conversation_state.to_analysis_summary_text()
+                if request.conversation_state else None
+            )
+
+            try:
+                if self._fact_extractor is not None:
+                    # Full fact-based pipeline
+                    facts = await self._fact_extractor.extract(
+                        segments=segments,
+                        existing_state_summary=state_summary,
+                        turn_type=turn_type,
+                        message=request.message,
+                    )
+
+                    # Fact-based resolution with coverage audit
+                    resolution = self._requirement_resolver.resolve_from_facts(
+                        facts=facts,
+                        segments=segments,
+                        state=request.conversation_state,
+                        message=request.message,
+                        turn_type=turn_type,
+                    )
+                    requirements = resolution.requirements
+                    coverage_report = resolution.coverage
+                    resolved_tracked_facts = resolution.tracked_facts
+
+                    # Log coverage issues
+                    if not resolution.coverage.is_complete:
+                        logger.warning(
+                            "Segment coverage incomplete: %.0f%% (%d/%d unaccounted). "
+                            "Unaccounted segments: %s",
+                            resolution.coverage.segment_coverage * 100,
+                            resolution.coverage.unaccounted_count,
+                            resolution.coverage.total_segments,
+                            [s.segment_text_preview[:80]
+                             for s in resolution.coverage.unaccounted_segments],
+                        )
+                else:
+                    # Legacy fallback (no fact extractor wired)
+                    requirements = self._requirement_resolver.resolve(
+                        action=decision.action,
+                        message=request.message,
+                        state=request.conversation_state,
+                        hint=None,
+                    )
+            except ExtractionFailedError as exc:
+                logger.error(
+                    "Fact extraction failed after %d attempts: %s",
+                    exc.attempts,
+                    exc.failure_reason,
+                )
+                response = AgentChatTurnResponse(
+                    conversation_id=request.conversation_id,
+                    action="clarify",
+                    answer=(
+                        "需求理解暂未成功，请尝试用更明确的方式重新描述需求。"
+                        "建议：\n"
+                        "1. 使用编号列表逐条列出需求\n"
+                        "2. 明确标出各任务所属部门\n"
+                        "3. 避免过长、过复杂的自然语言描述"
+                    ),
+                    events=events,
+                )
+                await self._maybe_save_state(
+                    request, response, restored_state, turn_index
+                )
+                return response
+            except CapacityExceededError as exc:
+                logger.warning(
+                    "Capacity exceeded: %d identified, max %d",
+                    exc.identified_count,
+                    exc.max_supported,
+                )
+                response = AgentChatTurnResponse(
+                    conversation_id=request.conversation_id,
+                    action="clarify",
+                    answer=(
+                        f"已识别 {exc.identified_count} 条需求，"
+                        f"当前单次最大支持 {exc.max_supported} 条。"
+                        f"{exc.suggestion}。"
+                    ),
+                    events=events,
+                )
+                await self._maybe_save_state(
+                    request, response, restored_state, turn_index
+                )
+                return response
+
+            _log_stage("PIPELINE_REQUEST_BUILD_START", cid, turn_id=turn_index,
+                       extra={"action": decision.action,
+                              "requirement_count": len(requirements),
+                              "requirements": requirements})
+
+            # F2.9.3c fail-fast invariant: empty requirements after resolution
+            # is always a data-plumbing bug — never a legitimate user scenario.
+            # We catch it here with a clear internal error rather than letting
+            # Pydantic's "List should have at least 1 item" leak to the UI.
+            if not requirements:
+                raise ConversationAgentError(
+                    status_code=500,
+                    code="EMPTY_RESOLVED_REQUIREMENTS",
+                    message=(
+                        "Requirement resolution produced zero requirements "
+                        f"for action={decision.action} turn={turn_index}. "
+                        "This is an internal data-flow error — the resolver "
+                        "should always produce at least one requirement for "
+                        "analyze/reanalyze."
+                    ),
+                )
+
+            # Capacity check for legacy path
+            if len(requirements) > MAX_REQUIREMENTS:
+                capacity_info = CapacityInfo(
+                    identified_count=len(requirements),
+                    max_supported=MAX_REQUIREMENTS,
+                    is_at_capacity=True,
+                    suggestion="请缩小输入范围或分批提交",
+                )
+
+            try:
+                pipeline_req = RequirementPipelineRequest(
+                    requirements=requirements[:MAX_REQUIREMENTS],
+                    enable_semantic_analysis=self._enable_semantic_analysis,
+                    enable_policy_evidence=True,
+                    require_human_confirmation=True,
+                    data_classification=request.data_classification,
+                )
+            except Exception:
+                _log_stage_failure(
+                    "PIPELINE_REQUEST_BUILD_START", cid, turn_id=turn_index,
+                    action=decision.action, exception=_capture_exc(),
+                )
+                raise
+
+            _log_stage("PIPELINE_REQUEST_BUILD_OK", cid, turn_id=turn_index,
+                       extra={"validated_requirements": pipeline_req.requirements})
+
+            # --- Pipeline execution ---
+            _log_stage("PIPELINE_START", cid, turn_id=turn_index,
+                       extra={"action": decision.action,
+                              "requirement_count": len(pipeline_req.requirements)})
+            try:
+                await _publish_event(
+                    event_sink,
+                    AgentEvent(
+                        kind="tool",
+                        label="运行需求工程工作流",
+                        detail="结构化抽取、确定性分析、政策证据与人工门禁",
+                        status="running",
+                        tool_name="run_requirement_pipeline",
+                    ),
+                )
+                pipeline = await self._pipeline.run(pipeline_req)
+            except Exception:
+                _log_stage_failure(
+                    "PIPELINE_START", cid, turn_id=turn_index,
+                    action=decision.action, exception=_capture_exc(),
+                )
+                raise
+
+            # Attach F2.9.3 metadata
+            if coverage_report is not None:
+                pipeline.coverage_report = coverage_report
+            if capacity_info is not None:
+                pipeline.capacity_info = capacity_info
+
+            analysis = pipeline.analysis
+            _log_stage("PIPELINE_OK", cid, turn_id=turn_index,
+                       extra={
+                           "action": decision.action,
+                           "final_status": analysis.final_status.value,
+                           "requirement_count": analysis.requirement_count,
+                           "relation_count": len(analysis.merged_relations),
+                           "issue_count": len(analysis.issues),
+                           "tool_call_count": analysis.usage.tool_calls_used,
+                       })
+
+            # --- Response generation ---
+            _log_stage("RESPONSE_GENERATION_START", cid, turn_id=turn_index,
+                       extra={"action": decision.action})
+
+            # Build events (always the same regardless of verbalizer path).
+            workflow_event = AgentEvent(
+                kind="tool",
+                label="运行需求工程工作流",
+                detail="结构化抽取、确定性分析、政策证据与人工门禁",
+                status="completed",
+                tool_name="run_requirement_pipeline",
+            )
+            analysis_event = AgentEvent(
+                kind="analysis",
+                label="完成结构化分析",
+                detail=(
+                    f"状态 {analysis.final_status.value}；"
+                    f"需求 {analysis.requirement_count} 条；"
+                    f"工具调用 {analysis.usage.tool_calls_used} 次"
+                ),
+            )
+            answer_event = AgentEvent(
+                kind="answer", label="形成可继续追问的答复",
+            )
+            events.extend([workflow_event, analysis_event, answer_event])
+            for event in (workflow_event, analysis_event, answer_event):
+                await _publish_event(event_sink, event)
+
+            # F2.8.1: Try grounded LLM verbalizer first; fall back to
+            # deterministic renderer on any failure. The pipeline succeeded —
+            # a verbalizer failure must NEVER escalate to AGENT_STREAM_FAILED.
+            answer: str
+            answer_source: str
+            if self._llm_verbalizer is not None and self._answer_context_builder is not None:
+                try:
+                    ctx = self._answer_context_builder.build(
+                        message=request.message,
+                        pipeline=pipeline,
+                        state=request.conversation_state,
+                        previous_answer=_previous_answer_from_state(
+                            request.conversation_state
+                        ),
+                    )
+                    answer = await self._llm_verbalizer.generate(ctx)
+                    answer_source = "llm_verbalizer"
+                    _log_stage("RESPONSE_GENERATION_OK", cid, turn_id=turn_index,
+                               extra={"answer_source": "llm_verbalizer"})
+                except VerbalizerError as exc:
+                    logger.warning(
+                        "[STAGE] RESPONSE_GENERATION_OK (verbalizer failed, "
+                        "falling back to deterministic) cid=%r turn=%d: %s",
+                        cid,
+                        turn_index,
+                        str(exc),
+                    )
+                    answer = self._response_generator.generate(
+                        decision.action, pipeline
+                    )
+                    answer_source = "deterministic_fallback"
+                    _log_stage("RESPONSE_GENERATION_OK", cid, turn_id=turn_index,
+                               extra={"answer_source": "deterministic_fallback"})
+                except Exception:
+                    logger.warning(
+                        "[STAGE] RESPONSE_GENERATION_OK (verbalizer unexpected "
+                        "error, falling back to deterministic) cid=%r turn=%d",
+                        cid,
+                        turn_index,
+                        exc_info=True,
+                    )
+                    answer = self._response_generator.generate(
+                        decision.action, pipeline
+                    )
+                    answer_source = "deterministic_fallback"
+                    _log_stage("RESPONSE_GENERATION_OK", cid, turn_id=turn_index,
+                               extra={"answer_source": "deterministic_fallback"})
+            else:
+                answer = self._response_generator.generate(
+                    decision.action, pipeline
+                )
+                answer_source = "deterministic"
+                _log_stage("RESPONSE_GENERATION_OK", cid, turn_id=turn_index,
+                           extra={"answer_source": answer_source})
+
+            response = AgentChatTurnResponse(
+                conversation_id=request.conversation_id,
+                action=decision.action,
+                answer=answer,
+                events=events,
+                pipeline=pipeline,
+            )
+
+            # --- State save ---
+            _log_stage("STATE_SAVE_START", cid, turn_id=turn_index)
+            try:
+                await self._maybe_save_state(
+                    request, response, restored_state, turn_index,
+                    tracked_facts=resolved_tracked_facts,
+                )
+            except Exception:
+                _log_stage_failure(
+                    "STATE_SAVE_START", cid, turn_id=turn_index,
+                    action=decision.action, exception=_capture_exc(),
+                )
+                # Do NOT re-raise — the response is already built and valid.
+                # The ERROR-level log (above + inside _maybe_save_state)
+                # ensures this failure is never silently swallowed.
+            else:
+                _log_stage("STATE_SAVE_OK", cid, turn_id=turn_index)
+
+            _log_stage("TURN_COMPLETE", cid, turn_id=turn_index,
+                       extra={"action": decision.action})
+            return response
+
+        if decision.action == "search_policy":
+            args = SearchPolicyEvidenceArgs(
+                query=decision.query or request.message,
+                jurisdiction_id=decision.jurisdiction_id or "national",
+                scenario_type=decision.scenario_type or "general",
+                top_k=5,
+            )
+            await _publish_event(
+                event_sink,
+                AgentEvent(
+                    kind="tool",
+                    label="检索政策知识库",
+                    status="running",
+                    tool_name="search_policy_evidence",
+                ),
+            )
+            policy_result = await self._policy.search(args)
+            citations = _policy_citations(policy_result)
+            events.append(
+                AgentEvent(
+                    kind="tool",
+                    label="检索政策知识库",
+                    detail=f"检索完成，命中 {len(citations)} 条可引用资料。",
+                    tool_name="search_policy_evidence",
+                )
+            )
+            await _publish_event(event_sink, events[-1])
+            await _publish_event(
+                event_sink,
+                AgentEvent(kind="answer", label="正在形成政策答复", status="running"),
+            )
+            answer = await self._planner.compose_answer(
+                request,
+                decision,
+                _policy_context(policy_result, len(citations)),
+            )
+            events.append(AgentEvent(kind="answer", label="结合政策证据形成答复"))
+            await _publish_event(event_sink, events[-1])
+            response = AgentChatTurnResponse(
+                conversation_id=request.conversation_id,
+                action=decision.action,
+                answer=answer,
+                events=events,
+                citations=citations,
+            )
+            _log_stage("STATE_SAVE_START", cid, turn_id=turn_index)
+            try:
+                await self._maybe_save_state(
+                    request, response, restored_state, turn_index
+                )
+            except Exception:
+                _log_stage_failure(
+                    "STATE_SAVE_START", cid, turn_id=turn_index,
+                    action=decision.action, exception=_capture_exc(),
+                )
+            else:
+                _log_stage("STATE_SAVE_OK", cid, turn_id=turn_index)
+
+            _log_stage("TURN_COMPLETE", cid, turn_id=turn_index,
+                       extra={"action": decision.action})
+            return response
+
+        if decision.action == "search_web":
+            if not self._allow_web_search:
+                events.append(
+                    AgentEvent(
+                        kind="tool",
+                        label="联网搜索未执行",
+                        detail="管理员尚未启用公开 .gov.cn 联网搜索。",
+                        status="skipped",
+                        tool_name="search_web",
+                    )
+                )
+                response = AgentChatTurnResponse(
+                    conversation_id=request.conversation_id,
+                    action=decision.action,
+                    answer=(
+                        "联网搜索当前未启用。我没有伪造最新结果；可以先基于已索引政策库"
+                        "回答，或由管理员启用公开 .gov.cn 搜索后重试。"
+                    ),
+                    events=events,
+                )
+                _log_stage("STATE_SAVE_START", cid, turn_id=turn_index)
+                try:
+                    await self._maybe_save_state(
+                        request, response, restored_state, turn_index
+                    )
+                except Exception:
+                    _log_stage_failure(
+                        "STATE_SAVE_START", cid, turn_id=turn_index,
+                        action=decision.action, exception=_capture_exc(),
+                    )
+                else:
+                    _log_stage("STATE_SAVE_OK", cid, turn_id=turn_index)
+
+                _log_stage("TURN_COMPLETE", cid, turn_id=turn_index,
+                           extra={"action": decision.action})
+                return response
+            web_result = await self._web.search(
+                WebSearchArgs(
+                    query=decision.query or request.message,
+                    jurisdiction_id=decision.jurisdiction_id,
+                    top_k=5,
+                )
+            )
+            citations = _web_citations(web_result)
+            events.append(
+                AgentEvent(
+                    kind="tool",
+                    label="搜索公开政府网站",
+                    detail=f"联网搜索完成，命中 {len(citations)} 条已校验来源。",
+                    tool_name="search_web",
+                )
+            )
+            await _publish_event(event_sink, events[-1])
+            await _publish_event(
+                event_sink,
+                AgentEvent(kind="answer", label="正在形成公开资料答复", status="running"),
+            )
+            answer = await self._planner.compose_answer(
+                request,
+                decision,
+                _web_context(web_result, len(citations)),
+            )
+            events.append(AgentEvent(kind="answer", label="结合公开来源形成答复"))
+            await _publish_event(event_sink, events[-1])
+            response = AgentChatTurnResponse(
+                conversation_id=request.conversation_id,
+                action=decision.action,
+                answer=answer,
+                events=events,
+                citations=citations,
+            )
+            _log_stage("STATE_SAVE_START", cid, turn_id=turn_index)
+            try:
+                await self._maybe_save_state(
+                    request, response, restored_state, turn_index
+                )
+            except Exception:
+                _log_stage_failure(
+                    "STATE_SAVE_START", cid, turn_id=turn_index,
+                    action=decision.action, exception=_capture_exc(),
+                )
+            else:
+                _log_stage("STATE_SAVE_OK", cid, turn_id=turn_index)
+
+            _log_stage("TURN_COMPLETE", cid, turn_id=turn_index,
+                       extra={"action": decision.action})
+            return response
+
+        events.append(AgentEvent(kind="answer", label="结合当前上下文形成答复"))
+        await _publish_event(event_sink, events[-1])
+        response = AgentChatTurnResponse(
+            conversation_id=request.conversation_id,
+            action=decision.action,
+            answer=self._compose_agent_answer(request, decision),
+            events=events,
+        )
+        _log_stage("STATE_SAVE_START", cid, turn_id=turn_index)
+        try:
+            await self._maybe_save_state(
+                request, response, restored_state, turn_index
+            )
+        except Exception:
+            _log_stage_failure(
+                "STATE_SAVE_START", cid, turn_id=turn_index,
+                action=decision.action, exception=_capture_exc(),
+            )
+        else:
+            _log_stage("STATE_SAVE_OK", cid, turn_id=turn_index)
+
+        _log_stage("TURN_COMPLETE", cid, turn_id=turn_index,
+                   extra={"action": decision.action})
+        return response
+
+    async def _maybe_save_state(
+        self,
+        request: AgentChatTurnRequest,
+        response: AgentChatTurnResponse,
+        restored_state: ConversationState | None,
+        turn_index: int,
+        *,
+        tracked_facts: list[TrackedFact] | None = None,
+    ) -> None:
+        """Persist the completed turn's state if a state store is configured.
+
+        State-save failures are logged at ERROR level (never silently swallowed)
+        but do NOT block the already-generated response — the client still
+        receives a valid turn result.
+
+        F2.9.3c: ``tracked_facts`` flows from the resolver directly to the
+        state store (not via the public pipeline response).  ``None`` means
+        "this turn did not run the resolver" (answer / clarify / search_policy /
+        search_web).
+        """
+        if self._state_store is None:
+            logger.info(
+                "[STAGE] STATE_SAVE_OK (skipped — no store) cid=%r",
+                request.conversation_id,
+            )
+            return
+        await self._state_store.save_from_turn(
+            conversation_id=request.conversation_id,
+            turn_index=turn_index,
+            message=request.message,
+            response=response,
+            tracked_facts=tracked_facts,
+        )
+
+    @staticmethod
+    def _compose_agent_answer(
+        request: AgentChatTurnRequest,
+        decision: ConversationDecision,
+    ) -> str:
+        """Dedicated responder for ``answer`` / ``clarify`` turns (F2.9).
+
+        The planner's ``answer`` is only a suggestion; when it is missing the
+        agent answers from the restored conversation state (pending questions,
+        then the analysis summary) instead of raising — the old behavior was a
+        ValidationError surfacing as HTTP 502.
+        """
+        if decision.answer:
+            return decision.answer
+        state = request.conversation_state
+        if state is not None:
+            if state.pending_questions:
+                questions = "；".join(state.pending_questions[:5])
+                return (
+                    "结合当前分析，以下信息仍待补充：\n" + questions +
+                    "\n你可以继续补充这些信息后让我重新分析，或直接追问某一冲突的政策依据。"
+                )
+            if state.analysis_summary:
+                summary_text = state.to_analysis_summary_text()
+                return (
+                    summary_text
+                    + "\n\n你可以追问某一冲突对应的政策依据，或调整任务条件后让我重新分析。"
+                )
+        return "请补充你希望分析的区域、任务对象和目标，我会基于结构化流程继续分析。"
+
+    @staticmethod
+    def _hydrate_request(
+        request: AgentChatTurnRequest,
+        state: ConversationState,
+    ) -> AgentChatTurnRequest:
+        """Enrich a request with restored state data.
+
+        If the client sent no ``analysis_summary``, we back-fill it from the
+        restored state's legacy text so the planner has useful context.
+        """
+        updates: dict[str, object] = {"conversation_state": state}
+        if not request.analysis_summary and state.legacy_summary_text:
+            updates["analysis_summary"] = state.legacy_summary_text
+            logger.info(
+                (
+                    "[STAGE] REQUEST_HYDRATE_OK backfilled analysis_summary "
+                    "from legacy_text (%d chars) for %r"
+                ),
+                len(state.legacy_summary_text),
+                request.conversation_id,
+            )
+        return request.model_copy(update=updates)
+
+    def _validate_current_message(self, request: AgentChatTurnRequest) -> None:
+        report = self._security.evaluate(
+            text=request.message,
+            data_classification=request.data_classification,
+            malware_status="clean",
+        )
+        if report.decision != "accept":
+            code = report.reason_codes[0] if report.reason_codes else "AGENT_CONTENT_REJECTED"
+            raise ConversationAgentError(
+                status_code=422,
+                code=code,
+                message="Agent message failed the security precheck",
+            )
+
+
+# ---------------------------------------------------------------------------
+# Stage-logging helpers
+# ---------------------------------------------------------------------------
+
+
+def _log_stage(
+    stage: str,
+    conversation_id: str,
+    *,
+    turn_id: int,
+    extra: dict[str, object] | None = None,
+) -> None:
+    extra_str = _fmt_extra(extra)
+    logger.info(
+        "[STAGE] %s cid=%r turn=%d%s",
+        stage,
+        conversation_id,
+        turn_id,
+        extra_str,
+    )
+
+
+def _log_stage_failure(
+    stage: str,
+    conversation_id: str,
+    *,
+    turn_id: int,
+    action: str | None,
+    exception: dict[str, object],
+) -> None:
+    logger.error(
+        "[STAGE] FAILED at %s cid=%r turn=%d action=%r\n"
+        "  exception_type: %s\n"
+        "  exception_message: %s\n"
+        "  traceback (first relevant frame): %s",
+        stage,
+        conversation_id,
+        turn_id,
+        action,
+        exception["type"],
+        exception["message"],
+        exception["first_frame"],
+        exc_info=False,
+    )
+    # Also log the full traceback at debug level.
+    logger.debug(
+        "[STAGE] FAILED at %s — full traceback:\n%s",
+        stage,
+        exception["full_tb"],
+    )
+
+
+def _capture_exc() -> dict[str, object]:
+    """Capture current exception details for structured logging."""
+    exc_type, exc_value, exc_tb = sys.exc_info()
+    tb_lines = traceback.format_exception(exc_type, exc_value, exc_tb)
+    # Find the first frame in project business code (app/).
+    first_frame = ""
+    for line in tb_lines:
+        stripped = line.strip()
+        if stripped and "app" in stripped.replace("\\", "/"):
+            if "/app/" in stripped.replace("\\", "/") and not first_frame:
+                first_frame = stripped
+    return {
+        "type": exc_type.__name__ if exc_type is not None else "Unknown",
+        "message": str(exc_value) if exc_value is not None else "",
+        "first_frame": first_frame or (tb_lines[-1].strip() if tb_lines else ""),
+        "full_tb": "".join(tb_lines),
+    }
+
+
+def _fmt_extra(extra: dict[str, object] | None) -> str:
+    if not extra:
+        return ""
+    parts = []
+    for k, v in extra.items():
+        if isinstance(v, list) and len(v) > 3:
+            parts.append(f"{k}=[{len(v)} items]")
+        elif isinstance(v, str) and len(v) > 80:
+            parts.append(f"{k}={v[:80]!r}...")
+        else:
+            parts.append(f"{k}={v!r}")
+    return " | " + " ".join(parts)
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+
+async def _publish_event(event_sink: AgentEventSink | None, event: AgentEvent) -> None:
+    if event_sink is not None:
+        await event_sink(event)
+
+
+def _previous_answer_from_state(state: object | None) -> str | None:
+    """Extract a brief previous-answer summary from ConversationState."""
+    if state is None:
+        return None
+    legacy = getattr(state, "legacy_summary_text", None)
+    if legacy:
+        return str(legacy)[:2000]
+    summary = getattr(state, "analysis_summary", None)
+    if summary is not None:
+        to_text = getattr(state, "to_analysis_summary_text", None)
+        if callable(to_text):
+            return str(to_text())[:2000]
+    return None
+
+
+def _policy_citations(result: PolicyEvidenceOutput) -> list[AgentCitation]:
+    citations: list[AgentCitation] = []
+    for item in list(getattr(result, "evidence", []))[:10]:
+        citations.append(
+            AgentCitation(
+                source_kind="policy_library",
+                title=item.title,
+                excerpt=item.quoted_summary,
+                source_url=item.source_url,
+                jurisdiction_id=item.jurisdiction_id,
+            )
+        )
+    return citations
+
+
+def _web_citations(result: WebSearchOutput) -> list[AgentCitation]:
+    return [
+        AgentCitation(
+            source_kind="public_web",
+            title=item.title,
+            excerpt=item.snippet,
+            source_url=item.url,
+            jurisdiction_id=None,
+        )
+        for item in list(getattr(result, "results", []))[:10]
+    ]
+
+
+def _policy_context(result: PolicyEvidenceOutput, citation_count: int) -> str:
+    status = result.status
+    return f"政策知识库检索状态={status}，可引用资料={citation_count} 条。"
+
+
+def _web_context(result: WebSearchOutput, citation_count: int) -> str:
+    status = result.status
+    return f"公开网站检索状态={status}，已校验来源={citation_count} 条。"
