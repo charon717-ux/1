@@ -76,7 +76,7 @@ interface PipelineSessionDTO {
   draft: PipelineDraftDTO
 }
 
-interface PipelineRunResultDTO {
+export interface PipelineRunResultDTO {
   pipeline_id: string
   created_at: string
   requirements: string[] | null
@@ -91,24 +91,7 @@ function traceValue(value: { value?: string } | null | undefined, fallback: stri
   return raw && raw !== 'unknown' ? raw : fallback
 }
 
-export async function runPipeline(
-  request: PipelineRunRequest,
-  options?: { signal?: AbortSignal; timeoutMs?: number },
-): Promise<PipelineRunResult> {
-  const dto = await requestJson<PipelineRunResultDTO>(
-    '/api/pipeline/run',
-    {
-      method: 'POST',
-      body: JSON.stringify({
-        requirements: request.requirements,
-        enable_semantic_analysis: request.enableSemanticAnalysis,
-        enable_policy_evidence: request.enablePolicyEvidence,
-        require_human_confirmation: request.requireHumanConfirmation,
-      }),
-    },
-    { signal: options?.signal, timeoutMs: options?.timeoutMs },
-  )
-  // Real mode: fail closed on any contract drift before adapting/rendering.
+export function adaptPipelineResult(dto: PipelineRunResultDTO): PipelineRunResult {
   validateAnalysisContract(dto.analysis)
   return {
     pipelineId: dto.pipeline_id,
@@ -129,5 +112,81 @@ export async function runPipeline(
     })),
     analysis: adaptAnalysisResponse(dto.analysis),
     notes: dto.notes ?? [],
+  }
+}
+
+export async function runPipeline(
+  request: PipelineRunRequest,
+  options?: { signal?: AbortSignal; timeoutMs?: number },
+): Promise<PipelineRunResult> {
+  const dto = await requestJson<PipelineRunResultDTO>(
+    '/api/pipeline/run',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        requirements: request.requirements,
+        enable_semantic_analysis: request.enableSemanticAnalysis,
+        enable_policy_evidence: request.enablePolicyEvidence,
+        require_human_confirmation: request.requireHumanConfirmation,
+      }),
+    },
+    { signal: options?.signal, timeoutMs: options?.timeoutMs },
+  )
+  return adaptPipelineResult(dto)
+}
+
+// ---------------------------------------------------------------------------
+// Delivery export helpers
+// ---------------------------------------------------------------------------
+
+export type ExportFormat = 'word' | 'excel'
+
+export async function downloadExport(
+  conversationId: string,
+  format: ExportFormat,
+  options?: { signal?: AbortSignal; timeoutMs?: number },
+): Promise<void> {
+  const path = `/api/conversations/${encodeURIComponent(conversationId)}/export/${format}`
+  const url = import.meta.env.VITE_API_BASE_URL
+    ? `${import.meta.env.VITE_API_BASE_URL}${path}`
+    : path
+
+  const timeoutMs = options?.timeoutMs ?? 60_000
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
+  const signal = options?.signal
+    ? (() => {
+        const combined = new AbortController()
+        signal.addEventListener('abort', () => combined.abort(signal.reason), { once: true })
+        controller.signal.addEventListener('abort', () => combined.abort(controller.signal.reason), { once: true })
+        return combined.signal
+      })()
+    : controller.signal
+
+  try {
+    const response = await fetch(url, { signal, headers: { Accept: '*/*' } })
+    if (!response.ok) {
+      let message = `导出失败 (HTTP ${response.status})`
+      try {
+        const payload = await response.json() as { detail?: string }
+        if (payload.detail) message = payload.detail
+      } catch { /* fall through */ }
+      throw new Error(message)
+    }
+    const blob = await response.blob()
+    const disposition = response.headers.get('Content-Disposition') ?? ''
+    const filenameMatch = /filename\*?=(?:UTF-8''|")?([^";]+)/.exec(disposition)
+    const filename = filenameMatch?.[1] ?? `export.${format === 'word' ? 'docx' : 'xlsx'}`
+
+    const downloadUrl = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = downloadUrl
+    anchor.download = filename
+    document.body.appendChild(anchor)
+    anchor.click()
+    document.body.removeChild(anchor)
+    URL.revokeObjectURL(downloadUrl)
+  } finally {
+    clearTimeout(timeoutId)
   }
 }

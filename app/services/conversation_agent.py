@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import sys
 import traceback
+import unicodedata
 from collections.abc import Awaitable, Callable
 from typing import Protocol
 
@@ -243,6 +244,10 @@ class ConversationAgentService:
             capacity_info: CapacityInfo | None = None
             # F2.9.3c: carried to _maybe_save_state for persistence.
             resolved_tracked_facts: list[TrackedFact] | None = None
+            # F2.9.3d §八 fail-fast: set when every business update in this
+            # turn came back unresolved. Checked before the pipeline builds.
+            all_ops_unresolved = False
+            unresolved_ops_this_turn: list[dict[str, object]] = []
             turn_type = "initial" if decision.action == "analyze" else "update"
             state_summary = (
                 request.conversation_state.to_analysis_summary_text()
@@ -270,6 +275,8 @@ class ConversationAgentService:
                     requirements = resolution.requirements
                     coverage_report = resolution.coverage
                     resolved_tracked_facts = resolution.tracked_facts
+                    all_ops_unresolved = resolution.all_operations_unresolved
+                    unresolved_ops_this_turn = resolution.unresolved_operations
 
                     # Log coverage issues
                     if not resolution.coverage.is_complete:
@@ -337,6 +344,39 @@ class ConversationAgentService:
                        extra={"action": decision.action,
                               "requirement_count": len(requirements),
                               "requirements": requirements})
+
+            # F2.9.3d §八 fail-fast: every business update in this turn came
+            # back unresolved. This is NOT a successful analysis — surface an
+            # explicit clarification instead of feeding the pipeline a state
+            # that silently ignored the user's input. Must be checked BEFORE
+            # the empty-requirements invariant below: in the all-unresolved
+            # case with no prior state, requirements is legitimately empty.
+            if all_ops_unresolved:
+                _log_stage(
+                    "PIPELINE_REQUEST_BUILD_OK", cid, turn_id=turn_index,
+                    extra={"action": decision.action,
+                           "all_operations_unresolved": len(
+                               unresolved_ops_this_turn
+                           )},
+                )
+                response = AgentChatTurnResponse(
+                    conversation_id=request.conversation_id,
+                    action="clarify",
+                    answer=self._unresolved_clarify_answer(
+                        unresolved_ops_this_turn
+                    ),
+                    events=events,
+                )
+                await self._maybe_save_state(
+                    request, response, restored_state, turn_index,
+                    tracked_facts=resolved_tracked_facts,
+                )
+                _log_stage(
+                    "TURN_COMPLETE", cid, turn_id=turn_index,
+                    extra={"action": "clarify",
+                           "reason": "all_operations_unresolved"},
+                )
+                return response
 
             # F2.9.3c fail-fast invariant: empty requirements after resolution
             # is always a data-plumbing bug — never a legitimate user scenario.
@@ -536,9 +576,20 @@ class ConversationAgentService:
             return response
 
         if decision.action == "search_policy":
+            # Resolve jurisdiction: planner decision → conversation state
+            # location hints → default "national".
+            jurisdiction_id = _resolve_jurisdiction(
+                decision=decision,
+                request=request,
+            )
+            logger.info(
+                "POLICY_SEARCH: jurisdiction=%s query=%s",
+                jurisdiction_id,
+                (decision.query or request.message)[:120],
+            )
             args = SearchPolicyEvidenceArgs(
                 query=decision.query or request.message,
-                jurisdiction_id=decision.jurisdiction_id or "national",
+                jurisdiction_id=jurisdiction_id,
                 scenario_type=decision.scenario_type or "general",
                 top_k=5,
             )
@@ -612,7 +663,8 @@ class ConversationAgentService:
                     conversation_id=request.conversation_id,
                     action=decision.action,
                     answer=(
-                        "联网搜索当前未启用。我没有伪造最新结果；可以先基于已索引政策库"
+                        "联网搜索当前未启用。目前无法确定您所询问的政策依据，"
+                        "我没有伪造最新结果；可以先基于已索引政策库"
                         "回答，或由管理员启用公开 .gov.cn 搜索后重试。"
                     ),
                     events=events,
@@ -757,6 +809,16 @@ class ConversationAgentService:
         ValidationError surfacing as HTTP 502.
         """
         if decision.answer:
+            state = request.conversation_state
+            # When the state has structured requirements, prepend them to the
+            # planner's answer so the user sees actual recorded parameters —
+            # the planner only sees a summary and may produce "待补充" text.
+            if state is not None and state.requirements:
+                req_lines = ["当前已记录的任务需求："]
+                for i, req in enumerate(state.requirements):
+                    idx = i + 1
+                    req_lines.append(f"{idx}. {req.original_text}")
+                return "\n".join(req_lines) + "\n\n" + decision.answer
             return decision.answer
         state = request.conversation_state
         if state is not None:
@@ -768,11 +830,46 @@ class ConversationAgentService:
                 )
             if state.analysis_summary:
                 summary_text = state.to_analysis_summary_text()
+                # When the state has structured requirements, include their
+                # actual texts so the user can see recorded parameters rather
+                # than a bare "needs more information" status.
+                if state.requirements:
+                    req_lines = []
+                    for i, req in enumerate(state.requirements):
+                        idx = i + 1
+                        req_lines.append(f"{idx}. {req.original_text}")
+                    summary_text = "\n".join(req_lines) + "\n\n" + summary_text
                 return (
                     summary_text
                     + "\n\n你可以追问某一冲突对应的政策依据，或调整任务条件后让我重新分析。"
                 )
         return "请补充你希望分析的区域、任务对象和目标，我会基于结构化流程继续分析。"
+
+    @staticmethod
+    def _unresolved_clarify_answer(
+        unresolved_operations: list[dict[str, object]],
+    ) -> str:
+        """Compose the clarification answer for an all-unresolved turn (F2.9.3d §八).
+
+        Never pretends the turn succeeded: lists each adjustment that could
+        not be reconciled and asks the user to disambiguate the target.
+        """
+        if not unresolved_operations:
+            return (
+                "本轮调整暂无法确认对应到哪一项需求。"
+                "请补充说明这些调整是针对哪一项任务（或所属部门），我会重新分析。"
+            )
+        lines: list[str] = []
+        for op in unresolved_operations:
+            fact_type = op.get("fact_type", "未知字段")
+            raw_value = op.get("raw_value") or "未指定"
+            reason = op.get("reason") or "无法匹配既有需求"
+            lines.append(f"· {fact_type}（{raw_value}）：{reason}")
+        return (
+            f"本轮有 {len(lines)} 处调整暂无法确认，未纳入当前需求：\n"
+            + "\n".join(lines)
+            + "\n请补充说明这些调整是针对哪一项任务，或先新增该参数后重新提交。"
+        )
 
     @staticmethod
     def _hydrate_request(
@@ -922,13 +1019,73 @@ def _previous_answer_from_state(state: object | None) -> str | None:
     return None
 
 
+def _resolve_jurisdiction(
+    *,
+    decision: ConversationDecision,
+    request: AgentChatTurnRequest,
+) -> str:
+    """Resolve the jurisdiction_id for policy search.
+
+    Priority: planner decision → explicit location in current request
+    → persisted conversation state location hints → default "national".
+    """
+    # 1. Planner already set a specific jurisdiction.
+    if decision.jurisdiction_id and decision.jurisdiction_id != "national":
+        return decision.jurisdiction_id
+
+    # 2. Check current message for location hints.
+    message_lower = request.message.lower()
+    location_hints = {
+        "jinan": ["济南", "jinan", "jn"],
+        "shandong": ["山东", "shandong", "sd"],
+    }
+    for jid, hints in location_hints.items():
+        if any(hint in message_lower for hint in hints):
+            return jid
+
+    # 3. Check conversation state for persisted primary jurisdiction
+    #    (carried forward from earlier turns where location was explicit).
+    state = request.conversation_state
+    if state is not None:
+        primary = getattr(state, "primary_jurisdiction", None)
+        if primary and primary != "national":
+            return primary
+    # 4. Fall back: scan conversation state text for location hints.
+    if state is not None:
+        summary = getattr(state, "legacy_summary_text", None) or ""
+        summary_lower = summary.lower()
+        for jid, hints in location_hints.items():
+            if any(hint in summary_lower for hint in hints):
+                return jid
+        analysis = getattr(state, "analysis_summary", None)
+        if analysis is not None:
+            analysis_str = str(analysis).lower()
+            for jid, hints in location_hints.items():
+                if any(hint in analysis_str for hint in hints):
+                    return jid
+
+    # 5. Default.
+    return decision.jurisdiction_id or "national"
+
+
 def _policy_citations(result: PolicyEvidenceOutput) -> list[AgentCitation]:
     citations: list[AgentCitation] = []
+    seen_titles: set[str] = set()
     for item in list(getattr(result, "evidence", []))[:10]:
+        title = item.title
+        # Normalize Unicode to NFC for dedup — identical-looking titles may
+        # differ in composition (NFC vs NFD) and escape set membership.
+        norm_title = unicodedata.normalize("NFC", title).strip()
+        # Dedup by normalized title for UI citation cards. Multiple chunks
+        # from the same document remain in the evidence trace but show as
+        # one card.
+        if norm_title in seen_titles:
+            continue
+        seen_titles.add(norm_title)
         citations.append(
             AgentCitation(
                 source_kind="policy_library",
-                title=item.title,
+                title=title,
                 excerpt=item.quoted_summary,
                 source_url=item.source_url,
                 jurisdiction_id=item.jurisdiction_id,

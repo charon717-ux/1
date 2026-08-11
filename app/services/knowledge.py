@@ -18,6 +18,7 @@ from app.schemas.domain import DataClassification, EvidenceReference
 from app.schemas.retrieval import (
     KnowledgeChunk,
     KnowledgeDocumentCreate,
+    KnowledgeDocumentListResponse,
     KnowledgeIndexResponse,
     RetrievalCandidate,
     RetrievalHit,
@@ -230,6 +231,18 @@ class KnowledgeRetrievalService:
             reranker_model=reranker_model,
             fallback_reason=fallback_reason,
         )
+
+    async def list_indexed_documents(
+        self, *, limit: int, offset: int
+    ) -> KnowledgeDocumentListResponse:
+        """Return safe metadata for persisted, indexable public knowledge only.
+
+        This read path intentionally bypasses retrieval ranking and never exposes
+        source content, checksums, embeddings, permission tags, or scores.
+        """
+
+        total, items = await self._repository.list_indexed_documents(limit=limit, offset=offset)
+        return KnowledgeDocumentListResponse(total=total, items=items)
 
     def _rank(
         self,

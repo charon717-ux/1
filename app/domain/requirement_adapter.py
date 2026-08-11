@@ -10,8 +10,9 @@ Fields that cannot be reliably extracted from the current draft model
 
 * ``spatial_scope.named_areas`` — ``area_description`` is free text; it is
   kept as ``description`` only;
-* ``time_window`` — the draft has no structured start/end dates or clock
-  ranges;
+* ``time_window`` — populated deterministically from
+  ``timeliness_requirement`` when it carries a clear ``HH:MM-HH:MM`` range
+  (see ``app.domain.parameter_parser``); otherwise unknown;
 * ``resources`` — ``existing_resources`` lack resource ids and usage modes;
 * ``prerequisites`` — no structured prerequisite field on the draft;
 * ``exclusive_lead`` / ``claims_sole_approval`` — no structured flags;
@@ -22,6 +23,7 @@ from __future__ import annotations
 
 import re
 
+from app.domain.parameter_parser import parse_time_window
 from app.schemas.domain import RequirementDraft
 from app.schemas.requirement_analysis import (
     NormalizedRequirement,
@@ -140,8 +142,13 @@ def normalize_requirement_draft(draft: RequirementDraft) -> NormalizedRequiremen
     else:
         missing.add("operating_frequency")
 
-    # Structured time windows do not exist on the draft model yet.
-    missing.add("time_window")
+    # Deterministic time-window extraction: a clear ``HH:MM-HH:MM`` range in the
+    # draft's timeliness text becomes the structured window; otherwise unknown.
+    time_window = None
+    if draft.timeliness_requirement is not None:
+        time_window = parse_time_window(draft.timeliness_requirement.value)
+    if time_window is None:
+        missing.add("time_window")
     # Existing resources lack ids and usage modes; do not fabricate claims.
     if draft.existing_resources:
         missing.add("resources")
@@ -165,7 +172,7 @@ def normalize_requirement_draft(draft: RequirementDraft) -> NormalizedRequiremen
         object_type=None,
         object_name=object_name,
         spatial_scope=spatial_scope,
-        time_window=None,
+        time_window=time_window,
         operating_frequency=operating_frequency,
         frequency_unit=frequency_unit,
         responsible_departments=frozenset({department}) if department else frozenset(),

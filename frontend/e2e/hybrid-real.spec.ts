@@ -1,15 +1,12 @@
 import { expect, test } from '@playwright/test'
 
-// F2 real-backend E2E smoke.
-//
-// Drives the REAL FastAPI backend (seeded in-memory repo, fake providers) through
-// the Vite dev proxy. The hybrid endpoint is exercised for real — it is NEVER
-// mocked via page.route. We assert:
-//   * real-mode composer (scenario selector, "真实后端" badge, no "模拟数据")
-//   * a result panel renders with a valid final-status banner
-//   * the five result tabs are present
-//   * no contract-mismatch error leaks through
-//   * the conflicts tab shows the real relation produced by the deterministic engine
+// Real FastAPI + Fake Provider. The browser uses the same conversation-first
+// entry as production; no page.route response forging is used.
+
+const RICH_REQUIREMENTS = [
+  '水务部门计划在A区主干河道开展无人机巡查，每周2次，发现异常后30分钟内告警，交付巡查报告和标注影像。',
+  '生态环境部门计划在A区主干河道开展无人机水质巡查，每天1次，发现异常后15分钟内告警，交付巡查报告和问题清单。',
+].join('\n\n')
 
 const FINAL_STATUS_TITLES = [
   '分析完成',
@@ -19,61 +16,46 @@ const FINAL_STATUS_TITLES = [
   '分析执行失败',
 ]
 
-test.describe('F2 real backend hybrid analysis (no mock)', () => {
-  test('drives the real backend end-to-end via the dev proxy', async ({ page }) => {
-    await page.goto('/')
-    await page.getByRole('button', { name: '任务工作台' }).click()
+async function submitAgentTask(page: import('@playwright/test').Page): Promise<void> {
+  await page.goto('/')
+  const input = page.getByRole('textbox', { name: '向智能体描述任务或继续追问' })
+  await input.fill(RICH_REQUIREMENTS)
+  await page.getByRole('button', { name: '发送' }).click()
+  await expect(page.locator('.ws-results')).toBeVisible({ timeout: 60_000 })
+}
 
-    // Real-mode composer: scenario selector present, mock badge absent, real badge present.
-    const select = page.locator('#ws-scenario-select')
-    await expect(select).toBeVisible()
+test.describe('conversation Agent with the real FastAPI backend', () => {
+  test('runs the analysis tool through the dev proxy and renders the result workspace', async ({ page }) => {
+    await submitAgentTask(page)
+
     await expect(page.getByText('模拟数据')).toHaveCount(0)
     await expect(page.locator('.ws-real-badge')).toBeVisible()
+    await expect(page.locator('.agent-execution')).toBeVisible()
+    await expect(page.getByText('run_requirement_pipeline')).toBeVisible()
 
-    // Pick the deterministic-conflict scenario (seeded in scripts/run_e2e_backend.py).
-    await select.selectOption('deterministic-conflict')
-    await page.getByRole('button', { name: '开始混合冲突分析' }).click()
-
-    // Result panel appears (not blank, not a mock fallback).
-    const results = page.locator('.ws-results')
-    await expect(results).toBeVisible({ timeout: 30_000 })
-
-    // A valid final-status banner is shown (honesty-first, real backend).
     const bannerTitle = page.locator('.ws-review-banner strong')
-    await expect(bannerTitle).toBeVisible()
     const titleText = (await bannerTitle.textContent())?.trim() ?? ''
     expect(FINAL_STATUS_TITLES).toContain(titleText)
 
-    // Five result tabs are present.
     for (const label of ['概览', '需求', '冲突与依赖', '政策证据', '执行记录']) {
       await expect(page.getByRole('tab', { name: label })).toBeVisible()
     }
-
-    // No contract-mismatch leakage (would render as an error state title).
     await expect(page.getByText('前后端接口契约不一致')).toHaveCount(0)
-
-    // Real relation produced by the deterministic engine is rendered.
-    await page.getByRole('tab', { name: '冲突与依赖' }).click()
-    await expect(page.getByText('冲突关系（1）')).toBeVisible()
   })
 
-  test('restores a real Fake-backend analysis without submitting it again', async ({ page }) => {
-    let hybridRequests = 0
+  test('restores a completed Agent analysis without submitting it again', async ({ page }) => {
+    let agentRequests = 0
     page.on('request', (request) => {
-      if (request.url().includes('/api/requirement-relations/analyze-hybrid')) hybridRequests += 1
+      if (request.url().includes('/api/agent-chat/turn')) agentRequests += 1
     })
 
-    await page.goto('/workspace')
-    await page.locator('#ws-scenario-select').selectOption('deterministic-conflict')
-    await page.getByRole('button', { name: '开始混合冲突分析' }).click()
-    await expect(page.locator('.ws-results')).toBeVisible()
-    await expect(page.locator('.ws-review-banner strong')).toBeVisible()
-    expect(hybridRequests).toBe(1)
+    await submitAgentTask(page)
+    expect(agentRequests).toBe(1)
 
     await page.reload()
     await expect(page.locator('.ws-results')).toBeVisible()
     await expect(page.locator('.ws-review-banner strong')).toBeVisible()
-    expect(hybridRequests).toBe(1)
+    expect(agentRequests).toBe(1)
     await expect(page.locator('.ws-real-badge')).toBeVisible()
   })
 })

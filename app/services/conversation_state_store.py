@@ -62,6 +62,16 @@ class ConversationStateStore:
         pending_questions = self._extract_pending_questions(response.pipeline)
         coverage_report = self._extract_coverage_report(response.pipeline)
 
+        # Resolve primary jurisdiction from the current message (or carry
+        # forward from prior state).  This ensures follow-up turns that omit
+        # explicit location hints still resolve the correct jurisdiction.
+        primary_jurisdiction = _extract_jurisdiction_from_text(message)
+        if primary_jurisdiction is None and prior is not None:
+            primary_jurisdiction = prior.primary_jurisdiction
+
+        # Build analysis snapshot for export rendering (no model calls needed).
+        analysis_snapshot = self._build_analysis_snapshot(response.pipeline, prior)
+
         if response.pipeline is None and prior is not None:
             requirements = requirements or prior.requirements
             analysis_summary = analysis_summary or prior.analysis_summary
@@ -69,6 +79,7 @@ class ConversationStateStore:
             pending_questions = pending_questions or prior.pending_questions
             legacy_text = legacy_text or prior.legacy_summary_text
             coverage_report = coverage_report or prior.last_coverage_report
+            analysis_snapshot = analysis_snapshot or prior.last_analysis_snapshot
             # F2.9.3c: non-pipeline turns preserve prior facts — never wipe them.
             if tracked_facts is None:
                 tracked_facts = prior.facts if prior.facts else None
@@ -90,6 +101,8 @@ class ConversationStateStore:
             legacy_summary_text=legacy_text,
             pending_questions=pending_questions,
             last_coverage_report=coverage_report,
+            primary_jurisdiction=primary_jurisdiction,
+            last_analysis_snapshot=analysis_snapshot,
             created_at=now,
             updated_at=now,
         )
@@ -212,3 +225,54 @@ class ConversationStateStore:
             f"关系 {len(analysis.merged_relations)} 项；"
             f"问题 {len(analysis.issues)} 项"
         )
+
+    @staticmethod
+    def _build_analysis_snapshot(
+        pipeline: RequirementPipelineResponse | None,
+        prior: ConversationState | None = None,
+    ) -> dict | None:
+        """Build a structured snapshot of the most recent analysis for export.
+
+        The snapshot captures the full analysis result (normalized requirements,
+        conflict relations, evidence references, etc.) so that Word/Excel
+        exporters can render reports without re-running the pipeline or calling
+        any model provider.
+        """
+        if pipeline is None:
+            return None
+        analysis = pipeline.analysis
+        snapshot: dict[str, object] = {
+            "analysis_id": analysis.analysis_id,
+            "analyzed_at": analysis.analyzed_at.isoformat(),
+            "final_status": analysis.final_status.value,
+            "requirement_count": analysis.requirement_count,
+            "requirement_ids": list(analysis.requirement_ids),
+            "normalized_requirements": list(analysis.normalized_requirements),
+            "merged_relations": list(analysis.merged_relations),
+            "issues": list(analysis.issues),
+            "coordination_suggestions": [
+                s.model_dump(mode="json") for s in analysis.coordination_suggestions
+            ],
+            "engine_versions": dict(analysis.engine_versions),
+            "notes": list(analysis.notes),
+        }
+        # Evidence review — store the full review result if present.
+        if analysis.evidence_review is not None:
+            snapshot["evidence_review"] = analysis.evidence_review.model_dump(mode="json")
+        else:
+            snapshot["evidence_review"] = None
+        return snapshot
+
+
+def _extract_jurisdiction_from_text(text: str) -> str | None:
+    """Return the first jurisdiction_id matched by location hints in *text*."""
+    text_lower = text.lower()
+    # Ordered: more specific first (jinan before shandong).
+    location_hints: list[tuple[str, list[str]]] = [
+        ("jinan", ["济南", "jinan", "jn"]),
+        ("shandong", ["山东", "shandong", "sd"]),
+    ]
+    for jid, hints in location_hints:
+        if any(hint in text_lower for hint in hints):
+            return jid
+    return None

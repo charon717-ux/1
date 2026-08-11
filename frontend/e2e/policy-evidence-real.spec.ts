@@ -26,12 +26,13 @@ async function runRealPolicyAnalysis(page: import('@playwright/test').Page) {
   await page.request
     .post('/api/e2e/__scenario', { data: { delay_ms: 0, forced_final_status: null } })
     .catch(() => undefined)
-  await page.getByRole('button', { name: '任务工作台' }).click()
-  // Real-mode composer: scenario selector present, real backend badge present.
-  await expect(page.locator('#ws-scenario-select')).toBeVisible()
+  // Real-mode conversation entry: no legacy scenario selector or manual mode switch.
   await expect(page.locator('.ws-real-badge')).toBeVisible()
-  await page.locator('#ws-scenario-select').selectOption('policy-evidence-real')
-  await page.getByRole('button', { name: '开始混合冲突分析' }).click()
+  await page.getByRole('textbox', { name: '向智能体描述任务或继续追问' }).fill([
+    '水务部门计划在A区主干河道开展无人机巡查，每周2次，交付巡查报告。',
+    '生态环境部门计划在A区同一河道开展无人机水质巡查，每天1次，交付问题清单。',
+  ].join('\n\n'))
+  await page.getByRole('button', { name: '发送' }).click()
   // Generous ceiling: real-mode analysis through the Vite proxy can be slower
   // when the full Playwright suite runs multiple real specs back-to-back.
   await expect(page.locator('.ws-results')).toBeVisible({ timeout: 60_000 })

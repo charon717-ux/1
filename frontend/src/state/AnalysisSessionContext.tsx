@@ -37,6 +37,7 @@ interface SessionActions {
   startRun: (sessionId: string, request: AnalysisRequestViewModel, retryOfRunId?: string | null) => string | null
   markRunAnalyzing: (sessionId: string, runId: string) => void
   completeRun: (sessionId: string, runId: string, analysis: AnalysisViewModel, messages: ChatMessage[]) => void
+  completeConversationTurn: (sessionId: string, runId: string, messages: ChatMessage[]) => void
   failRun: (sessionId: string, runId: string, snapshot: AnalysisRun['errorSnapshot']) => void
   beginCancellation: (sessionId: string, runId: string) => boolean
   finishCancellation: (sessionId: string, runId: string) => void
@@ -264,7 +265,6 @@ export function AnalysisSessionProvider({ children, repository }: { children: Re
     mutate(sessionId, (session) => ({
       ...session,
       updatedAt: now(),
-      analysis: null,
       runs: [...session.runs, startedRun].slice(-MAX_RUNS_PER_SESSION),
     }), true)
     return runId
@@ -288,6 +288,7 @@ export function AnalysisSessionProvider({ children, repository }: { children: Re
 
   const markRunAnalyzing = useCallback((sessionId: string, runId: string) => updateMatchingRun(sessionId, runId, 'analyzing'), [updateMatchingRun])
   const completeRun = useCallback((sessionId: string, runId: string, analysis: AnalysisViewModel, messagesToAdd: ChatMessage[]) => updateMatchingRun(sessionId, runId, analysis.finalStatus, { analysis, messages: messagesToAdd }), [updateMatchingRun])
+  const completeConversationTurn = useCallback((sessionId: string, runId: string, messagesToAdd: ChatMessage[]) => updateMatchingRun(sessionId, runId, 'completed', { messages: messagesToAdd }), [updateMatchingRun])
   const failRun = useCallback((sessionId: string, runId: string, snapshot: AnalysisRun['errorSnapshot']) => {
     if (!snapshot) return
     updateMatchingRun(sessionId, runId, 'failed', { errorMessage: snapshot.safeMessage, errorCode: snapshot.code, errorSnapshot: snapshot })
@@ -359,8 +360,8 @@ export function AnalysisSessionProvider({ children, repository }: { children: Re
     currentSession: sessions.find((session) => session.sessionId === currentSessionId) ?? null,
     persistenceStatus, persistenceMessage,
     createSession, selectSession, renameSession, deleteSession, clearSessions,
-    appendMessages, startRun, markRunAnalyzing, completeRun, failRun, beginCancellation, finishCancellation, retryRun, recordReview, setActiveTab,
-  }), [initialized, sessions, corruptedSessions, currentSessionId, persistenceStatus, persistenceMessage, createSession, selectSession, renameSession, deleteSession, clearSessions, appendMessages, startRun, markRunAnalyzing, completeRun, failRun, beginCancellation, finishCancellation, retryRun, recordReview, setActiveTab])
+    appendMessages, startRun, markRunAnalyzing, completeRun, completeConversationTurn, failRun, beginCancellation, finishCancellation, retryRun, recordReview, setActiveTab,
+  }), [initialized, sessions, corruptedSessions, currentSessionId, persistenceStatus, persistenceMessage, createSession, selectSession, renameSession, deleteSession, clearSessions, appendMessages, startRun, markRunAnalyzing, completeRun, completeConversationTurn, failRun, beginCancellation, finishCancellation, retryRun, recordReview, setActiveTab])
 
   return <AnalysisSessionContext.Provider value={value}>{children}</AnalysisSessionContext.Provider>
 }

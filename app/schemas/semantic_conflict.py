@@ -376,6 +376,9 @@ class HybridAnalysisResponse(AnalysisModel):
     analysis_id: str = Field(min_length=1, max_length=128)
     analyzed_at: datetime
     deterministic_result: dict[str, object] = Field(default_factory=dict)
+    #: Structured normalized requirements from the deterministic analysis,
+    #: including time windows, altitude constraints, spatial scopes, etc.
+    normalized_requirements: list[dict[str, object]] = Field(default_factory=list)
     semantic_candidates: list[RequirementPair] = Field(default_factory=list)
     semantic_decisions: list[SemanticConflictDecision] = Field(default_factory=list)
     merged_relations: list[dict[str, object]] = Field(default_factory=list)

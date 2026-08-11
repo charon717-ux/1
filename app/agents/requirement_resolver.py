@@ -141,6 +141,7 @@ class ResolutionResult:
         delta_summary: str | None = None,
         unresolved_operations: list[dict[str, object]] | None = None,
         modality_corrections: int = 0,
+        all_operations_unresolved: bool = False,
     ) -> None:
         self.requirements = requirements
         self.tracked_facts = tracked_facts
@@ -153,6 +154,10 @@ class ResolutionResult:
         )
         #: Number of modality values corrected by deterministic cue matching.
         self.modality_corrections = modality_corrections
+        #: F2.9.3d §八 fail-fast: every business update in this turn came back
+        #: unresolved. The caller MUST NOT treat the turn as a successful
+        #: analysis — it should enter the clarification path instead.
+        self.all_operations_unresolved = all_operations_unresolved
 
 
 # ---------------------------------------------------------------------------
@@ -221,7 +226,11 @@ class RequirementResolver:
                 modality_corrections += 1
 
         # Step 1: Build tracked facts from extracted AtomicFacts + existing state
-        tracked, unresolved_ops = self._build_tracked_facts(facts, state, turn_type)
+        tracked, unresolved_ops = self._build_tracked_facts(facts, state, turn_type, message)
+
+        # F2.9.3d §八 fail-fast: if the turn carried business updates and every
+        # one came back unresolved, this is NOT a successful analysis.
+        all_ops_unresolved = bool(facts) and len(unresolved_ops) == len(facts)
 
         # Step 2: Group facts into requirements
         requirements = self._group_facts_into_requirements(tracked, state, message)
@@ -259,6 +268,7 @@ class RequirementResolver:
             delta_summary=delta_summary,
             unresolved_operations=unresolved_ops if unresolved_ops else None,
             modality_corrections=modality_corrections,
+            all_operations_unresolved=all_ops_unresolved,
         )
 
     # ------------------------------------------------------------------
@@ -270,6 +280,7 @@ class RequirementResolver:
         facts: list[AtomicFact],
         state: ConversationState | None,
         turn_type: str,
+        message: str = "",
     ) -> tuple[list[TrackedFact], list[dict[str, object]]]:
         """Convert extracted AtomicFacts into TrackedFacts with lifecycle.
 
@@ -280,6 +291,10 @@ class RequirementResolver:
         a match in the existing state. If no match is found, the operation
         is flagged as unresolved rather than silently creating a new
         orphan fact/requirement.  Only ADD can introduce new facts.
+
+        Args:
+            message: The full user message, passed through to
+                ``_find_matching_fact`` for entity-level disambiguation.
         """
         existing_facts: list[TrackedFact] = (
             list(state.facts) if state and state.facts else []
@@ -301,22 +316,55 @@ class RequirementResolver:
 
             op = fact.operation
             if op == FactOperation.UPDATE:
-                matched = self._find_matching_fact(fact, existing_facts)
-                if matched:
-                    matched.status = TrackedFactStatus.SUPERSEDED
-                    matched.superseded_by = tf_id
-                    tf.requirement_index = matched.requirement_index
+                # F2.9.3d §二: an UPDATE is only a real UPDATE when the
+                # fact_type already has an ACTIVE fact. Otherwise it is a
+                # FIRST ASSIGNMENT (Case 2) or unresolved (Cases 3/4/5).
+                active_of_type = [
+                    ef for ef in existing_facts
+                    if ef.status == TrackedFactStatus.ACTIVE
+                    and ef.fact.fact_type == fact.fact_type
+                ]
+                if active_of_type:
+                    matched = self._find_matching_fact(fact, existing_facts, message)
+                    if matched:
+                        matched.status = TrackedFactStatus.SUPERSEDED
+                        matched.superseded_by = tf_id
+                        tf.requirement_index = matched.requirement_index
+                    else:
+                        # Case 4: multiple same-type ACTIVE facts, no unique
+                        # match → genuine ambiguity, NOT a silent drop.
+                        unresolved.append({
+                            "operation": "update",
+                            "fact_type": fact.fact_type.value,
+                            "raw_value": fact.raw_value,
+                            "reason": (
+                                "Multiple ACTIVE facts of this type; "
+                                "cannot uniquely determine the target"
+                            ),
+                        })
+                        continue  # Do NOT add to tracked
                 else:
-                    # P0: UPDATE without existing match → unresolved
-                    unresolved.append({
-                        "operation": "update",
-                        "fact_type": fact.fact_type.value,
-                        "raw_value": fact.raw_value,
-                        "reason": "No matching ACTIVE fact found in existing state",
-                    })
-                    continue  # Do NOT add to tracked
+                    # Case 2: fact_type absent from the effective state.
+                    # FIRST ASSIGNMENT iff a unique Requirement is
+                    # determinable; otherwise unresolved (Cases 3/5).
+                    target_idx, reason = self._resolve_first_assignment_target(
+                        fact, existing_facts
+                    )
+                    if target_idx is not None:
+                        # Reclassify as a first assignment (ADD) into the
+                        # uniquely-identified Requirement.
+                        tf.fact.operation = FactOperation.ADD
+                        tf.requirement_index = target_idx
+                    else:
+                        unresolved.append({
+                            "operation": "update",
+                            "fact_type": fact.fact_type.value,
+                            "raw_value": fact.raw_value,
+                            "reason": reason or "Cannot determine target Requirement",
+                        })
+                        continue  # Do NOT add to tracked
             elif op == FactOperation.UNSET:
-                matched = self._find_matching_fact(fact, existing_facts)
+                matched = self._find_matching_fact(fact, existing_facts, message)
                 if matched:
                     matched.status = TrackedFactStatus.UNSET
                     matched.superseded_by = tf_id
@@ -331,7 +379,7 @@ class RequirementResolver:
                     })
                     continue  # Do NOT add to tracked
             elif op == FactOperation.REMOVE:
-                matched = self._find_matching_fact(fact, existing_facts)
+                matched = self._find_matching_fact(fact, existing_facts, message)
                 if matched:
                     matched.status = TrackedFactStatus.REMOVED
                     matched.turn_removed = turn_index
@@ -344,7 +392,7 @@ class RequirementResolver:
                     })
                 continue  # REMOVE never adds a new fact to tracked
             elif op == FactOperation.KEEP:
-                matched = self._find_matching_fact(fact, existing_facts)
+                matched = self._find_matching_fact(fact, existing_facts, message)
                 if matched:
                     tf = matched  # Keep the existing fact as-is
                 else:
@@ -392,8 +440,13 @@ class RequirementResolver:
 
         Anti-pattern: "same actor → merge" is explicitly forbidden.
         Two independent tasks from the same department stay separate.
+
+        F2.9.3d §五: only EFFECTIVE POSITIVE facts (ACTIVE and not an UNSET
+        tombstone) participate in grouping.  An UNSET tombstone expresses
+        "user explicitly set the field to undetermined" — it must stay in
+        ConversationState but must never render as a constraint.
         """
-        active = [f for f in tracked_facts if f.status == TrackedFactStatus.ACTIVE]
+        active = [f for f in tracked_facts if _is_effective_positive(f)]
         if not active:
             return []
 
@@ -700,6 +753,7 @@ class RequirementResolver:
     def _find_matching_fact(
         fact: AtomicFact,
         existing: list[TrackedFact],
+        message: str = "",
     ) -> TrackedFact | None:
         """Find the best-matching existing tracked fact for update/unset/remove/keep.
 
@@ -708,7 +762,9 @@ class RequirementResolver:
         2. Same fact_type + same actor (cross-turn actor match)
         3. Same fact_type + source text overlap
         4. Only ONE active candidate of this fact_type → deterministic match
-        5. Multiple candidates with insufficient signal → no match (unresolved)
+        5. Message-level entity disambiguation (uses full user message to
+           match entity mentions against existing facts' requirement groups)
+        6. Multiple candidates with insufficient signal → no match (unresolved)
         """
         active_of_type = [
             ef for ef in existing
@@ -723,9 +779,30 @@ class RequirementResolver:
         if len(active_of_type) == 1:
             return active_of_type[0]
 
+        # Pre-compute per-requirement message relevance for entity disambiguation.
+        # For each requirement group, check if any of its facts' actor/subject/
+        # source_text has entity overlap with the user message.
+        req_message_bonus: dict[int, int] = {}
+        if message:
+            for ef in existing:
+                if ef.requirement_index is None:
+                    continue
+                current = req_message_bonus.get(ef.requirement_index, 0)
+                # Actor mention in message
+                if ef.fact.actor and _entity_overlap(ef.fact.actor, message):
+                    current = max(current, 2)
+                # Subject mention in message
+                if ef.fact.subject and _entity_overlap(ef.fact.subject, message):
+                    current = max(current, 3)
+                # Source text overlap with message
+                if _text_overlap(ef.fact.source_text, message) > 0.12:
+                    current = max(current, 1)
+                req_message_bonus[ef.requirement_index] = current
+
         # Score candidates for disambiguation
         best: TrackedFact | None = None
         best_score = 0
+        ambiguous = False
 
         for ef in active_of_type:
             score = 0
@@ -740,14 +817,29 @@ class RequirementResolver:
                 overlap = _text_overlap(fact.source_text, ef.fact.source_text)
                 if overlap > 0.2:
                     score += 1
+            # Priority 5: message-level entity disambiguation
+            if message and ef.requirement_index is not None:
+                score += req_message_bonus.get(ef.requirement_index, 0)
 
             if score > best_score:
                 best_score = score
                 best = ef
+                ambiguous = False
+            elif score == best_score and score > 0 and best is not None:
+                # F2.9.3d Case 4: an equal, non-zero score across multiple
+                # candidates means we cannot uniquely determine the target.
+                # HOWEVER: when both candidates belong to the SAME requirement
+                # group (same requirement_index), updating either is equivalent
+                # — this is NOT ambiguous. Only cross-group ties are ambiguous.
+                if ef.requirement_index != best.requirement_index:
+                    ambiguous = True
 
-        # Match if there's at least some signal (factor type match alone
-        # is not enough when multiple candidates exist — need subject/actor/overlap)
-        return best if best is not None and best_score >= 1 else None
+        # Match if there's exactly one best candidate with some signal
+        # (factor type match alone is not enough when multiple candidates
+        # exist — need subject/actor/overlap, and NO tie).
+        if best is None or best_score < 1 or ambiguous:
+            return None
+        return best
 
     @staticmethod
     def _explicit_task_label(fact: TrackedFact) -> str | None:
@@ -755,14 +847,92 @@ class RequirementResolver:
 
         Examples: "任务A", "任务1", "物流配送任务", "公安巡检任务"
         """
-        text = fact.fact.source_text
-        m = re.search(r"任务\s*[A-Za-z0-9一二三四五六七八九十]+", text)
-        if m:
-            return m.group(0)
-        m = re.search(r"(\S{2,6}(?:任务|项目))", text)
-        if m:
-            return m.group(0)
-        return None
+        return _match_task_label(fact.fact.source_text)
+
+    # ------------------------------------------------------------------
+    # F2.9.3d first-assignment identity (UPDATE on a missing field)
+    # ------------------------------------------------------------------
+
+    def _resolve_first_assignment_target(
+        self,
+        fact: AtomicFact,
+        existing_facts: list[TrackedFact],
+    ) -> tuple[int | None, str | None]:
+        """Resolve which Requirement an unmatched UPDATE first-assigns to.
+
+        **Case 2 (FIRST ASSIGNMENT):** the fact_type is absent from the
+        effective state.  The target Requirement must be uniquely
+        determinable from the current state, using the SAME identity signals
+        the grouping pipeline already relies on:
+
+        - exactly ONE business Requirement currently exists, OR
+        - exactly one Requirement matches by subject / actor / task label.
+
+        **Forbidden (§二):** never auto-create a new Requirement just to
+        avoid unresolved; never blind UPDATE→ADD fallback.
+
+        Returns ``(requirement_index, None)`` on success, or
+        ``(None, reason)`` when the target cannot be uniquely determined.
+        """
+        groups = self._current_requirement_groups(existing_facts)
+        if not groups:
+            return None, "No existing Requirement to assign to"
+        if len(groups) == 1:
+            return 0, None
+
+        matches: set[int] = set()
+        for idx, group in enumerate(groups):
+            if self._fact_identifies_group(fact, group):
+                matches.add(idx)
+        if len(matches) == 1:
+            return matches.pop(), None
+        if len(matches) > 1:
+            return None, "Ambiguous: fact identity matches multiple Requirements"
+        return None, "Cannot determine target Requirement (no identity match)"
+
+    def _current_requirement_groups(
+        self,
+        existing_facts: list[TrackedFact],
+    ) -> list[list[TrackedFact]]:
+        """Project the current effective facts into Requirement groups.
+
+        Uses shallow copies so the persisted ``requirement_index`` values are
+        not mutated.  UNSET tombstones are excluded (F2.9.3d §五).  The result
+        mirrors exactly what ``_group_facts_into_requirements`` would produce
+        for this turn — so a first-assigned fact stays in the same Requirement
+        as the facts it identifies with.
+        """
+        positive = [
+            ef.model_copy(deep=False)
+            for ef in existing_facts
+            if _is_effective_positive(ef)
+        ]
+        return self._group_facts_into_requirements(positive, state=None, message="")
+
+    @staticmethod
+    def _fact_identifies_group(
+        fact: AtomicFact,
+        group: list[TrackedFact],
+    ) -> bool:
+        """Does this fact's identity unambiguously point at this group?
+
+        Identity signals mirror the grouping priorities: subject, actor,
+        and explicit task label.
+        """
+        if fact.subject:
+            for ef in group:
+                if ef.fact.subject and ef.fact.subject == fact.subject:
+                    return True
+        if fact.actor:
+            for ef in group:
+                if ef.fact.actor and ef.fact.actor == fact.actor:
+                    return True
+        label = _match_task_label(fact.source_text)
+        if label:
+            for ef in group:
+                if _match_task_label(ef.fact.source_text) == label:
+                    return True
+        return False
 
     @staticmethod
     def _is_instruction_segment(seg: Segment) -> bool:
@@ -794,8 +964,13 @@ class RequirementResolver:
         superseded = [f for f in tracked if f.status == TrackedFactStatus.SUPERSEDED]
         unset_facts = [f for f in tracked if f.status == TrackedFactStatus.UNSET]
         removed = [f for f in tracked if f.status == TrackedFactStatus.REMOVED]
-        new_facts = [f for f in tracked if f.status == TrackedFactStatus.ACTIVE
-                     and f.turn_added > 0]
+        # F2.9.3d: UNSET tombstones are not "new positive facts".
+        new_facts = [
+            f for f in tracked
+            if f.status == TrackedFactStatus.ACTIVE
+            and f.fact.operation != FactOperation.UNSET
+            and f.turn_added > 0
+        ]
 
         if superseded:
             for f in superseded:
@@ -827,6 +1002,34 @@ def _existing_requirements(state: ConversationState | None) -> list[str]:
     ]
 
 
+def _match_task_label(text: str) -> str | None:
+    """Detect an explicit task label from text.
+
+    Examples: "任务A", "任务1", "物流配送任务", "公安巡检任务"
+    """
+    m = re.search(r"任务\s*[A-Za-z0-9一二三四五六七八九十]+", text)
+    if m:
+        return m.group(0)
+    m = re.search(r"(\S{2,6}(?:任务|项目))", text)
+    if m:
+        return m.group(0)
+    return None
+
+
+def _is_effective_positive(tf: TrackedFact) -> bool:
+    """F2.9.3d §五 effective-current-facts projection.
+
+    ``True`` only for ACTIVE facts that are NOT an UNSET tombstone.  An
+    UNSET tombstone expresses "user explicitly set the field to
+    undetermined" — it persists in ConversationState but is not a positive
+    constraint and must never reach requirement text / the pipeline.
+    """
+    return (
+        tf.status == TrackedFactStatus.ACTIVE
+        and tf.fact.operation != FactOperation.UNSET
+    )
+
+
 def _text_overlap(a: str, b: str) -> float:
     """Compute character-set overlap ratio between two strings."""
     if not a or not b:
@@ -837,6 +1040,30 @@ def _text_overlap(a: str, b: str) -> float:
         return 0.0
     intersection = set_a & set_b
     return len(intersection) / min(len(set_a), len(set_b))
+
+
+def _entity_overlap(entity: str, message: str) -> bool:
+    """Check if any meaningful part of the entity string appears in the message.
+
+    Used for cross-turn entity disambiguation: when the user says
+    "把物流配送的飞行高度改成80米以下", we need to match "物流配送" against
+    existing facts whose actor="物流部门" or subject="物流配送".
+
+    Strategy: first try full-string containment; if that fails, check
+    overlapping 2-gram substrings (effective for Chinese text).
+    """
+    if not entity or not message:
+        return False
+    if entity in message:
+        return True
+    # For Chinese text, check if any 2-character substring of entity
+    # appears in the message. This catches cases like entity="物流部门"
+    # vs message containing "物流配送" — the "物流" substring matches.
+    for i in range(len(entity) - 1):
+        bigram = entity[i:i + 2]
+        if len(bigram) >= 2 and bigram in message:
+            return True
+    return False
 
 
 # ---------------------------------------------------------------------------

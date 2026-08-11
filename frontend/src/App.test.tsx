@@ -1,22 +1,21 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App'
 
 afterEach(() => vi.unstubAllGlobals())
+beforeEach(() => window.history.replaceState({}, '', '/workspace'))
 
 describe('App shell', () => {
-  it('shows the full demo navigation and the non-negotiable project boundary', () => {
+  it('opens directly on the government collaboration workspace', () => {
     render(<App />)
 
-    expect(screen.getByRole('button', { name: '项目首页' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '任务工作台' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '文件入口' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '评测结果' })).toBeInTheDocument()
-    expect(
-      screen.getAllByText(/不构成真实空域判断、飞行审批、安全保证、采购建议/).length,
-    ).toBeGreaterThan(0)
+    expect(screen.getByRole('heading', { name: '低空智策 · 济南低空经济多部门协同智能体' })).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: '材料与任务' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Agent 主交互区' })).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: '证据与风险' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: '主要导航' })).not.toBeInTheDocument()
   })
 
   it('labels evaluation metrics as not evaluated instead of inventing numbers', async () => {
@@ -24,6 +23,7 @@ describe('App shell', () => {
     const user = userEvent.setup()
     render(<App />)
 
+    await user.click(screen.getByRole('button', { name: '知识库管理' }))
     await user.click(screen.getByRole('button', { name: '评测结果' }))
 
     expect(screen.getByRole('heading', { name: '评测结果' })).toBeInTheDocument()
@@ -31,15 +31,11 @@ describe('App shell', () => {
     expect(screen.queryByText(/\d+(\.\d+)?%/)).not.toBeInTheDocument()
   })
 
-  it('opens the unified task workbench from the 02 navigation item', async () => {
-    const user = userEvent.setup()
+  it('keeps the evidence rail visible in the idle workspace without fake detail cards', () => {
     render(<App />)
 
-    await user.click(screen.getByRole('button', { name: '任务工作台' }))
-
-    expect(
-      await screen.findByRole('complementary', { name: '材料与任务' }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('complementary', { name: '证据与风险' })).toBeInTheDocument()
+    const rail = screen.getByRole('complementary', { name: '证据与风险' })
+    expect(rail).toHaveTextContent('完成分析后将在此关联展示风险、政策依据和待确认事项。')
+    expect(rail.querySelectorAll('section')).toHaveLength(0)
   })
 })

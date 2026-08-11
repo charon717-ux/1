@@ -289,6 +289,7 @@ class HybridConflictAnalysisService:
             requires_human_confirmation=requires_human,
             semantic_analysis_enabled=semantic_active,
             deterministic_result=dict(result.deterministic_result),
+            normalized_requirements=list(result.normalized_requirements),
             semantic_candidates=list(result.semantic_candidates),
             semantic_decisions=list(result.semantic_decisions),
             merged_relations=list(result.merged_relations),

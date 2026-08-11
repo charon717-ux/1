@@ -73,6 +73,26 @@ class KnowledgeIndexResponse(StrictModel):
     embedding_model: str = Field(min_length=1, max_length=128)
 
 
+class IndexedKnowledgeDocument(StrictModel):
+    """Safe metadata for a document that already has persisted RAG chunks."""
+
+    document_id: UUID
+    title: str = Field(min_length=1, max_length=200)
+    document_type: str = Field(min_length=1, max_length=64)
+    jurisdiction_id: str = Field(min_length=1, max_length=128)
+    version: str = Field(min_length=1, max_length=64)
+    source_url: AnyHttpUrl | None = None
+    effective_from: date | None = None
+    effective_to: date | None = None
+    indexed_chunk_count: int = Field(ge=1)
+    indexed_at: datetime
+
+
+class KnowledgeDocumentListResponse(StrictModel):
+    total: int = Field(ge=0)
+    items: list[IndexedKnowledgeDocument] = Field(default_factory=list)
+
+
 class RetrievalQuery(StrictModel):
     query: str = Field(min_length=1, max_length=2_000)
     jurisdiction_id: str = Field(min_length=1, max_length=128)

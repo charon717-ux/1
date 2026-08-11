@@ -96,13 +96,21 @@ def _analysis(
     issues: list[dict[str, object]] | None = None,
     suggestions: list[CoordinationSuggestion] | None = None,
     evidence_review: EvidenceReviewResult | None = None,
+    deterministic_result: dict[str, object] | None = None,
 ) -> HybridConflictAnalysisResponse:
+    det = deterministic_result if deterministic_result is not None else {
+        "engine_version": "det-v2.0.0",
+        "relation_count": len(relations or []),
+        "issue_count": len(issues or []),
+        "summary": {},
+    }
     return HybridConflictAnalysisResponse(
         analysis_id="hyb-test",
         analyzed_at=datetime.now(UTC),
         requirement_ids=[DRAFT_A, DRAFT_B],
         requirement_count=2,
         final_status=final_status,
+        deterministic_result=det,
         merged_relations=list(relations or []),
         issues=list(issues or []),
         coordination_suggestions=list(suggestions or []),
@@ -246,12 +254,18 @@ def test_intent_recommendation() -> None:
 
 
 def test_conclusion_status_needs_more_information() -> None:
-    analysis = _analysis(final_status=FinalStatus.NEEDS_MORE_INFORMATION, issues=[{
-        "issue_id": "i1",
-        "explanation": "缺少信息",
-    }])
+    """When analysis never ran (no deterministic_result), status = blanket insufficient."""
+    analysis = _analysis(
+        final_status=FinalStatus.NEEDS_MORE_INFORMATION,
+        deterministic_result={},  # No engine_version → analysis never executed
+        issues=[{
+            "issue_id": "i1",
+            "explanation": "缺少信息",
+        }],
+    )
     ctx = BUILDER.build(message="分析", pipeline=_pipeline(analysis=analysis))
     assert "信息不足" in ctx.conclusion_status
+    assert ctx.conflict_assessment_possible is False
 
 
 def test_conclusion_status_completed() -> None:
@@ -343,3 +357,180 @@ def test_no_silent_omission_for_small_lists() -> None:
 
     assert ctx.omitted_conflict_count == 0
     assert ctx.omitted_issue_count == 0
+
+
+# --------------------------------------------------------------------------- #
+# Three-state conflict assessment regression (Jinan Golden Demo fix)
+# --------------------------------------------------------------------------- #
+
+
+def _overlap_relation() -> dict[str, object]:
+    return {
+        "relation_id": "rel-temp-1",
+        "relation_type": "temporal_conflict",
+        "requirement_ids": [DRAFT_A, DRAFT_B],
+        "explanation": "任务一与任务二的时间窗口在10:00-11:00重叠",
+        "severity": "high",
+        "confidence": 0.95,
+        "confirmed": True,
+    }
+
+
+def test_case_a_conflict_detected_policy_insufficient() -> None:
+    """Case A: Complete structured facts + overlap detected.
+
+    conflict_assessment_possible=True, conflict_detected=True.
+    policy_evidence_sufficient may be False — must NOT suppress conflict result.
+    """
+    from app.schemas.policy_evidence import EvidenceReviewResult as PolicyReview
+
+    review = EvidenceReviewResult(
+        passed=False,
+        reviewed_at=datetime.now(UTC),
+        policy_evidence_review=PolicyReview(
+            approved=False,
+            applicable_count=0,
+            uncertain_count=0,
+            rejected_count=1,
+            force_abstention=True,
+        ),
+    )
+    analysis = _analysis(
+        final_status=FinalStatus.COMPLETED,
+        relations=[_overlap_relation()],
+        evidence_review=review,
+    )
+    ctx = BUILDER.build(message="分析这些任务", pipeline=_pipeline(analysis=analysis))
+
+    assert ctx.conflict_assessment_possible is True, (
+        "Case A: deterministic analysis ran → assessment possible"
+    )
+    assert ctx.conflict_detected is True, (
+        "Case A: overlap relation exists → conflict detected"
+    )
+    assert ctx.policy_evidence_sufficient is False, (
+        "Case A: force_abstention → policy evidence insufficient"
+    )
+    assert ctx.total_conflict_count == 1
+    # Answer MUST NOT say "无法判断是否冲突"
+    assert "信息不足" not in ctx.conclusion_status or "冲突分析已完成" in ctx.conclusion_status, (
+        f"Case A: status should separate conflict from policy, got: {ctx.conclusion_status}"
+    )
+
+
+def test_case_b_no_conflict_policy_insufficient() -> None:
+    """Case B: Complete structured facts + no overlap (Jinan Turn 3).
+
+    conflict_assessment_possible=True, conflict_detected=False.
+    Must NOT become "information insufficient" — analysis completed successfully.
+    """
+    from app.schemas.policy_evidence import EvidenceReviewResult as PolicyReview
+
+    review = EvidenceReviewResult(
+        passed=False,
+        reviewed_at=datetime.now(UTC),
+        policy_evidence_review=PolicyReview(
+            approved=False,
+            applicable_count=0,
+            uncertain_count=0,
+            rejected_count=1,
+            force_abstention=True,
+        ),
+    )
+    analysis = _analysis(
+        final_status=FinalStatus.COMPLETED,
+        relations=[],  # Zero conflicts — deterministic analysis found no overlap
+        evidence_review=review,
+    )
+    ctx = BUILDER.build(message="重新分析调整后的任务", pipeline=_pipeline(analysis=analysis))
+
+    assert ctx.conflict_assessment_possible is True, (
+        "Case B: deterministic analysis ran → assessment possible (even with zero relations)"
+    )
+    assert ctx.conflict_detected is False, (
+        "Case B: no overlap → no conflict detected"
+    )
+    assert ctx.policy_evidence_sufficient is False
+    assert ctx.total_conflict_count == 0
+
+
+def test_case_c_not_assessed() -> None:
+    """Case C: Missing structured facts — analysis never ran (A08 scenario).
+
+    conflict_assessment_possible=False, conflict_detected=False.
+    Must produce "information insufficient" status.
+    """
+    analysis = _analysis(
+        final_status=FinalStatus.NEEDS_MORE_INFORMATION,
+        relations=[],
+        deterministic_result={},  # No engine_version → analysis never ran
+        issues=[{
+            "issue_id": "iss-a08",
+            "explanation": "缺少时间、高度、区域等关键约束信息",
+        }],
+    )
+    ctx = BUILDER.build(message="分析这些任务", pipeline=_pipeline(analysis=analysis))
+
+    assert ctx.conflict_assessment_possible is False, (
+        "Case C: no deterministic_result engine_version → assessment not possible"
+    )
+    assert ctx.conflict_detected is False
+    # Status must indicate genuine insufficiency
+    assert "信息不足" in ctx.conclusion_status, (
+        f"Case C: status must indicate insufficiency, got: {ctx.conclusion_status}"
+    )
+    assert "冲突分析已完成" not in ctx.conclusion_status, (
+        "Case C: must NOT claim conflict analysis completed when it didn't run"
+    )
+
+
+def test_status_nuance_when_conflict_complete_but_policy_insufficient() -> None:
+    """When final_status=needs_more_information but deterministic analysis ran,
+    conclusion_status must separate conflict from policy, not blanket 'insufficient'.
+    """
+    from app.schemas.policy_evidence import EvidenceReviewResult as PolicyReview
+
+    review = EvidenceReviewResult(
+        passed=False,
+        reviewed_at=datetime.now(UTC),
+        policy_evidence_review=PolicyReview(
+            approved=False,
+            applicable_count=0,
+            uncertain_count=1,
+            rejected_count=1,
+            force_abstention=True,
+        ),
+    )
+    analysis = _analysis(
+        final_status=FinalStatus.NEEDS_MORE_INFORMATION,
+        relations=[_overlap_relation()],
+        evidence_review=review,
+    )
+    ctx = BUILDER.build(message="分析这些任务", pipeline=_pipeline(analysis=analysis))
+
+    # Even though final_status is NEEDS_MORE_INFORMATION, the deterministic
+    # analysis ran → conflict assessment IS possible.
+    assert ctx.conflict_assessment_possible is True
+    assert ctx.conflict_detected is True
+    assert ctx.policy_evidence_sufficient is False
+    # Status must be nuanced, not blanket "信息不足"
+    assert "冲突分析已完成" in ctx.conclusion_status, (
+        f"Expected nuanced status, got: {ctx.conclusion_status}"
+    )
+    assert "政策合规性证据不足" in ctx.conclusion_status, (
+        f"Expected policy evidence note, got: {ctx.conclusion_status}"
+    )
+
+
+def test_new_fields_present_in_context() -> None:
+    """Verify all three new fields are present and correctly typed."""
+    analysis = _analysis(relations=[_overlap_relation()])
+    ctx = BUILDER.build(message="分析", pipeline=_pipeline(analysis=analysis))
+
+    assert isinstance(ctx.conflict_assessment_possible, bool)
+    assert isinstance(ctx.conflict_detected, bool)
+    assert isinstance(ctx.policy_evidence_sufficient, bool)
+    # Backward compat: old evidence_sufficient field should not exist
+    assert not hasattr(ctx, "evidence_sufficient") or (
+        getattr(ctx, "evidence_sufficient", None) is None
+    ), "evidence_sufficient field renamed to policy_evidence_sufficient"

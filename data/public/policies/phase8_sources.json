@@ -239,6 +239,39 @@
       "document_type": "official_news",
       "published_on": "2025-03-14",
       "effective_to": null
+    },
+    {
+      "source_id": "shandong-low-altitude-three-year-plan-2025-2027",
+      "title": "山东省低空经济高质量发展三年行动方案（2025-2027年）",
+      "url": "http://www.shandong.gov.cn/art/2024/11/4/art_267492_70754.html",
+      "jurisdiction_id": "shandong",
+      "document_type": "local_policy",
+      "published_on": "2024-11-04",
+      "document_number": "鲁政办发〔2024〕9号",
+      "publisher": "山东省人民政府办公厅",
+      "effective_to": null
+    },
+    {
+      "source_id": "national-low-altitude-standards-guide-2025",
+      "title": "低空经济标准体系建设指南（2025年版）",
+      "url": "https://www.gov.cn/zhengce/zhengceku/202602/content_7056835.htm",
+      "jurisdiction_id": "national",
+      "document_type": "administrative_regulation",
+      "published_on": "2025-12-11",
+      "document_number": "国市监标技发〔2025〕105号",
+      "publisher": "市场监管总局、中央空管办、国家发展改革委等十部门联合印发",
+      "effective_to": null
+    },
+    {
+      "source_id": "national-low-altitude-industry-classification-2025",
+      "title": "低空经济及其核心产业统计分类（试行）",
+      "url": "https://www.ndrc.gov.cn/xxgk/zcfb/tz/202512/t20251226_1402669.html",
+      "jurisdiction_id": "national",
+      "document_type": "normative_document",
+      "published_on": "2025-12-22",
+      "document_number": "发改低空〔2025〕1676号",
+      "publisher": "国家发展改革委",
+      "effective_to": null
     }
   ]
 }

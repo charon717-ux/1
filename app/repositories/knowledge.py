@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import KnowledgeChunkRecord, KnowledgeDocumentRecord
 from app.schemas.domain import DataClassification
 from app.schemas.retrieval import (
+    IndexedKnowledgeDocument,
     KnowledgeChunk,
     RetrievalCandidate,
     RetrievalQuery,
@@ -32,6 +33,10 @@ class KnowledgeRepository(Protocol):
         embedding_profile: str,
         embedding_model: str,
     ) -> list[RetrievalCandidate]: ...
+
+    async def list_indexed_documents(
+        self, *, limit: int, offset: int
+    ) -> tuple[int, list[IndexedKnowledgeDocument]]: ...
 
 
 def _scope_allows(
@@ -131,6 +136,39 @@ class InMemoryKnowledgeRepository:
                 ranked_document_ids.append(document.document_id)
         self.last_ranked_document_ids = ranked_document_ids
         return candidates
+
+    async def list_indexed_documents(
+        self, *, limit: int, offset: int
+    ) -> tuple[int, list[IndexedKnowledgeDocument]]:
+        indexed_ids = {chunk.document_id for chunk in self.chunks.values()}
+        documents = [
+            document
+            for document_id, document in self.documents.items()
+            if document_id in indexed_ids
+            and document.data_classification
+            in {DataClassification.PUBLIC, DataClassification.SYNTHETIC}
+        ]
+        documents.sort(
+            key=lambda document: (document.created_at, document.document_id.hex), reverse=True
+        )
+        items = [
+            IndexedKnowledgeDocument(
+                document_id=document.document_id,
+                title=document.title,
+                document_type=document.document_type,
+                jurisdiction_id=document.jurisdiction_id,
+                version=document.version,
+                source_url=document.source_url,
+                effective_from=document.effective_from,
+                effective_to=document.effective_to,
+                indexed_chunk_count=sum(
+                    1 for chunk in self.chunks.values() if chunk.document_id == document.document_id
+                ),
+                indexed_at=document.created_at,
+            )
+            for document in documents[offset : offset + limit]
+        ]
+        return len(documents), items
 
 
 class SqlAlchemyKnowledgeRepository:
@@ -338,6 +376,59 @@ class SqlAlchemyKnowledgeRepository:
                 )
             )
         return candidates
+
+    async def list_indexed_documents(
+        self, *, limit: int, offset: int
+    ) -> tuple[int, list[IndexedKnowledgeDocument]]:
+        safe_classifications = [
+            DataClassification.PUBLIC.value,
+            DataClassification.SYNTHETIC.value,
+        ]
+        indexed_documents = (
+            select(KnowledgeDocumentRecord.id)
+            .join(
+                KnowledgeChunkRecord,
+                KnowledgeChunkRecord.document_id == KnowledgeDocumentRecord.id,
+            )
+            .where(KnowledgeDocumentRecord.data_classification.in_(safe_classifications))
+            .group_by(KnowledgeDocumentRecord.id)
+        )
+        total_result = await self._session.execute(
+            select(func.count()).select_from(indexed_documents.subquery())
+        )
+        total = int(total_result.scalar_one())
+        statement = (
+            select(
+                KnowledgeDocumentRecord,
+                func.count(KnowledgeChunkRecord.chunk_id).label("indexed_chunk_count"),
+            )
+            .join(
+                KnowledgeChunkRecord,
+                KnowledgeChunkRecord.document_id == KnowledgeDocumentRecord.id,
+            )
+            .where(KnowledgeDocumentRecord.data_classification.in_(safe_classifications))
+            .group_by(KnowledgeDocumentRecord.id)
+            .order_by(KnowledgeDocumentRecord.created_at.desc(), KnowledgeDocumentRecord.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        result = await self._session.execute(statement)
+        items = [
+            IndexedKnowledgeDocument(
+                document_id=record.id,
+                title=record.title,
+                document_type=record.document_type,
+                jurisdiction_id=record.jurisdiction_id,
+                version=record.version,
+                source_url=record.source_url,
+                effective_from=record.effective_from,
+                effective_to=record.effective_to,
+                indexed_chunk_count=int(chunk_count),
+                indexed_at=record.created_at,
+            )
+            for record, chunk_count in result.all()
+        ]
+        return total, items
 
 
 def _document_from_record(record: KnowledgeDocumentRecord) -> StoredKnowledgeDocument:

@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from app.interview.dialogue import InterviewDialogueModel
-from app.interview.fake_model import DeterministicFakeInterviewModel
+from app.interview.fake_model import DeterministicFakeInterviewModel, InterviewExtractionModel
 from app.repositories.documents import InMemoryDocumentRepository
 from app.repositories.interviews import InMemoryInterviewRepository
 from app.schemas.domain import (
@@ -12,7 +12,7 @@ from app.schemas.domain import (
     ProcessingStatus,
     ProvenanceType,
 )
-from app.schemas.interviews import InterviewRole, InterviewStatus
+from app.schemas.interviews import ExtractedRequirementFields, InterviewRole, InterviewStatus
 from app.services.document_ingestion import DocumentIngestionService
 from app.services.interviews import InterviewError, InterviewService
 
@@ -22,14 +22,34 @@ def build_service(
     interview_repository: InMemoryInterviewRepository | None = None,
     document_repository: InMemoryDocumentRepository | None = None,
     dialogue_model: InterviewDialogueModel | None = None,
+    extraction_model: InterviewExtractionModel | None = None,
 ) -> InterviewService:
     return InterviewService(
         repository=interview_repository or InMemoryInterviewRepository(),
         document_repository=document_repository or InMemoryDocumentRepository(),
-        extraction_model=DeterministicFakeInterviewModel(),
+        extraction_model=extraction_model or DeterministicFakeInterviewModel(),
         dialogue_model=dialogue_model,
         max_questions_per_round=3,
     )
+
+
+@pytest.mark.asyncio
+async def test_agent_inferred_title_without_scenario_uses_conservative_confidence() -> None:
+    class TitleOnlyExtractionModel:
+        prompt_version = "title-only-v1"
+
+        async def extract(self, text: str) -> ExtractedRequirementFields:
+            return ExtractedRequirementFields(title="无人机物流协同评估")
+
+    session = await build_service(extraction_model=TitleOnlyExtractionModel()).start(
+        initial_message="请评估无人机物流配送的可行性。",
+        document_id=None,
+        data_classification=DataClassification.SYNTHETIC,
+        max_question_rounds=5,
+    )
+
+    assert session.draft.title.provenance is ProvenanceType.AGENT_INFERRED
+    assert session.draft.title.confidence == 0.5
 
 
 @pytest.mark.parametrize(

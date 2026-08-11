@@ -113,3 +113,50 @@ async def test_knowledge_api_does_not_echo_rejected_untrusted_content(
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "KNOWLEDGE_CONTENT_QUARANTINED"
     assert malicious not in response.text
+
+
+@pytest.mark.asyncio
+async def test_knowledge_api_lists_only_safe_index_metadata(
+    knowledge_client: AsyncClient,
+) -> None:
+    indexed = await knowledge_client.post(
+        "/api/knowledge/documents",
+        json={
+            "title": "济南低空物流公开政策资料",
+            "content": "公开政策正文摘要，用于测试已索引文档列表。",
+            "document_type": "official_policy_release",
+            "jurisdiction_id": "jinan",
+            "department_id": None,
+            "scenario_types": ["logistics"],
+            "source_url": "https://example.com/jinan-policy",
+            "source_level": "public",
+            "authority_level": "reference_only",
+            "data_classification": "synthetic",
+            "permission_tags": ["analyst"],
+            "version": "2024版",
+        },
+    )
+    assert indexed.status_code == 201
+
+    listed = await knowledge_client.get("/api/knowledge/documents?limit=6&offset=0")
+
+    assert listed.status_code == 200
+    payload = listed.json()
+    assert payload["total"] == 1
+    assert payload["items"] == [
+        {
+            "document_id": indexed.json()["document_id"],
+            "title": "济南低空物流公开政策资料",
+            "document_type": "official_policy_release",
+            "jurisdiction_id": "jinan",
+            "version": "2024版",
+            "source_url": "https://example.com/jinan-policy",
+            "effective_from": None,
+            "effective_to": None,
+            "indexed_chunk_count": 1,
+            "indexed_at": payload["items"][0]["indexed_at"],
+        }
+    ]
+    assert "content" not in payload["items"][0]
+    assert "checksum" not in payload["items"][0]
+    assert "embedding" not in payload["items"][0]

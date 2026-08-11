@@ -122,3 +122,23 @@ class AnswerContext(StrictModel):
     #: When non-zero, the context was truncated for token budget.
     omitted_conflict_count: int = Field(default=0, ge=0)
     omitted_issue_count: int = Field(default=0, ge=0)
+
+    #: Whether the deterministic/hybrid conflict analysis had sufficient
+    #: structured inputs (time_window, altitude_interval, spatial_scope) and
+    #: executed successfully. Independent of policy evidence sufficiency.
+    #: - True + conflict_detected=True  → ASSESSED_CONFLICT
+    #: - True + conflict_detected=False → ASSESSED_NO_CONFLICT
+    #: - False                           → NOT_ASSESSED (e.g. A08 scenario)
+    conflict_assessment_possible: bool = True
+
+    #: Whether at least one non-information-gap conflict relation was found.
+    #: Only meaningful when conflict_assessment_possible is True.
+    conflict_detected: bool = False
+
+    #: Whether the policy evidence retrieval found sufficient, applicable
+    #: evidence to support a confident POLICY / COMPLIANCE conclusion.
+    #: When False, the verbalizer MUST NOT expand retrieved hits into
+    #: definitive policy-compliance claims. Does NOT control deterministic
+    #: conflict assessment — those results are captured in
+    #: conflict_assessment_possible / conflict_detected.
+    policy_evidence_sufficient: bool = True

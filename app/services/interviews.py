@@ -391,7 +391,11 @@ class InterviewService:
             TraceableValue[str](
                 value=extracted.title,
                 provenance=ProvenanceType.AGENT_INFERRED,
-                confidence=extracted.scenario_confidence,
+                confidence=(
+                    extracted.scenario_confidence
+                    if extracted.scenario_confidence is not None
+                    else 0.5
+                ),
                 confirmed=False,
             )
             if extracted.title

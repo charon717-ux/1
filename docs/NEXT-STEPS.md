@@ -1,4 +1,4 @@
-# NEXT-STEPS — 继续工作交接（2026-08-09）
+# NEXT-STEPS — 继续工作交接（2026-08-10）
 
 > 本文件是**自包含**的交接入口。新会话或其他智能体接手前，先读本文件 + `AGENTS.md`，再按需深入下文索引的文档。它记录「当前状态 → 已完成 → 剩余工作 → 约束 → 验证命令 → 已知坑」。
 >
@@ -173,3 +173,26 @@ npm.cmd run test:e2e:real   # 14 条 —— 见坑 #1
 - 联网搜索：`docs/phase-p2-6b-web-search.md`
 - 演示：`docs/demo-script.md`、`docs/demo-conversation-templates.md`
 - 数据边界：`docs/data-policy.md`、`docs/security.md`
+
+## 9. 当前未提交阶段：Frontend F2.6 对话优先 Agent（2026-08-09）
+
+- 已将根路由切换为 Agent 对话入口，移除用户必须手工选择分析模式的交互；左侧材料与历史保留，首次分析后右侧证据与风险在追问期间保留。
+- 后端新增 `/api/agent-chat/turn` 和对话规划/工具控制层，复用一条龙分析、政策 RAG 与公开网页搜索；外部模型和联网能力继续受显式配置门禁约束。
+- 自动化基线：后端 620 passed；前端 212 passed；Real E2E 15 passed；Ruff、format、mypy、ESLint、build、密钥扫描和契约检查均通过。
+- 接手时先读 `docs/phase-f2-6-conversation-agent.md`。8000 后端与 5173 前端已启动，Playwright 已完成首轮分析与继续追问；剩余工作只有用户确认是否关闭 F2.6。
+
+## 10. 当前阶段：Frontend F2.10 政务协同工作台（2026-08-10）
+
+- 已完成 64px TopBar、300/中央/350 三栏、单 Agent Turn 主容器、大型中央 Composer、常驻证据风险栏的前端重构。
+- 阶段条和执行记录由真实 SSE/Agent event 动态生成；风险证据按 relation type 与 requirement pair 精确关联，未把全部政策无差别塞入右栏。
+- 隐藏无真实能力支撑的文件限定开关与分析模式；空闲右栏仅保留一段空状态说明。
+- 当前验证：ESLint 通过、Vitest 218/218、生产构建通过、F2.10 Playwright 视觉用例通过。旧 Mock E2E 含 F2.5 选择器，首次回归因等待旧元素耗时而中止，不能标记为通过；Real E2E 本阶段未执行。
+- 五张截图位于 `frontend/output/playwright/f2.10/`。接手时先读 `docs/phase-f2-10-government-workspace.md`，下一步是用户视觉验收后的定向微调与旧 E2E 选择器迁移。
+
+### F2.10.1（2026-08-10，待用户视觉验收）
+
+- 已修复中央 Composer：工作区、左右栏和中央时间线独立滚动，Composer 固定在 Agent 主区底部；视口 1440×900 实测 Composer `bottom=884`、document 无页面滚动、时间线可独立滚动。
+- 已新增 `GET /api/knowledge/documents`，读取 33 份真实已索引的公开/合成 RAG 文档安全元数据；不返回正文/chunk/checksum/embedding/分数，不改 RAG 或政策证据逻辑。左栏使用真实 document ID 做“本轮引用”精确关联。
+- F2.8 现为确定性自然语言表达层，不新加 LLM 调用；它只把既有 Pipeline/Evidence/Suggestion 转成连续回答。任务 ID 映射标题，最后再以 UUID regex 防御泄漏。
+- 新证据：后端 739 pytest 通过；前端 222 Vitest、lint、build、F2.10.1 viewport Playwright 通过。截图在 `frontend/output/playwright/f2.10.1/`（`idle-1700x960.png`、`completed-1700x960.png`、`followup-1700x960.png`、`completed-1440x900.png`）。
+- 已知全库门禁遗留：Ruff 被本轮前已有的 `app/main.py`、Planner/诊断脚本/测试格式问题阻断；全库 mypy 被冻结 `app/agents/conversation_planner.py` 的 `AgentAction` 非显式导出阻断。本次涉及文件 Ruff/format 与 mypy 均通过，未为清绿修改冻结模块。

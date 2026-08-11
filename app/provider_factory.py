@@ -1,6 +1,24 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.services.answer_context_builder import AnswerContextBuilder
+    from app.services.grounded_answer_verbalizer import GroundedAnswerVerbalizer
+
+from app.agents.conversation_planner import (
+    ConversationPlanner,
+    DeterministicConversationPlanner,
+    LLMConversationPlanner,
+)
+from app.agents.fact_extractor import (
+    DeterministicFakeFactExtractor,
+    FactExtractionModel,
+    LLMFactExtractor,
+)
 from app.config import Settings
+from app.domain.input_segmentation import DeterministicInputSegmenter, InputSegmenter
+from app.interview.deterministic_fallback import DeterministicParameterInterviewModel
 from app.interview.dialogue import (
     DeterministicInterviewDialogueModel,
     InterviewDialogueModel,
@@ -17,8 +35,12 @@ from app.retrieval.reranking import OpenAICompatibleReranker, Reranker
 
 def build_interview_model(settings: Settings) -> InterviewExtractionModel:
     if settings.llm_provider == "fake":
-        return DeterministicFakeInterviewModel()
-    return LLMInterviewExtractionModel(_build_llm_client(settings))
+        inner: InterviewExtractionModel = DeterministicFakeInterviewModel()
+    else:
+        inner = LLMInterviewExtractionModel(_build_llm_client(settings))
+    # Clear-format parameters (HH:MM-HH:MM, N米以下, N-M米) are backfilled
+    # deterministically; the inner model only supplements fuzzy semantics.
+    return DeterministicParameterInterviewModel(inner)
 
 
 def build_interview_dialogue_model(settings: Settings) -> InterviewDialogueModel:
@@ -38,6 +60,12 @@ def build_semantic_llm_client(settings: Settings) -> LLMClient:
     if settings.llm_provider == "fake":
         return FakeLLMClient()
     return _build_llm_client(settings)
+
+
+def build_conversation_planner(settings: Settings) -> ConversationPlanner:
+    if settings.llm_provider == "fake" or not settings.allow_live_semantic_analysis:
+        return DeterministicConversationPlanner()
+    return LLMConversationPlanner(_build_llm_client(settings))
 
 
 def build_embedding_provider(settings: Settings) -> EmbeddingProvider:
@@ -91,3 +119,50 @@ def _secret(value: object) -> str:
     if get_secret_value is None:
         raise ValueError("Required provider secret is missing")
     return str(get_secret_value())
+
+
+def build_segmenter(settings: Settings) -> InputSegmenter:
+    """Build the deterministic input segmenter.
+
+    Segmentation is always deterministic — no LLM is needed for finding
+    structural boundaries in user input.
+    """
+    return DeterministicInputSegmenter()
+
+
+def build_fact_extractor(settings: Settings) -> FactExtractionModel:
+    """Build the atomic fact extractor.
+
+    In fake mode, returns a regex/keyword-based deterministic extractor.
+    In live mode, returns an LLM-based extractor with strict Pydantic validation.
+    """
+    if settings.llm_provider == "fake":
+        return DeterministicFakeFactExtractor()
+    return LLMFactExtractor(_build_llm_client(settings))
+
+
+def build_answer_verbalizer(settings: Settings) -> GroundedAnswerVerbalizer | None:
+    """Build the grounded answer verbalizer (F2.8.1) if a real LLM is available.
+
+    Returns None in fake mode — the ConversationAgentService will fall back
+    to the deterministic ``AnalysisResponseGenerator``.
+    """
+    from app.services.grounded_answer_verbalizer import GroundedAnswerVerbalizer
+
+    if settings.llm_provider == "fake" or not settings.allow_live_semantic_analysis:
+        return None
+
+    return GroundedAnswerVerbalizer(
+        client=_build_llm_client(settings),
+    )
+
+
+def build_answer_context_builder(settings: Settings) -> AnswerContextBuilder:
+    """Build the AnswerContext builder (F2.8.1).
+
+    Always returns a builder — the verbalizer may be absent (fake mode) but
+    the builder is pure deterministic logic with no provider dependency.
+    """
+    from app.services.answer_context_builder import AnswerContextBuilder
+
+    return AnswerContextBuilder()

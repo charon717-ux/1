@@ -1,11 +1,22 @@
 from __future__ import annotations
 
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    datefmt="%H:%M:%S",
+    force=True,
+)
+
+from app.api.agent_chat_routes import router as agent_chat_router
 from app.api.agent_routes import router as agent_router
 from app.api.document_routes import router as document_router
 from app.api.evaluation_routes import router as evaluation_router
+from app.api.export_routes import router as export_router
 from app.api.interview_routes import router as interview_router
 from app.api.knowledge_routes import router as knowledge_router
 from app.api.pipeline_routes import router as pipeline_router
@@ -38,10 +49,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(interview_router)
     app.include_router(knowledge_router)
     app.include_router(agent_router)
+    app.include_router(agent_chat_router)
     app.include_router(evaluation_router)
     app.include_router(requirement_relation_router)
     app.include_router(policy_evidence_router)
     app.include_router(report_router)
+    app.include_router(export_router)
     app.include_router(pipeline_router)
     return app
 

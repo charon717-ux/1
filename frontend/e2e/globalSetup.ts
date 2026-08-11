@@ -99,6 +99,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   if (process.env.VITE_API_MODE === 'real' && !process.env.VITE_API_TIMEOUT_MS) {
     process.env.VITE_API_TIMEOUT_MS = '8000'
   }
+  if (process.env.VITE_API_MODE === 'real' && !process.env.VITE_API_PROXY_TARGET) {
+    process.env.VITE_API_PROXY_TARGET = 'http://127.0.0.1:8001'
+  }
 
   const vite: ViteDevServer = await createViteServer({
     root: frontendRoot,

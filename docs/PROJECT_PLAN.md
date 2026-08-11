@@ -312,3 +312,27 @@
 - [x] 已创建场景与工程验收矩阵。
 - [x] 已写明产品与数据边界。
 - [x] 已完成最终 Git/Diff 自查并将阶段状态更新为“已完成”。
+
+## Frontend F2.6：对话优先 Agent（2026-08-09，待用户视觉确认）
+
+- 根路由改为进入即对话，左侧保留材料与历史，中间承载连续自然语言会话，首次分析后右侧证据与风险在后续追问期间常驻。
+- 新增对话 Agent 控制器和 `/api/agent-chat/turn`，由受控规划器决定直接回答、运行一条龙分析、政策 RAG 或公开网页搜索；复用既有工作流、证据链和安全门禁，不展示模型私有思维链。
+- 默认 Fake Provider 下保持确定性离线演示；只有显式启用实时模型分析后才构建真实对话规划器，联网搜索仍由独立服务端开关控制。
+- 验证：后端 620 项 pytest、Ruff、格式、mypy、密钥扫描、契约检查通过；前端 ESLint、212 项 Vitest、生产构建和 Real E2E 15 项通过。
+- 详细范围、边界和遗留项见 [F2.6 对话优先 Agent](phase-f2-6-conversation-agent.md)。阶段需完成真实浏览器验收并获得用户确认后关闭。
+
+## Frontend F2.10：政务协同工作台视觉重构（2026-08-10，待用户视觉验收）
+
+- 将工作区重构为固定 64px TopBar 与“300px 材料和任务 / 中央 Agent 主交互 / 350px 证据和风险”桌面三栏，不恢复传统后台 Dashboard，也不做 ChatGPT 气泡流。
+- 一个 Agent Turn 仅使用一个主任务容器；阶段与执行记录仅由真实 `AgentTurnEvent` / SSE action 动态映射，未执行的阶段不展示，不输出模型私有思维链。
+- 右栏桌面常驻；风险仅展示与当前选中关系直接关联的政策证据，空状态只保留一段说明。未获后端支持的“仅基于已选文件”和“分析模式”控件未渲染。
+- 本阶段只修改前端组件、样式、交互展示与 SSE UI 映射；Agent Runtime、SSE 协议语义、ConversationState、Pipeline、RAG 和政策证据链保持不变。
+- 已验证：ESLint 通过、Vitest 218 项通过、生产构建通过、F2.10 Playwright 视觉用例 1 项通过；已输出 1700×960、1440×900、空闲、完成分析和连续追问截图。全量旧 Mock/Real E2E 尚未在本阶段完成回归，不标记为通过。
+- 详细实现与验收图见 [F2.10 政务协同工作台](phase-f2-10-government-workspace.md)。阶段状态：**AWAITING VISUAL ACCEPTANCE**。
+
+### F2.10.1 补充（2026-08-10，待用户视觉验收）
+
+- Composer 改为中央主区固定底部，只有 ConversationTimeline 滚动；F2.10.1 Playwright 使用 viewport screenshot 验证 1700×960 和 1440×900，不使用 `fullPage:true`。
+- 新增只读 `GET /api/knowledge/documents`，只读出真实已索引公开/合成 RAG 文档的安全元数据；左栏按真实 document ID 引用、jurisdiction、其他索引文档排序，不改变任何 RAG 或 Policy Evidence 行为。
+- F2.8 改为确定性自然语言表达层，只表达既有 Pipeline/Evidence/Suggestion 结果；不重新判断风险或生成证据。requirement ID 优先映射任务标题，UUID regex 仅为最终展示防线。
+- 验证：后端 739 pytest 通过；前端 222 Vitest、ESLint、构建和 F2.10.1 视口 Playwright 通过。全库 Ruff/mypy 的既有冻结模块问题如实保留在阶段文档中。

@@ -21,16 +21,19 @@ from datetime import datetime
 
 from pydantic import Field, field_validator
 
+from app.constants import MAX_REQUIREMENT_CHARS, MAX_REQUIREMENTS
+from app.schemas.atomic_fact import CoverageReport
 from app.schemas.domain import DataClassification, StrictModel
 from app.schemas.hybrid_api import HybridConflictAnalysisResponse
 from app.schemas.interviews import InterviewSession
 
-PIPELINE_MAX_REQUIREMENTS = 5
-PIPELINE_MAX_REQUIREMENT_CHARS = 4000
+# Re-exported for backward compatibility.
+PIPELINE_MAX_REQUIREMENTS = MAX_REQUIREMENTS
+PIPELINE_MAX_REQUIREMENT_CHARS = MAX_REQUIREMENT_CHARS
 
 
 class RequirementPipelineRequest(StrictModel):
-    requirements: list[str] = Field(min_length=1, max_length=PIPELINE_MAX_REQUIREMENTS)
+    requirements: list[str] = Field(min_length=1, max_length=MAX_REQUIREMENTS)
     enable_semantic_analysis: bool = False
     enable_policy_evidence: bool = True
     require_human_confirmation: bool = True
@@ -44,12 +47,21 @@ class RequirementPipelineRequest(StrictModel):
             stripped = raw.strip()
             if not stripped:
                 raise ValueError("requirement text must not be blank")
-            if len(stripped) > PIPELINE_MAX_REQUIREMENT_CHARS:
+            if len(stripped) > MAX_REQUIREMENT_CHARS:
                 raise ValueError(
-                    f"requirement text must not exceed {PIPELINE_MAX_REQUIREMENT_CHARS} characters"
+                    f"requirement text must not exceed {MAX_REQUIREMENT_CHARS} characters"
                 )
             cleaned.append(stripped)
         return cleaned
+
+
+class CapacityInfo(StrictModel):
+    """Signals when the requirement count approaches or exceeds the system limit."""
+
+    identified_count: int = Field(ge=0)
+    max_supported: int = Field(ge=0)
+    is_at_capacity: bool = False
+    suggestion: str | None = Field(default=None, max_length=500)
 
 
 class RequirementPipelineResponse(StrictModel):
@@ -63,3 +75,7 @@ class RequirementPipelineResponse(StrictModel):
     # P2-6B: whether the run actually used the runtime web search tool (looked up
     # via the agent tool trace). Always false when web search was not registered.
     web_search_used: bool = False
+    # F2.9.3: capacity signalling for overflow handling.
+    capacity_info: CapacityInfo | None = None
+    # F2.9.3: post-extraction fidelity audit.
+    coverage_report: CoverageReport | None = None

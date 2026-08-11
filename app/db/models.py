@@ -421,3 +421,21 @@ class EvidenceReferenceV2Record(Base):
     evidence_support_status: Mapped[str] = mapped_column(String(32), default="unverifiable")
     requires_human_review: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+# ---------------------------------------------------------------------------
+# F2.7 Agent Conversation State — server-side session memory
+# ---------------------------------------------------------------------------
+class ConversationStateRecord(Base):
+    __tablename__ = "conversation_states"
+
+    conversation_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    turn_index: Mapped[int] = mapped_column(Integer, default=0)
+    last_action: Mapped[str] = mapped_column(String(32))
+    original_message: Mapped[str] = mapped_column(Text)
+    # Structured payload — the full ConversationState serialised as JSON.
+    state_json: Mapped[dict[str, object]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )

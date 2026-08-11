@@ -10,7 +10,7 @@
     "test": "vitest run",
     "test:e2e": "npm.cmd run test:e2e:mock && npm.cmd run test:e2e:real",
     "test:e2e:mock": "set \"VITE_E2E_MOCK_DELAY_MS=1000\"&& playwright test --project=mock",
-    "test:e2e:real": "set \"VITE_API_MODE=real\"&& playwright test --project=real"
+    "test:e2e:real": "set \"VITE_API_MODE=real\"&& set \"VITE_API_PROXY_TARGET=http://127.0.0.1:8001\"&& playwright test --project=real"
   },
   "dependencies": {
     "react": "19.2.7",

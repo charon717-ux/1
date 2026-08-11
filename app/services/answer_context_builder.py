@@ -93,6 +93,17 @@ class AnswerContextBuilder:
 
         # Policy evidence.
         evidence = self._build_policy_evidence(analysis)
+        policy_evidence_sufficient = self._check_policy_evidence_sufficiency(analysis)
+
+        # Conflict assessment status — derived from whether deterministic
+        # analysis actually ran (NOT from relation count).
+        det_result = getattr(analysis, "deterministic_result", None) or {}
+        conflict_assessment_possible = bool(
+            det_result and det_result.get("engine_version")
+        )
+        conflict_detected = any(
+            c.relation_type != "信息缺口" for c in conflict_summaries
+        )
 
         # Coordination suggestions.
         suggestions = self._build_suggestions(analysis)
@@ -130,7 +141,11 @@ class AnswerContextBuilder:
         return AnswerContext(
             current_user_message=message,
             conversation_intent=intent,
-            conclusion_status=self._status_label(analysis.final_status.value),
+            conclusion_status=self._status_label(
+                analysis.final_status.value,
+                conflict_assessment_possible=conflict_assessment_possible,
+                policy_evidence_sufficient=policy_evidence_sufficient,
+            ),
             requirement_summaries=req_summaries,
             conflict_summaries=conflict_summaries,
             dependency_summaries=dep_summaries,
@@ -144,6 +159,9 @@ class AnswerContextBuilder:
             total_evidence_count=len(evidence),
             omitted_conflict_count=omitted_conflicts,
             omitted_issue_count=omitted_issues,
+            conflict_assessment_possible=conflict_assessment_possible,
+            conflict_detected=conflict_detected,
+            policy_evidence_sufficient=policy_evidence_sufficient,
         )
 
     # ------------------------------------------------------------------ #
@@ -379,6 +397,56 @@ class AnswerContextBuilder:
     # ------------------------------------------------------------------ #
 
     @staticmethod
+    def _check_policy_evidence_sufficiency(analysis: object) -> bool:
+        """Determine whether the policy evidence is sufficient for confident claims.
+
+        Reads the pipeline's evidence review result to check:
+        - ``force_abstention`` flag (Phase 4A): when True, the evidence
+          chain explicitly requires abstention on policy/compliance claims.
+        - ``applicable_count``: when zero, no evidence was found applicable
+          to the current jurisdiction/scenario.
+        - ``support_status``: when UNVERIFIABLE, evidence exists but cannot
+          be verified as supporting the claim.
+
+        Returns True only when policy evidence is sufficient for confident
+        policy-compliance conclusions.  Does NOT affect deterministic
+        conflict assessment.
+        """
+        review = getattr(analysis, "evidence_review", None)
+        if review is None:
+            return True  # No review means no evidence was needed — not insufficient
+
+        policy_review = getattr(review, "policy_evidence_review", None)
+        if policy_review is None:
+            # No policy-specific review — check the top-level review flags
+            force_abstention = getattr(review, "force_abstention", False)
+            if force_abstention:
+                return False
+            applicable = getattr(review, "applicable_count", -1)
+            if applicable == 0:
+                return False
+            return True
+
+        # Phase 4A policy evidence review
+        force_abstention = getattr(policy_review, "force_abstention", False)
+        if force_abstention:
+            return False
+
+        applicable = getattr(policy_review, "applicable_count", -1)
+        if applicable == 0:
+            return False
+
+        # Check support_status — UNVERIFIABLE means evidence exists but
+        # cannot be confirmed as supporting the claim.
+        support_status = getattr(policy_review, "support_status", None)
+        if support_status is not None:
+            status_val = support_status.value if hasattr(support_status, "value") else str(support_status)
+            if status_val == "unverifiable":
+                return False
+
+        return True
+
+    @staticmethod
     def _build_policy_evidence(analysis: object) -> list[PolicyEvidenceSummary]:
         review = getattr(analysis, "evidence_review", None)
         if review is None:
@@ -393,14 +461,28 @@ class AnswerContextBuilder:
 
         # Check for evidence references in semantic decisions.
         decisions = getattr(analysis, "semantic_decisions", []) or []
+        seen_ids: set[str] = set()
         seen_titles: set[str] = set()
         for decision in decisions:
             refs = getattr(decision, "policy_evidence_refs", []) or []
             for ref in refs:
                 title = getattr(ref, "title", "")
-                if not title or title in seen_titles:
+                if not title:
+                    continue
+
+                # Dedup by document_id first, then by exact title.
+                doc_id = getattr(ref, "document_id", None) or getattr(
+                    ref, "policy_id", None
+                )
+                if doc_id and str(doc_id) in seen_ids:
+                    continue
+                if doc_id:
+                    seen_ids.add(str(doc_id))
+                # Also dedup by exact title (but NOT containment).
+                if title in seen_titles:
                     continue
                 seen_titles.add(title)
+
                 locator_obj = getattr(ref, "locator", None)
                 locator_str = ""
                 if locator_obj is not None:
@@ -433,6 +515,23 @@ class AnswerContextBuilder:
                         supports=supports,
                     )
                 )
+
+        # Jurisdiction-aware diversity sort: Jinan → Shandong → National → other.
+        # Only reorders — does not drop evidence.
+        _JURISDICTION_ORDER: dict[str, int] = {
+            "jinan": 0, "济南": 0, "cn-sd-jn": 0,
+            "shandong": 1, "山东": 1, "cn-sd": 1,
+            "national": 2, "cn": 2, "国家": 2,
+        }
+
+        def _jurisdiction_rank(ev: PolicyEvidenceSummary) -> int:
+            j_lower = ev.jurisdiction.lower().strip()
+            for key, rank in _JURISDICTION_ORDER.items():
+                if key in j_lower:
+                    return rank
+            return 99
+
+        evidence_list.sort(key=_jurisdiction_rank)
 
         return evidence_list
 
@@ -483,7 +582,12 @@ class AnswerContextBuilder:
     # ------------------------------------------------------------------ #
 
     @staticmethod
-    def _status_label(status: str) -> str:
+    def _status_label(
+        status: str,
+        *,
+        conflict_assessment_possible: bool = True,
+        policy_evidence_sufficient: bool = True,
+    ) -> str:
         _map = {
             "completed": "分析完成，已形成判断结论",
             "needs_more_information": "当前信息不足，尚不能形成确定性结论",
@@ -491,6 +595,14 @@ class AnswerContextBuilder:
             "manual_intervention_required": "存在需要人工介入的环节",
             "failed": "本次分析未能完成",
         }
+        # When the pipeline signals "needs_more_information" but the
+        # deterministic conflict analysis actually ran, the shortfall is
+        # policy-evidence only — the conflict structure IS assessed.
+        if (
+            status == "needs_more_information"
+            and conflict_assessment_possible
+        ):
+            return "冲突分析已完成；政策合规性证据不足"
         return _map.get(status, status)
 
     @staticmethod

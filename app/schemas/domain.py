@@ -2,10 +2,23 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 from enum import StrEnum
-from typing import Any, Generic, Self, TypeVar
+from typing import Any, Generic, Literal, Self, TypeVar
 from uuid import UUID, uuid4
 
 from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, model_validator
+
+# ---------------------------------------------------------------------------
+# Shared agent-chat types (avoid circular imports between agent_chat.py and
+# conversation_state.py).
+# ---------------------------------------------------------------------------
+AgentAction = Literal[
+    "analyze",
+    "reanalyze",
+    "answer",
+    "search_policy",
+    "search_web",
+    "clarify",
+]
 
 
 def utc_now() -> datetime:

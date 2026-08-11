@@ -143,6 +143,13 @@
 .workspace-system-line--danger { border-left-color: var(--gov-danger); background: #fff7f7; }
 .workspace-system-line p { margin: 0; }
 
+.export-actions { display: flex; flex: none; gap: 8px; align-items: center; margin: 0 18px 6px; flex-wrap: wrap; }
+.export-actions:empty { display: none; }
+.export-btn { height: 34px; padding: 0 14px; border: 1px solid var(--gov-border); border-radius: 7px; color: var(--gov-text); background: #fff; font: inherit; font-size: 12px; font-weight: 550; cursor: pointer; transition: border-color 150ms, background 150ms, box-shadow 150ms; }
+.export-btn:hover:not(:disabled) { border-color: #bed1f8; color: var(--gov-primary); background: #f8faff; box-shadow: 0 1px 3px rgb(36 107 253 / 6%); }
+.export-btn:disabled { opacity: .55; cursor: not-allowed; }
+.export-error { width: 100%; margin: 0; padding: 6px 10px; border-radius: 6px; color: #a4353a; background: #fff7f7; font-size: 11px; }
+
 .workspace-composer { display: grid; flex: none; gap: 8px; margin: 0 18px 16px; padding: 12px 14px; border: 1px solid #aebfda; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgb(31 45 61 / 4%); }
 .workspace-composer:focus-within { border-color: var(--gov-primary); box-shadow: 0 0 0 2px rgb(36 107 253 / 8%); }
 .workspace-composer textarea { width: 100%; min-height: 64px; padding: 2px; resize: none; border: 0; outline: 0; color: var(--gov-text); background: transparent; font: inherit; font-size: 14px; line-height: 1.65; }

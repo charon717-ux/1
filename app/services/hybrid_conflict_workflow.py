@@ -811,6 +811,20 @@ class HybridConflictWorkflow:
             requires_human = True
         if requires_human:
             return FinalStatus.WAITING_FOR_HUMAN
+
+        # --- assessment completion signal ---
+        # A completed deterministic analysis (even with ZERO conflicts) is a
+        # successful assessment.  Do NOT derive completion from relation count.
+        # The deterministic engine sets state["deterministic"] when it runs;
+        # its absence means the engine never executed.
+        if deterministic is not None:
+            # Analysis ran → COMPLETED regardless of conflict / completeness.
+            # completeness_blocking and abstention are handled by the
+            # evidence_review and grounded-answer verbalizer layers.
+            return FinalStatus.COMPLETED
+
+        # Deterministic engine never ran.  Only then do completeness gaps or
+        # abstentions escalate to NEEDS_MORE_INFORMATION.
         if state.get("completeness_blocking"):
             return FinalStatus.NEEDS_MORE_INFORMATION
         if any(decision.abstained for decision in state.get("decisions", [])):
@@ -851,6 +865,9 @@ class HybridConflictWorkflow:
             analysis_id=self._analysis_id(state),
             analyzed_at=datetime.now(UTC),
             deterministic_result=deterministic_result,
+            normalized_requirements=[
+                nr.model_dump(mode="json") for nr in deterministic.normalized_requirements
+            ] if deterministic is not None else [],
             semantic_candidates=(
                 list(gate_result.candidate_pairs) if gate_result is not None else []
             ),

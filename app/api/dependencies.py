@@ -12,13 +12,19 @@ from app.config import Settings
 from app.db.session import get_database, get_db_session
 from app.evaluation.service import EvaluationService
 from app.provider_factory import (
+    build_answer_context_builder,
+    build_answer_verbalizer,
+    build_conversation_planner,
     build_embedding_provider,
+    build_fact_extractor,
     build_interview_dialogue_model,
     build_interview_model,
     build_reranker,
+    build_segmenter,
 )
 from app.repositories.agent_runs import SqlAlchemyAgentRunRepository
 from app.repositories.capabilities import SqlAlchemyCapabilityRepository
+from app.repositories.conversation_state import ConversationStateRepository
 from app.repositories.documents import SqlAlchemyDocumentRepository
 from app.repositories.interviews import SqlAlchemyInterviewRepository
 from app.repositories.knowledge import SqlAlchemyKnowledgeRepository
@@ -26,6 +32,8 @@ from app.repositories.requirements import SqlAlchemyRequirementRepository
 from app.schemas.agents import CapabilityMatchWeights
 from app.security.uploads import UploadPolicy
 from app.services.agent_workflow import AgentWorkflowService
+from app.services.conversation_agent import ConversationAgentService, PolicySearchAdapter
+from app.services.conversation_state_store import ConversationStateStore
 from app.services.document_ingestion import DocumentIngestionService
 from app.services.hybrid_conflict_analysis_service import HybridConflictAnalysisService
 from app.services.interviews import InterviewService
@@ -34,6 +42,7 @@ from app.services.readiness import DatabaseReadinessProbe, ReadinessProbe
 from app.services.requirement_pipeline_service import RequirementPipelineService
 from app.services.requirement_relation_service import RequirementRelationService
 from app.services.web_search_service import WebSearchService
+from app.tools.policy_evidence_tool import SearchPolicyEvidenceTool
 
 
 def get_readiness_probe() -> ReadinessProbe:
@@ -134,6 +143,37 @@ def get_requirement_pipeline_service(
     return RequirementPipelineService(
         interview_service=interview,
         hybrid_service=hybrid,
+    )
+
+
+def get_conversation_state_store(
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> ConversationStateStore:
+    return ConversationStateStore(ConversationStateRepository(session))
+
+
+def get_conversation_agent_service(
+    settings: Annotated[Settings, Depends(get_app_settings)],
+    pipeline: Annotated[RequirementPipelineService, Depends(get_requirement_pipeline_service)],
+    knowledge: Annotated[KnowledgeRetrievalService, Depends(get_knowledge_service)],
+    web_search: Annotated[WebSearchService, Depends(get_web_search_service)],
+    state_store: Annotated[ConversationStateStore, Depends(get_conversation_state_store)],
+) -> ConversationAgentService:
+    return ConversationAgentService(
+        planner=build_conversation_planner(settings),
+        pipeline_service=pipeline,
+        policy_search=PolicySearchAdapter(SearchPolicyEvidenceTool(knowledge)),
+        web_search=web_search,
+        allow_web_search=settings.allow_web_search,
+        enable_semantic_analysis=(
+            settings.llm_provider == "openai_compatible" and settings.allow_live_semantic_analysis
+        ),
+        state_store=state_store,
+        segmenter=build_segmenter(settings),
+        fact_extractor=build_fact_extractor(settings),
+        # F2.8.1: grounded answer generation
+        answer_context_builder=build_answer_context_builder(settings),
+        llm_verbalizer=build_answer_verbalizer(settings),
     )
 
 

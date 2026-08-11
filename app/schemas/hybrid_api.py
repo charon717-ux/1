@@ -123,6 +123,9 @@ class HybridConflictAnalysisResponse(AnalysisModel):
     requires_human_confirmation: bool = True
     semantic_analysis_enabled: bool = False
     deterministic_result: dict[str, object] = Field(default_factory=dict)
+    #: Structured normalized requirements from the deterministic analysis,
+    #: including time windows, altitude constraints, spatial scopes, etc.
+    normalized_requirements: list[dict[str, object]] = Field(default_factory=list)
     semantic_candidates: list[RequirementPair] = Field(default_factory=list)
     semantic_decisions: list[SemanticConflictDecision] = Field(default_factory=list)
     merged_relations: list[dict[str, object]] = Field(default_factory=list)

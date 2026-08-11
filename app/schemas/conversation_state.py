@@ -87,6 +87,16 @@ class ConversationState(StrictModel):
     # Pending questions that the agent flagged for human review
     pending_questions: list[str] = Field(default_factory=list, max_length=10)
 
+    # Primary jurisdiction resolved from conversation context (e.g. "jinan").
+    # Persisted so follow-up turns that omit location hints still resolve
+    # the correct jurisdiction for policy retrieval.
+    primary_jurisdiction: str | None = Field(default=None, max_length=64)
+
+    # Snapshot of the most recent analysis result for export rendering.
+    # Stored as a dict so Word/Excel exporters can render reports without
+    # re-running the pipeline or calling any model provider.
+    last_analysis_snapshot: dict | None = None
+
     # Metadata
     created_at: datetime = Field(default_factory=lambda: datetime.now())
     updated_at: datetime = Field(default_factory=lambda: datetime.now())
