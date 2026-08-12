@@ -12,7 +12,7 @@ from app.agents.conversation_planner import (
 )
 from app.llm.base import LLMRequest, LLMResponse
 from app.schemas.agent_chat import AgentChatTurnRequest
-from app.schemas.conversation_state import ConversationState
+from app.schemas.conversation_state import ConversationState, ExtractedRequirement
 from app.schemas.hybrid_api import HybridAnalysisUsage, HybridConflictAnalysisResponse
 from app.schemas.pipeline import RequirementPipelineRequest, RequirementPipelineResponse
 from app.schemas.semantic_conflict import FinalStatus
@@ -316,6 +316,60 @@ async def test_answer_without_answer_field_uses_restored_state_without_crashing(
     assert result.action == "answer"
     assert result.pipeline is None
     assert "物流与公安时间窗口重叠是否需人工复核" in result.answer
+
+
+@pytest.mark.asyncio
+async def test_sum01_summary_turn_does_not_run_pipeline_or_mutate_state() -> None:
+    """SUM01 (Recording Blocker Fix): a read-only summary turn maps to
+    action=answer, the pipeline is NEVER invoked, and no requirement mutation
+    or state corruption occurs — the turn completes normally.
+
+    Turn 4 of the golden demo is exactly this shape: "请基于当前最终状态，
+    整理两项任务的完整需求、原始冲突、两次协调修改以及最终冲突状态。"
+    """
+    planner = DeterministicConversationPlanner()
+    pipeline = RecordingPipeline()
+    service = ConversationAgentService(
+        planner=planner,
+        pipeline_service=pipeline,
+        policy_search=RecordingPolicySearch(),
+        web_search=RecordingWebSearch(),
+        allow_web_search=False,
+        enable_semantic_analysis=False,
+    )
+    state = ConversationState(
+        conversation_id="conv-sum01",
+        turn_index=3,
+        last_action="reanalyze",
+        original_message="把物流时间调整到14:00-16:00",
+        requirements=[
+            ExtractedRequirement(index=0, original_text="公安巡检 09:00-11:00 100-130米"),
+            ExtractedRequirement(index=1, original_text="物流配送 14:00-16:00 80米以下"),
+        ],
+        legacy_summary_text="当前分析状态：completed。需求 2 条，关系 1 项。",
+    )
+
+    result = await service.run_turn(
+        AgentChatTurnRequest(
+            conversation_id="conv-sum01",
+            message=(
+                "请基于当前最终状态，整理两项任务的完整需求、原始冲突、"
+                "两次协调修改以及最终冲突状态。"
+            ),
+            conversation_state=state,
+            # Mirrors the real flow: the restored state's legacy text is
+            # back-filled into analysis_summary by _hydrate_request.
+            analysis_summary="当前分析状态：completed。需求 2 条，关系 1 项。",
+        )
+    )
+
+    assert result.action == "answer"
+    assert result.pipeline is None
+    # The pipeline must never be invoked for a read-only summary turn.
+    assert pipeline.calls == []
+    # The composed answer reflects the restored (unmutated) requirements.
+    assert "公安巡检" in result.answer
+    assert "物流配送" in result.answer
 
 
 # ---------------------------------------------------------------------------

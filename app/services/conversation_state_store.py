@@ -70,7 +70,12 @@ class ConversationStateStore:
             primary_jurisdiction = prior.primary_jurisdiction
 
         # Build analysis snapshot for export rendering (no model calls needed).
-        analysis_snapshot = self._build_analysis_snapshot(response.pipeline, prior)
+        analysis_snapshot = self._build_analysis_snapshot(
+            response.pipeline, prior, turn_index=turn_index
+        )
+        snapshot_history = self._build_snapshot_history(
+            response.pipeline, prior, analysis_snapshot
+        )
 
         if response.pipeline is None and prior is not None:
             requirements = requirements or prior.requirements
@@ -80,6 +85,9 @@ class ConversationStateStore:
             legacy_text = legacy_text or prior.legacy_summary_text
             coverage_report = coverage_report or prior.last_coverage_report
             analysis_snapshot = analysis_snapshot or prior.last_analysis_snapshot
+            snapshot_history = snapshot_history or (
+                [prior.last_analysis_snapshot] if prior.last_analysis_snapshot else []
+            )
             # F2.9.3c: non-pipeline turns preserve prior facts — never wipe them.
             if tracked_facts is None:
                 tracked_facts = prior.facts if prior.facts else None
@@ -103,6 +111,7 @@ class ConversationStateStore:
             last_coverage_report=coverage_report,
             primary_jurisdiction=primary_jurisdiction,
             last_analysis_snapshot=analysis_snapshot,
+            analysis_snapshots=snapshot_history,
             created_at=now,
             updated_at=now,
         )
@@ -227,16 +236,45 @@ class ConversationStateStore:
         )
 
     @staticmethod
+    def _build_snapshot_history(
+        pipeline: RequirementPipelineResponse | None,
+        prior: ConversationState | None,
+        current_snapshot: dict | None,
+    ) -> list[dict]:
+        """Accumulate per-turn analysis snapshots oldest → newest.
+
+        Pipeline turns (analyze/reanalyze) append their snapshot; non-pipeline
+        turns carry the history forward unchanged. If no history exists yet
+        (legacy state), fall back to the single prior snapshot so exports still
+        render. Bounded to the last 50 entries.
+        """
+        history: list[dict] = (
+            list(prior.analysis_snapshots) if prior and prior.analysis_snapshots else []
+        )
+        if pipeline is not None and current_snapshot is not None:
+            history = history + [current_snapshot]
+        elif (
+            not history
+            and prior is not None
+            and prior.last_analysis_snapshot
+        ):
+            history = [prior.last_analysis_snapshot]
+        return history[-50:]
+
+    @staticmethod
     def _build_analysis_snapshot(
         pipeline: RequirementPipelineResponse | None,
         prior: ConversationState | None = None,
+        *,
+        turn_index: int | None = None,
     ) -> dict | None:
         """Build a structured snapshot of the most recent analysis for export.
 
         The snapshot captures the full analysis result (normalized requirements,
         conflict relations, evidence references, etc.) so that Word/Excel
         exporters can render reports without re-running the pipeline or calling
-        any model provider.
+        any model provider. ``turn_index`` is stamped so the export builder can
+        align each update turn with the post-update snapshot.
         """
         if pipeline is None:
             return None
@@ -245,6 +283,7 @@ class ConversationStateStore:
             "analysis_id": analysis.analysis_id,
             "analyzed_at": analysis.analyzed_at.isoformat(),
             "final_status": analysis.final_status.value,
+            "turn_index": turn_index if turn_index is not None else 0,
             "requirement_count": analysis.requirement_count,
             "requirement_ids": list(analysis.requirement_ids),
             "normalized_requirements": list(analysis.normalized_requirements),

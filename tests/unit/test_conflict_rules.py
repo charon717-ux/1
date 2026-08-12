@@ -49,6 +49,7 @@ from app.domain.conflict_rules.spatial import (
     SpatialRequiredExcludedOverlapRule,
 )
 from app.domain.conflict_rules.temporal import (
+    TemporalActiveOverlapRule,
     TemporalAllowProhibitOverlapRule,
     TemporalPrerequisiteOrderViolationRule,
     TemporalSharedExclusiveResourceOverlapRule,
@@ -266,6 +267,55 @@ class TestTemporalRules:
             time_window=window(date(2026, 4, 1), date(2026, 12, 31)),
         )
         assert TemporalPrerequisiteOrderViolationRule().evaluate(prerequisite, dependent) == []
+
+
+class TestTemporalActiveOverlapRule:
+    def _operate(
+        self, rid: str, region: str, start_clock: time, end_clock: time
+    ) -> NormalizedRequirement:
+        return make_req(
+            rid,
+            action=RequirementAction.OPERATE,
+            object_name="无人机",
+            spatial_scope=SpatialScope(
+                region_codes=frozenset({region}),
+                named_areas=frozenset(),
+                excluded_areas=frozenset(),
+                exclusive_use=False,
+            ),
+            time_window=window(start_clock=start_clock, end_clock=end_clock),
+        )
+
+    def test_same_region_and_overlapping_time_fires(self) -> None:
+        police = self._operate("police", "历下区", time(9, 0), time(11, 0))
+        logistics = self._operate("logistics", "历下区", time(10, 0), time(12, 0))
+        relations = TemporalActiveOverlapRule().evaluate(police, logistics)
+        assert len(relations) == 1
+        assert relations[0].rule_id == "TEMPORAL_ACTIVE_OVERLAP"
+        assert relations[0].relation_type is RelationType.TEMPORAL_CONFLICT
+        assert "重叠" in relations[0].explanation
+        assert relations[0].evidence_values["left_window"]["start_time"] == "09:00:00"
+
+    def test_disjoint_time_does_not_fire(self) -> None:
+        police = self._operate("police", "历下区", time(9, 0), time(11, 0))
+        logistics = self._operate("logistics", "历下区", time(14, 0), time(16, 0))
+        assert TemporalActiveOverlapRule().evaluate(police, logistics) == []
+
+    def test_different_region_does_not_fire(self) -> None:
+        police = self._operate("police", "历下区", time(9, 0), time(11, 0))
+        logistics = self._operate("logistics", "高新区", time(10, 0), time(12, 0))
+        assert TemporalActiveOverlapRule().evaluate(police, logistics) == []
+
+    def test_unknown_time_never_fires(self) -> None:
+        police = self._operate("police", "历下区", time(9, 0), time(11, 0))
+        logistics = self._operate("logistics", "历下区", time(10, 0), time(12, 0))
+        logistics.time_window = None
+        assert TemporalActiveOverlapRule().evaluate(police, logistics) == []
+
+    def test_prohibit_pair_does_not_fire(self) -> None:
+        prohibit = make_req("req-a", action=RequirementAction.PROHIBIT)
+        operate = self._operate("req-b", "历下区", time(9, 0), time(11, 0))
+        assert TemporalActiveOverlapRule().evaluate(prohibit, operate) == []
 
 
 class TestSpatialRules:

@@ -91,7 +91,11 @@ class DeliveryExportData(StrictModel):
     jurisdiction: str | None = None
 
     # Requirements (original and final)
+    # ``requirements`` carries the FINAL state; ``original_requirements``
+    # reconstructs the INITIAL state (restored from the first pipeline
+    # snapshot) so the report can express the full coordination arc.
     requirements: list[ExportRequirement] = Field(default_factory=list)
+    original_requirements: list[ExportRequirement] = Field(default_factory=list)
 
     # Conflicts
     original_conflicts: list[ExportConflict] = Field(default_factory=list)

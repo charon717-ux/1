@@ -97,6 +97,14 @@ class ConversationState(StrictModel):
     # re-running the pipeline or calling any model provider.
     last_analysis_snapshot: dict | None = None
 
+    # Per-turn analysis snapshot history, ordered oldest → newest.
+    # ``analysis_snapshots[0]`` is the INITIAL analysis, ``[-1]`` the FINAL.
+    # Restores the INITIAL → UPDATE1 → UPDATE2 → FINAL arc for the delivery
+    # export without re-reading the conversation or calling any model.
+    # Legacy states (persisted before this field existed) fall back to a
+    # single-snapshot history derived from ``last_analysis_snapshot``.
+    analysis_snapshots: list[dict] = Field(default_factory=list, max_length=50)
+
     # Metadata
     created_at: datetime = Field(default_factory=lambda: datetime.now())
     updated_at: datetime = Field(default_factory=lambda: datetime.now())

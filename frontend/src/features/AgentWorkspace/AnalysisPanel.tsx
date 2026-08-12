@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { apiMode } from '../../api/client'
+import type { ProviderStatusResponse } from '../../types/api'
 import type { AnalysisViewModel } from '../../types/analysis'
 import { downloadReport } from '../../lib/exportReport'
 import { AnalysisSummary } from './tabs/AnalysisSummary'
@@ -24,10 +25,12 @@ export function AnalysisPanel({
   analysis,
   activeTab,
   onActiveTabChange,
+  providerStatus,
 }: {
   analysis: AnalysisViewModel
   activeTab: TabId
   onActiveTabChange: (tab: TabId) => void
+  providerStatus?: ProviderStatusResponse | null
 }) {
   const active = activeTab
   const setActive = onActiveTabChange
@@ -44,7 +47,7 @@ export function AnalysisPanel({
   }
   return (
     <section className="ws-results" aria-label="分析结果">
-      <ReviewStatusBanner analysis={analysis} />
+      <ReviewStatusBanner analysis={analysis} providerStatus={providerStatus} />
       <div className="ws-export-bar" aria-label="报告导出">
         <span>导出报告</span>
         {apiMode === 'real' ? (

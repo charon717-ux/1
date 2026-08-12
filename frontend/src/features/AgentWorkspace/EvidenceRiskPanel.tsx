@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import type { AnalysisRun, AnalysisSession, ReviewDecision, ReviewType } from '../../state/sessionTypes'
+import type { ProviderStatusResponse } from '../../types/api'
 import type { AnalysisViewModel, RelationViewModel } from '../../types/analysis'
 import { relationTypeLabel, SEVERITY_LABELS, SEVERITY_ORDER } from '../../types/analysis'
 import type { EvidenceReferenceViewModel } from '../../types/policyEvidence'
@@ -25,12 +26,14 @@ export function EvidenceRiskPanel({
   analysis,
   session,
   run,
+  providerStatus,
   onRecord,
   requirementLabels = {},
 }: {
   analysis: AnalysisViewModel | null
   session: AnalysisSession
   run: AnalysisRun | null
+  providerStatus?: ProviderStatusResponse | null
   requirementLabels?: RequirementLabelMap
   onRecord: (input: {
     reviewType: ReviewType
@@ -72,7 +75,7 @@ export function EvidenceRiskPanel({
         <p className="evidence-rail__empty">完成分析后将在此关联展示风险、政策依据和待确认事项。</p>
       ) : (
         <div className="evidence-rail__content">
-          <ReviewStatusBanner analysis={analysis} />
+          <ReviewStatusBanner analysis={analysis} providerStatus={providerStatus} />
           <section className="evidence-rail__section evidence-rail__section--risk">
             <header>
               <h3>当前选中风险</h3>

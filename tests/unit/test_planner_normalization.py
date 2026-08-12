@@ -28,7 +28,9 @@ import json
 import pytest
 
 from app.agents.conversation_planner import (
+    DeterministicConversationPlanner,
     LLMConversationPlanner,
+    _is_readonly_summary_request,
     _strip_extra_fields,
     _validate_and_enforce,
 )
@@ -376,3 +378,114 @@ async def test_long_multi_department_input_returns_analyze() -> None:
     assert decision.action == "analyze"
     # F2.9.2: Planner is not the extractor — no requirements field at all
     assert not hasattr(decision, "requirements")
+
+
+# ── Recording Blocker Fix — SUM01: read-only summary → answer ───────────────
+
+
+_GOLDEN_TURN4 = (
+    "请基于当前最终状态，整理两项任务的完整需求、原始冲突、两次协调修改"
+    "以及最终冲突状态。"
+)
+
+_GENERIC_SUMMARY_PHRASINGS = [
+    "帮我总结当前方案",
+    "整理最终状态",
+    "汇总完整需求",
+    "回顾原始冲突",
+    "总结两次调整",
+    "当前协调结果是什么",
+    "把整个过程整理一下",
+    "请基于当前最终状态，整理两项任务的完整需求、原始冲突、两次协调修改以及最终冲突状态。",
+]
+
+_GENUINE_REANALYZE_PHRASINGS = [
+    "把物流高度调整到80米以下",
+    "公安的时间改成 14:00-15:00",
+    "请重新分析当前冲突",
+    "降低到120米以下",
+    "物流时间改为14:00-16:00，公安时间不修改",
+]
+
+
+@pytest.mark.asyncio
+async def test_sum01_deterministic_planner_maps_summary_requests_to_answer() -> None:
+    """SUM01: a complete-state summary request → action=answer (deterministic)."""
+    planner = DeterministicConversationPlanner()
+    for phrasing in _GENERIC_SUMMARY_PHRASINGS:
+        decision = await planner.decide(
+            AgentChatTurnRequest(
+                conversation_id="conv-sum01",
+                message=phrasing,
+                analysis_summary="当前分析状态：completed。需求 2 条，关系 1 项。",
+            )
+        )
+        assert decision.action == "answer", (
+            f"Summary phrasing {phrasing!r} must map to 'answer', got {decision.action!r}"
+        )
+
+
+@pytest.mark.asyncio
+async def test_sum01_deterministic_planner_keeps_genuine_reanalyze() -> None:
+    """SUM01 guard: genuine mutation requests must NOT fall back to answer."""
+    planner = DeterministicConversationPlanner()
+    for phrasing in _GENUINE_REANALYZE_PHRASINGS:
+        decision = await planner.decide(
+            AgentChatTurnRequest(
+                conversation_id="conv-sum01",
+                message=phrasing,
+                analysis_summary="当前分析状态：completed。需求 2 条，关系 1 项。",
+            )
+        )
+        assert decision.action == "reanalyze", (
+            f"Genuine reanalyze phrasing {phrasing!r} must stay reanalyze, "
+            f"got {decision.action!r}"
+        )
+
+
+@pytest.mark.asyncio
+async def test_sum01_valid_reanalyze_action_reclassified_to_answer() -> None:
+    """SUM01: even a *valid* model reanalyze action is reclassified for a
+    read-only summary request (prevents state mutation on Turn 4)."""
+    decision = await _decide(
+        '{"action":"reanalyze","execution_summary":"基于修改重建需求"}',
+        _GOLDEN_TURN4,
+        analysis_summary="当前分析状态：completed。需求 2 条，关系 1 项。",
+    )
+    assert decision.action == "answer"
+
+
+@pytest.mark.asyncio
+async def test_sum01_invalid_response_falls_back_to_answer() -> None:
+    """SUM01: an unparseable model response on a summary request must NOT
+    raise ModelInvocationError — it falls back to action=answer."""
+    decision = await _decide(
+        "抱歉，我无法理解这个请求，请换一种方式描述。",  # garbage, no JSON
+        _GOLDEN_TURN4,
+        analysis_summary="当前分析状态：completed。需求 2 条，关系 1 项。",
+    )
+    assert decision.action == "answer"
+
+
+@pytest.mark.asyncio
+async def test_sum01_unknown_action_maps_to_answer_not_reanalyze() -> None:
+    """SUM01: an unknown action on a summary request resolves to answer,
+    never to reanalyze (the "协调修改" token must not trigger reanalyze)."""
+    decision = await _decide(
+        '{"action":"summarize","execution_summary":"归纳总结"}',
+        _GOLDEN_TURN4,
+        analysis_summary="当前分析状态：completed。需求 2 条，关系 1 项。",
+    )
+    assert decision.action == "answer"
+
+
+def test_is_readonly_summary_request_guard_cases() -> None:
+    """Unit-level guard matrix for _is_readonly_summary_request."""
+    assert _is_readonly_summary_request(_GOLDEN_TURN4)
+    assert _is_readonly_summary_request("帮我总结当前方案")
+    assert _is_readonly_summary_request("当前协调结果是什么")
+    assert not _is_readonly_summary_request("把物流高度调整到80米以下")
+    assert not _is_readonly_summary_request("请重新分析当前冲突")
+    assert not _is_readonly_summary_request("物流时间改为14:00-16:00")
+    assert not _is_readonly_summary_request("哪些判断有政策依据？")
+    assert not _is_readonly_summary_request("现在还缺哪些信息？")

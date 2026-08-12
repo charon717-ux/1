@@ -1,9 +1,23 @@
 import type { ReactNode } from 'react'
 
 import { apiMode } from '../../api/client'
+import type { ProviderStatusResponse } from '../../types/api'
 import type { AnalysisViewModel, FinalStatus, RelationSeverity } from '../../types/analysis'
 import { SEVERITY_LABELS } from '../../types/analysis'
 import { toneClass, type Tone } from './tone'
+
+// Recording Blocker Fix: the connection badge must reflect the runtime
+// provider (real DeepSeek vs offline), never a hardcoded "Fake Provider" label.
+export function providerLabel(status: ProviderStatusResponse | null): string {
+  if (!status) return '真实后端'
+  const model = status.llm?.model
+  const provider = status.llm?.provider
+  if (status.runtime_mode === 'real' && model) {
+    return provider ? `${provider} · ${model}` : `真实模型 · ${model}`
+  }
+  if (status.runtime_mode === 'real') return '真实后端（模型已配置）'
+  return '离线模式（未启用真实模型）'
+}
 
 export function StatusPill({ label, tone }: { label: string; tone: Tone }) {
   return <span className={`status ${toneClass(tone)}`}>{label}</span>
@@ -30,9 +44,9 @@ export function MockBadge() {
 }
 
 // Mode-aware connection badge. In mock mode it mirrors MockBadge; in real mode
-// it honestly reports that responses come from the live backend (never a silent
-// mock fallback).
-export function ConnectionBadge() {
+// it honestly reports the actual runtime provider (real DeepSeek or offline),
+// never a hardcoded "Fake Provider" label.
+export function ConnectionBadge({ providerStatus }: { providerStatus?: ProviderStatusResponse | null }) {
   if (apiMode === 'mock') {
     return (
       <span className="ws-mock-badge" title="当前为前端模拟数据，未连接真实后端">
@@ -40,9 +54,13 @@ export function ConnectionBadge() {
       </span>
     )
   }
+  const real = providerStatus?.runtime_mode === 'real'
   return (
-    <span className="ws-real-badge" title="已连接真实后端（Fake Provider，未调用付费模型）">
-      真实后端
+    <span
+      className="ws-real-badge"
+      title={real ? `已连接真实后端（${providerLabel(providerStatus)}）` : '已连接真实后端（离线模型）'}
+    >
+      {real ? providerLabel(providerStatus) : '真实后端'}
     </span>
   )
 }
@@ -82,9 +100,15 @@ export function LoadingState({ label }: { label: string }) {
 
 // Honesty-first banner. `NEEDS_MORE_INFORMATION` is shown as an explicit
 // "not a clean bill" notice — never as "未发现冲突".
-export function ReviewStatusBanner({ analysis }: { analysis: AnalysisViewModel }) {
+export function ReviewStatusBanner({
+  analysis,
+  providerStatus,
+}: {
+  analysis: AnalysisViewModel
+  providerStatus?: ProviderStatusResponse | null
+}) {
   const { finalStatus, errorCode } = analysis
-  const config = reviewBannerConfig(finalStatus, errorCode)
+  const config = reviewBannerConfig(finalStatus, errorCode, providerStatus ?? null)
   return (
     <div className={`ws-review-banner ws-review-banner--${config.tone}`} role="status">
       <strong>{config.title}</strong>
@@ -93,7 +117,11 @@ export function ReviewStatusBanner({ analysis }: { analysis: AnalysisViewModel }
   )
 }
 
-function reviewBannerConfig(status: FinalStatus, errorCode: string | null): {
+function reviewBannerConfig(
+  status: FinalStatus,
+  errorCode: string | null,
+  providerStatus: ProviderStatusResponse | null,
+): {
   tone: Tone
   title: string
   body: string
@@ -107,10 +135,19 @@ function reviewBannerConfig(status: FinalStatus, errorCode: string | null): {
           body: '本结果为离线合成数据，工程流程已跑通，不代表真实空域判断、飞行审批或安全结论。',
         }
       }
+      // Recording Blocker Fix: reflect the actual runtime provider from real
+      // metadata — never a hardcoded "Fake Provider" claim.
+      if (providerStatus?.runtime_mode === 'real' && providerStatus.llm?.model) {
+        return {
+          tone: 'info',
+          title: '分析完成',
+          body: `结果来自真实后端（${providerLabel(providerStatus)}，已启用真实模型推理）。关键结论仍需人工复核，不代表真实空域判断或飞行审批。`,
+        }
+      }
       return {
         tone: 'info',
         title: '分析完成',
-        body: '结果来自真实后端（Fake Provider，未调用付费模型）。关键结论仍需人工复核，不代表真实空域判断或飞行审批。',
+        body: '结果来自真实后端分析引擎。关键结论仍需人工复核，不代表真实空域判断或飞行审批。',
       }
     case 'waiting_for_human':
       return {

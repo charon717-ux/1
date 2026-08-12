@@ -182,7 +182,12 @@ def render_delivery_docx(data: DeliveryExportData) -> bytes:
     # =====================================================================
     doc.add_heading("2. 原始任务需求", level=1)
 
-    if not data.requirements:
+    # Recording Blocker Fix: this section must show the INITIAL requirements
+    # (before any coordination), not the final ones. Falls back to the final
+    # list for single-snapshot (legacy) states where no original was recorded.
+    original_reqs = data.original_requirements or data.requirements
+
+    if not original_reqs:
         doc.add_paragraph("（无任务需求记录）")
     else:
         req_headers = [
@@ -193,7 +198,7 @@ def render_delivery_docx(data: DeliveryExportData) -> bytes:
         table.style = "Table Grid"
         _add_table_header(table, req_headers)
 
-        for req in data.requirements:
+        for req in original_reqs:
             alt_min = f"{req.min_altitude_m:.0f}m" if req.min_altitude_m is not None else ""
             alt_max = f"{req.max_altitude_m:.0f}m" if req.max_altitude_m is not None else ""
             if req.altitude_description:

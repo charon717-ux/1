@@ -154,10 +154,11 @@ export async function downloadExport(
   const timeoutMs = options?.timeoutMs ?? 60_000
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
-  const signal = options?.signal
+  const incomingSignal = options?.signal
+  const signal = incomingSignal
     ? (() => {
         const combined = new AbortController()
-        signal.addEventListener('abort', () => combined.abort(signal.reason), { once: true })
+        incomingSignal?.addEventListener('abort', () => combined.abort(incomingSignal?.reason), { once: true })
         controller.signal.addEventListener('abort', () => combined.abort(controller.signal.reason), { once: true })
         return combined.signal
       })()

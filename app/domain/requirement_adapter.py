@@ -112,6 +112,15 @@ def normalize_requirement_draft(draft: RequirementDraft) -> NormalizedRequiremen
         [draft.title.value, *[objective.value for objective in draft.objectives]]
     )
     action = normalize_action(action_text)
+    if action is RequirementAction.UNKNOWN and draft.business_problem is not None:
+        # The interview extraction often places the operation verb in the
+        # business problem (e.g. "开展无人机巡查") while the title stays a
+        # plain noun phrase ("无人机巡查任务"). Supplement the action from the
+        # business problem only when title+objectives were indeterminate, so a
+        # known action is never overridden by less authoritative text.
+        action = normalize_action(
+            " ".join([draft.title.value, draft.business_problem.value])
+        )
     if action is RequirementAction.UNKNOWN:
         missing.add("action")
 

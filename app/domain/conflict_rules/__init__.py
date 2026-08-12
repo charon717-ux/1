@@ -53,6 +53,7 @@ from app.domain.conflict_rules.spatial import (
     SpatialRequiredExcludedOverlapRule,
 )
 from app.domain.conflict_rules.temporal import (
+    TemporalActiveOverlapRule,
     TemporalAllowProhibitOverlapRule,
     TemporalPrerequisiteOrderViolationRule,
     TemporalSharedExclusiveResourceOverlapRule,
@@ -79,6 +80,7 @@ def default_rules() -> list[ConflictRule]:
     return [
         DuplicateExactNormalizedRule(),
         DuplicateHighFieldOverlapRule(),
+        TemporalActiveOverlapRule(),
         TemporalAllowProhibitOverlapRule(),
         TemporalSharedExclusiveResourceOverlapRule(),
         TemporalPrerequisiteOrderViolationRule(),

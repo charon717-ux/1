@@ -98,6 +98,19 @@ class DeterministicConversationPlanner:
                 scenario_type="general",
                 execution_summary="问题需要政策依据，准备检索已索引的政策知识库。",
             )
+        # Recording Blocker Fix: a read-only summary/overview request maps to
+        # ``answer`` — checked BEFORE modification keywords because phrasing like
+        # "两次协调修改" (a summary turn) also contains the token "修改".
+        if _is_readonly_summary_request(message):
+            logger.info("DeterministicPlanner.decide() → answer (read-only summary)")
+            return ConversationDecision(
+                action="answer",
+                answer=_summary_answer_hint(message),
+                execution_summary=(
+                    "识别为只读总结/说明请求，不修改任何任务需求，"
+                    "直接基于当前会话状态答复。"
+                ),
+            )
         if any(
             term in message
             for term in (
@@ -204,6 +217,25 @@ class LLMConversationPlanner:
                 return await self._retry_on_contract_failure(
                     request, allowed_actions, _safe_validation_error_summary(exc)
                 )
+            # Recording Blocker Fix: a read-only summary request must never
+            # crash the turn when the model emits an unparseable response.
+            # Fall back to ``answer`` (non-mutating) instead of raising.
+            if _is_readonly_summary_request(request.message):
+                logger.warning(
+                    "Planner returned invalid output for a read-only summary "
+                    "request; falling back to action='answer' conversation_id=%r "
+                    "exception=%s",
+                    request.conversation_id,
+                    type(exc).__name__,
+                )
+                return ConversationDecision(
+                    action="answer",
+                    answer=_summary_answer_hint(request.message),
+                    execution_summary=(
+                        "模型返回不符合 action 契约，但请求为只读总结，"
+                        "已安全回退为直接答复，未修改任何任务状态。"
+                    ),
+                )
             raise ModelInvocationError(
                 "Model returned an invalid conversation action"
             ) from exc
@@ -249,6 +281,22 @@ class LLMConversationPlanner:
                 str(exc),
                 exc_info=True,
             )
+            # Recording Blocker Fix: mirror the decide() fallback — a read-only
+            # summary request survives a retry failure as ``answer``.
+            if _is_readonly_summary_request(request.message):
+                logger.warning(
+                    "Planner retry failed for a read-only summary request; "
+                    "falling back to action='answer' conversation_id=%r",
+                    request.conversation_id,
+                )
+                return ConversationDecision(
+                    action="answer",
+                    answer=_summary_answer_hint(request.message),
+                    execution_summary=(
+                        "重试后模型仍返回不符合契约的输出，但请求为只读总结，"
+                        "已安全回退为直接答复，未修改任何任务状态。"
+                    ),
+                )
             raise ModelInvocationError(
                 "Model returned an invalid conversation action after retry"
             ) from exc
@@ -359,6 +407,28 @@ def _validate_and_enforce(
         allowed_actions,
     )
 
+    # Recording Blocker Fix: a read-only summary request must never re-run the
+    # pipeline. Even a *valid* model action (analyze/reanalyze) is reclassified
+    # to ``answer`` when the message is clearly a non-mutating summary — this
+    # keeps the golden demo's Turn 4 (a summary turn) from mutating state even
+    # when DeepSeek happens to emit a mutation action.
+    if action_after in ("analyze", "reanalyze") and _is_readonly_summary_request(
+        request.message
+    ):
+        logger.info(
+            "Reclassifying action=%r → 'answer' (read-only summary request) "
+            "conversation_id=%r",
+            action_after,
+            request.conversation_id,
+        )
+        payload["action"] = "answer"
+        payload["execution_summary"] = (
+            "请求为只读总结/说明，已安全映射为直接答复，"
+            "不运行冲突分析，不修改任何任务需求。"
+        )
+        payload.pop("query", None)
+        action_after = "answer"
+
     result = ConversationDecision.model_validate(payload)
 
     # F2.9.1: enforce action ∈ allowed_actions
@@ -408,6 +478,57 @@ _MODIFICATION_KEYWORDS: tuple[str, ...] = (
     "改", "调整", "增加", "添加", "新增", "删除", "移除",
     "降低", "提高", "变更", "更改为", "变为", "补充",
     "重新", "修改", "去掉", "取消", "只保留",
+)
+
+# ---------------------------------------------------------------------------
+# Read-only summary intent detection (Recording Blocker Fix)
+# ---------------------------------------------------------------------------
+#
+# A user request that BOTH references current/final state AND asks for a
+# summary/overview is non-mutating: it must map to ``answer``, never to
+# ``analyze``/``reanalyze`` (which would re-run the pipeline and mutate
+# persisted state). Detection is generic — it covers any summary phrasing,
+# not a fixed golden-demo sentence.
+#
+# Examples handled:
+#   帮我总结当前方案 / 整理最终状态 / 汇总完整需求 / 回顾原始冲突 /
+#   总结两次调整 / 当前协调结果是什么 / 把整个过程整理一下
+
+#: Summary / overview verbs.
+_SUMMARY_VERBS: tuple[str, ...] = (
+    "总结", "汇总", "整理", "梳理", "回顾", "归纳", "概括", "复述",
+)
+
+#: References to the persisted outcome that make a summary request read-only
+#: (describes the current state / the process, not a requested change).
+_SUMMARY_STATE_PHRASES: tuple[str, ...] = (
+    "当前最终状态", "最终状态", "当前状态", "当前方案", "最终方案",
+    "协调结果", "当前结果", "最终结果", "整个过程", "完整需求",
+    "原始冲突", "最终冲突", "历史冲突", "修改记录", "协调修改",
+    "调整过程", "历次", "两次", "所有需求", "全部需求", "当前需求",
+    "已有分析", "现有分析",
+)
+
+#: State-question tails — "当前协调结果是什么" carries no summary verb but is
+#: still a non-mutating explanation request.
+_SUMMARY_QUESTION_TAILS: tuple[str, ...] = (
+    "是什么", "有哪些", "有哪几项", "怎么样", "如何",
+)
+
+#: Explicit re-analysis triggers that MUST win over summary phrasing. A message
+#: containing one of these is a genuine mutation/re-analysis request even when
+#: it also mentions summarizing the outcome.
+_STRONG_REANALYZE_TRIGGERS: tuple[str, ...] = (
+    "重新分析", "重新跑", "再分析", "重新评估", "重新计算", "重新梳理",
+    "重新抽取", "重新运行",
+)
+
+#: Concrete value-change instructions (modify X to Y) that also defeat summary
+#: phrasing — e.g. "把物流高度改为80米" / "调整时间到14:00" / "降低到120米以下".
+_VALUE_CHANGE_PATTERN = re.compile(
+    r"(?:调整为|调整到|修改为|修改成|改为|改成|变为|降低到|提高到|降低为|提高为)"
+    r"[^，。；\n]{0,16}"
+    r"(?:米|分钟|小时|架次|时|:|\d)"
 )
 
 
@@ -470,6 +591,10 @@ def _infer_action(
     (a policy/answer follow-up would otherwise be re-run through the pipeline).
     """
     combined = action_str + (request.message if request else "")
+    # Recording Blocker Fix: an unknown action on a read-only summary request
+    # must resolve to ``answer`` (never guess ``reanalyze`` and mutate state).
+    if request is not None and _is_readonly_summary_request(request.message):
+        return "answer"
     if any(kw in combined for kw in _MODIFICATION_KEYWORDS):
         return "reanalyze"
     if any(kw in combined for kw in ("政策", "法规", "依据", "条款", "规定")):
@@ -477,6 +602,45 @@ def _infer_action(
     if any(kw in combined for kw in ("联网", "网上", "最新", "公开搜索")):
         return "search_web"
     return None
+
+
+def _is_readonly_summary_request(message: str) -> bool:
+    """Return ``True`` when *message* is a non-mutating summary/overview request.
+
+    Requires BOTH a summary verb (or a state-question tail) AND a reference to
+    current/final state. Genuine re-analysis intent (explicit triggers or a
+    concrete value change) always wins, so real ``analyze``/``reanalyze``
+    requests are never swallowed by this guard.
+    """
+    text = message.strip()
+    if not text:
+        return False
+    has_state = any(p in text for p in _SUMMARY_STATE_PHRASES)
+    if not has_state:
+        return False
+    has_verb = any(v in text for v in _SUMMARY_VERBS)
+    is_state_question = any(t in text for t in _SUMMARY_QUESTION_TAILS)
+    if not (has_verb or is_state_question):
+        return False
+    # Genuine re-analysis intent wins over summary phrasing.
+    if any(t in text for t in _STRONG_REANALYZE_TRIGGERS):
+        return False
+    if _VALUE_CHANGE_PATTERN.search(text):
+        return False
+    return True
+
+
+def _summary_answer_hint(message: str) -> str:
+    """A generic answer hint for read-only summary requests.
+
+    The agent appends the structured requirements from the restored state, so
+    this is only the tail used when the planner returns a bare ``answer``.
+    """
+    return (
+        "基于当前会话状态，本次仅作只读汇总，未修改任何任务需求。"
+        "上方清单为当前已记录的任务需求与冲突状态；"
+        "如需就某一冲突检索政策依据，或调整任务条件后重新分析，随时告诉我。"
+    )
 
 
 def _safe_validation_error_summary(exc: ValidationError) -> str:

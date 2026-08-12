@@ -70,28 +70,46 @@ class DeliveryExportBuilder:
     """Build a unified export viewmodel from persisted conversation state."""
 
     def build(self, state: ConversationState) -> DeliveryExportData:
-        """Construct the full ``DeliveryExportData`` from *state*."""
-        snapshot = state.last_analysis_snapshot or {}
+        """Construct the full ``DeliveryExportData`` from *state*.
+
+        Recording Blocker Fix: the report must express the full coordination
+        arc INITIAL → UPDATE1 → UPDATE2 → FINAL, not just the final snapshot.
+        ``snapshots[0]`` restores the original requirements/conflicts;
+        ``snapshots[-1]`` is the final state; TrackedFact tombstones supply
+        the coordination actions with before/after values.
+        """
+        snapshots = self._snapshot_history(state)
+        initial_snapshot = snapshots[0] if snapshots else (state.last_analysis_snapshot or {})
+        final_snapshot = snapshots[-1] if snapshots else (state.last_analysis_snapshot or {})
         now = datetime.now()
 
         # --- Requirements ---
-        requirements = self._build_requirements(state.requirements, snapshot)
+        # ``requirements`` = FINAL state; ``original_requirements`` = INITIAL
+        # state reconstructed from the first pipeline snapshot.
+        requirements = self._build_requirements(state.requirements, final_snapshot)
+        original_requirements = self._build_requirements(
+            state.requirements, initial_snapshot
+        )
 
         # --- Conflicts ---
-        original_conflicts = self._build_conflicts(snapshot, status="original")
-        final_conflicts = self._build_final_conflicts(snapshot)
+        original_conflicts = self._build_conflicts(initial_snapshot, status="original")
+        final_conflicts = self._build_final_conflicts(final_snapshot)
 
         # --- Coordination actions (from TrackedFact lifecycle) ---
-        coordination_actions = self._build_coordination_actions(state.facts)
+        coordination_actions = self._build_coordination_actions(state.facts, snapshots)
 
         # --- Policy evidence ---
-        policy_evidence = self._build_evidence(snapshot)
+        # Merge adopted evidence from every persisted pipeline snapshot (never
+        # re-calling a policy search). This keeps evidence adopted during
+        # earlier analysis turns even if the FINAL snapshot re-review found
+        # nothing new.
+        policy_evidence = self._build_evidence(snapshots)
 
         # --- Pending items ---
-        pending_items = self._build_pending_items(state, snapshot)
+        pending_items = self._build_pending_items(state, final_snapshot)
 
         # --- Analysis status ---
-        final_status = snapshot.get("final_status", "unknown")
+        final_status = final_snapshot.get("final_status", "unknown")
         if isinstance(final_status, str):
             analysis_status = final_status
         else:
@@ -103,6 +121,7 @@ class DeliveryExportBuilder:
             generated_at=now,
             jurisdiction=state.primary_jurisdiction,
             requirements=requirements,
+            original_requirements=original_requirements,
             original_conflicts=original_conflicts,
             final_conflicts=final_conflicts,
             coordination_actions=coordination_actions,
@@ -117,6 +136,24 @@ class DeliveryExportBuilder:
             evidence_count=len(policy_evidence),
             departments=list(dict.fromkeys(r.department for r in requirements if r.department)),
         )
+
+    # ------------------------------------------------------------------
+    # Snapshot history
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _snapshot_history(state: ConversationState) -> list[dict]:
+        """Return per-turn snapshot history, oldest → newest.
+
+        Falls back to the single legacy snapshot when no history exists
+        (pre-fix persisted states).
+        """
+        snapshots = (
+            list(state.analysis_snapshots) if state.analysis_snapshots else []
+        )
+        if not snapshots and state.last_analysis_snapshot:
+            snapshots = [state.last_analysis_snapshot]
+        return snapshots
 
     # ------------------------------------------------------------------
     # Requirements
@@ -233,12 +270,7 @@ class DeliveryExportBuilder:
                 req_ids_list = [str(req_ids)]
 
             evidence_vals = rel.get("evidence_values", {}) or {}
-            overlap = ""
-            if isinstance(evidence_vals, dict):
-                parts = []
-                for k, v in evidence_vals.items():
-                    parts.append(f"{k}={v}")
-                overlap = "；".join(parts)
+            overlap = self._format_overlap(evidence_vals) if isinstance(evidence_vals, dict) else ""
 
             conflicts.append(
                 ExportConflict(
@@ -254,6 +286,30 @@ class DeliveryExportBuilder:
                 )
             )
         return conflicts
+
+    @staticmethod
+    def _format_overlap(evidence_vals: dict) -> str:
+        """Render ``evidence_values`` as a compact, bounded 重叠范围 string.
+
+        Time-window evidence is stored as nested dicts (``left_window`` /
+        ``right_window``) whose raw repr easily exceeds the 256-char field
+        limit once requirement ids are UUIDs. Flatten such dicts to their
+        non-``None`` values, keep scalar values verbatim, and skip structures
+        that are not display-friendly, then cap the result.
+        """
+        parts: list[str] = []
+        for k, v in evidence_vals.items():
+            if v is None:
+                continue
+            if isinstance(v, dict):
+                compact = "~".join(
+                    str(x) for x in v.values() if x is not None
+                )
+                if compact:
+                    parts.append(f"{k}={compact}")
+            elif isinstance(v, (str, int, float, bool)):
+                parts.append(f"{k}={v}")
+        return "；".join(parts)[:256]
 
     def _build_final_conflicts(self, snapshot: dict) -> list[ExportConflict]:
         """Determine which conflicts remain after coordination.
@@ -279,17 +335,35 @@ class DeliveryExportBuilder:
     # ------------------------------------------------------------------
 
     def _build_coordination_actions(
-        self, facts: list[TrackedFact]
+        self,
+        facts: list[TrackedFact],
+        snapshots: list[dict] | None = None,
     ) -> list[ExportCoordinationAction]:
         """Derive coordination actions from fact lifecycle tracking.
 
         Each UPDATE/REMOVE operation on a fact represents a coordination action.
-        We group facts by turn and field type to produce readable action descriptions.
+        We group facts by turn and field type to produce readable action
+        descriptions.  A post-update snapshot is used to enrich the result with
+        which conflict dimensions actually remain (e.g. "time conflict still
+        overlaps" after an altitude-only fix) — read from the persisted engine
+        output, never recomputed here.
+
+        For an UPDATE the update turn is the successor fact's ``turn_added``
+        (UPDATE does not set ``turn_removed``); REMOVE sets ``turn_removed``.
         """
         if not facts:
             return []
 
-        # Find facts that were updated or removed (indicating a modification)
+        snapshots = snapshots or []
+        # Map turn_index → snapshot so each action can report whether its
+        # related conflict dimension was actually resolved (from the snapshot
+        # taken right after the update), without re-running any engine.
+        snap_by_turn: dict[int, dict] = {}
+        for snap in snapshots:
+            ti = snap.get("turn_index")
+            if isinstance(ti, int):
+                snap_by_turn[ti] = snap
+
         actions: list[ExportCoordinationAction] = []
         # Track the latest active fact per type/requirement to compare
         active_by_key: dict[tuple[str, int], TrackedFact] = {}
@@ -305,7 +379,16 @@ class DeliveryExportBuilder:
             if f.status.value == "active":
                 active_by_key[key] = f
 
-        for old_fact in superseded:
+        def _effective_update_turn(f: TrackedFact) -> int:
+            nf = active_by_key.get((f.fact.fact_type.value, f.requirement_index or 0))
+            return f.turn_removed or (nf.turn_added if nf else f.turn_added)
+
+        # Order actions chronologically by the turn each update took effect
+        # (REMOVE: turn_removed; UPDATE: successor fact's turn_added). Superseded
+        # facts share the original turn_added, so this is the only stable order.
+        superseded.sort(key=_effective_update_turn)
+
+        for i, old_fact in enumerate(superseded):
             req_idx = old_fact.requirement_index or 0
             key = (old_fact.fact.fact_type.value, req_idx)
             new_fact = active_by_key.get(key)
@@ -315,88 +398,179 @@ class DeliveryExportBuilder:
             )
             before = old_fact.fact.raw_value or ""
             after = new_fact.fact.raw_value if new_fact else "（已移除）"
+            update_turn = _effective_update_turn(old_fact)
+
+            result_summary = self._coordination_result(
+                field_label,
+                before,
+                after,
+                req_idx,
+                update_turn,
+                snap_by_turn,
+                snapshots,
+                i,
+            )
 
             actions.append(
                 ExportCoordinationAction(
-                    turn_index=old_fact.turn_removed or old_fact.turn_added,
+                    turn_index=update_turn,
                     action_description=f"修改{field_label}",
                     field_changed=field_label,
                     before_value=before,
                     after_value=after,
-                    result_summary=f"{field_label}: {before} → {after}",
+                    result_summary=result_summary,
                 )
             )
 
         return actions
 
+    @staticmethod
+    def _snapshot_at_or_after(
+        snap_by_turn: dict[int, dict], update_turn: int
+    ) -> dict | None:
+        """Return the snapshot for *update_turn*, or the next later one."""
+        if update_turn in snap_by_turn:
+            return snap_by_turn[update_turn]
+        later = sorted(t for t in snap_by_turn if t >= update_turn)
+        if later:
+            return snap_by_turn[later[0]]
+        return None
+
+    @staticmethod
+    def _remaining_conflicts_for(snapshot: dict, requirement_index: int) -> list[str]:
+        """List conflict-dimension labels involving a requirement in a snapshot."""
+        relations: list[dict] = snapshot.get("merged_relations", []) or []
+        labels: list[str] = []
+        for rel in relations:
+            rel_type = rel.get("relation_type", "")
+            if rel_type in ("dependency", "duplicate", "no_relation"):
+                continue
+            req_ids = [str(r) for r in (rel.get("requirement_ids", []) or [])]
+            if not (
+                str(requirement_index) in req_ids
+                or f"req-{requirement_index}" in req_ids
+            ):
+                continue
+            label = _RELATION_LABELS.get(rel_type, rel_type)
+            if label not in labels:
+                labels.append(label)
+        return labels
+
+    def _coordination_result(
+        self,
+        field_label: str,
+        before: str,
+        after: str,
+        requirement_index: int,
+        update_turn: int,
+        snap_by_turn: dict[int, dict],
+        snapshots: list[dict],
+        action_index: int,
+    ) -> str:
+        """Describe what the update achieved, based on the post-update snapshot."""
+        base = f"{field_label}: {before} → {after}"
+        post = self._snapshot_at_or_after(snap_by_turn, update_turn)
+        if post is None and action_index + 1 < len(snapshots):
+            # No turn-stamped history (legacy state): assume the next snapshot
+            # in chronological order reflects this update.
+            post = snapshots[action_index + 1]
+        if post is None:
+            return base
+        remaining = self._remaining_conflicts_for(post, requirement_index)
+        if remaining:
+            return (
+                f"{field_label} 已更新（{before} → {after}）；"
+                f"相关冲突仍存：{'、'.join(remaining)}"
+            )
+        return f"{field_label} 已更新（{before} → {after}）；相关冲突已解除"
+
     # ------------------------------------------------------------------
     # Policy evidence
     # ------------------------------------------------------------------
 
-    def _build_evidence(self, snapshot: dict) -> list[ExportEvidence]:
-        """Build export evidence from the evidence review in the snapshot."""
-        evidence_review = snapshot.get("evidence_review") or {}
-        if not isinstance(evidence_review, dict):
+    def _build_evidence(self, snapshots: list[dict]) -> list[ExportEvidence]:
+        """Merge adopted policy evidence across every persisted pipeline snapshot.
+
+        Iterates oldest → newest so evidence adopted during earlier analysis
+        turns (e.g. Turn 1) still appears in the export even when the FINAL
+        snapshot's re-review added nothing new. Dedup by ``evidence_id``,
+        first-seen wins. Never triggers a policy search — only reads what was
+        already persisted.
+        """
+        if not snapshots:
             return []
 
-        findings: list[dict] = evidence_review.get("findings", []) or []
+        seen: set[str] = set()
         evidence_list: list[ExportEvidence] = []
 
-        for finding in findings:
-            if not isinstance(finding, dict):
+        for snapshot in snapshots:
+            if not isinstance(snapshot, dict):
                 continue
-            locator = finding.get("locator") or {}
-            if isinstance(locator, dict):
-                page_start = locator.get("page_start")
-                page_end = locator.get("page_end")
-                locator_type = locator.get("locator_type", "unavailable")
-            else:
-                page_start = None
-                page_end = None
-                locator_type = "unavailable"
-
-            # Determine policy level from jurisdiction scope
-            jurisdiction_scope = finding.get("jurisdiction_scope") or {}
-            level = ""
-            if isinstance(jurisdiction_scope, dict):
-                city_codes = jurisdiction_scope.get("city_codes", []) or []
-                province_codes = jurisdiction_scope.get("province_codes", []) or []
-                if city_codes:
-                    level = "市级"
-                elif province_codes:
-                    level = "省级"
-                elif jurisdiction_scope.get("country_code"):
-                    level = "国家级"
-                named = jurisdiction_scope.get("named_regions", []) or []
-                if not level and named:
-                    level = "区域级"
-
-            issuing = finding.get("issuing_authorities", []) or []
-            if isinstance(issuing, str):
-                issuing = [issuing]
-
-            evidence_list.append(
-                ExportEvidence(
-                    evidence_id=str(finding.get("evidence_id", "")),
-                    document_id=str(finding.get("document_id", "")),
-                    level=level,
-                    jurisdiction=str(
-                        finding.get("jurisdiction_id", "")
-                        or finding.get("jurisdiction", "")
-                    ),
-                    title=str(finding.get("title", "")),
-                    issuing_authorities=[str(a) for a in issuing],
-                    document_number=finding.get("document_number"),
-                    page_start=int(page_start) if page_start is not None else None,
-                    page_end=int(page_end) if page_end is not None else None,
-                    locator_type=str(locator_type),
-                    excerpt=str(finding.get("excerpt", "") or finding.get("detail", "")),
-                    support_status=str(finding.get("evidence_support_status", "unverifiable")),
-                    source_url=str(finding.get("source_url", "")) or None,
-                )
-            )
+            evidence_review = snapshot.get("evidence_review") or {}
+            if not isinstance(evidence_review, dict):
+                continue
+            findings: list[dict] = evidence_review.get("findings", []) or []
+            for finding in findings:
+                if not isinstance(finding, dict):
+                    continue
+                evidence = self._build_evidence_item(finding)
+                if not evidence.evidence_id or evidence.evidence_id in seen:
+                    continue
+                seen.add(evidence.evidence_id)
+                evidence_list.append(evidence)
 
         return evidence_list
+
+    def _build_evidence_item(self, finding: dict) -> ExportEvidence:
+        """Build a single ExportEvidence from one evidence finding dict."""
+        locator = finding.get("locator") or {}
+        if isinstance(locator, dict):
+            page_start = locator.get("page_start")
+            page_end = locator.get("page_end")
+            locator_type = locator.get("locator_type", "unavailable")
+        else:
+            page_start = None
+            page_end = None
+            locator_type = "unavailable"
+
+        # Determine policy level from jurisdiction scope
+        jurisdiction_scope = finding.get("jurisdiction_scope") or {}
+        level = ""
+        if isinstance(jurisdiction_scope, dict):
+            city_codes = jurisdiction_scope.get("city_codes", []) or []
+            province_codes = jurisdiction_scope.get("province_codes", []) or []
+            if city_codes:
+                level = "市级"
+            elif province_codes:
+                level = "省级"
+            elif jurisdiction_scope.get("country_code"):
+                level = "国家级"
+            named = jurisdiction_scope.get("named_regions", []) or []
+            if not level and named:
+                level = "区域级"
+
+        issuing = finding.get("issuing_authorities", []) or []
+        if isinstance(issuing, str):
+            issuing = [issuing]
+
+        return ExportEvidence(
+            evidence_id=str(finding.get("evidence_id", "")),
+            document_id=str(finding.get("document_id", "")),
+            level=level,
+            jurisdiction=str(
+                finding.get("jurisdiction_id", "")
+                or finding.get("jurisdiction", "")
+            ),
+            title=str(finding.get("title", "")),
+            issuing_authorities=[str(a) for a in issuing],
+            document_number=finding.get("document_number"),
+            page_start=int(page_start) if page_start is not None else None,
+            page_end=int(page_end) if page_end is not None else None,
+            locator_type=str(locator_type),
+            excerpt=str(finding.get("excerpt", "") or finding.get("detail", "")),
+            support_status=str(finding.get("evidence_support_status", "unverifiable")),
+            source_url=str(finding.get("source_url", "")) or None,
+        )
 
     # ------------------------------------------------------------------
     # Pending items

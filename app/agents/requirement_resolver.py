@@ -407,13 +407,28 @@ class RequirementResolver:
 
             tracked.append(tf)
 
-        # Preserve active facts from previous state that weren't superseded/removed
+        # Preserve facts from previous state that weren't already carried into
+        # this turn's tracked set (matched via identity, since matched facts may
+        # be mutated in place — e.g. KEEP reuses the object).
+        carried_ids = {id(tf) for tf in tracked}
         for ef in existing_facts:
+            if id(ef) in carried_ids:
+                continue
             if ef.status == TrackedFactStatus.ACTIVE and not any(
                 tf.fact.fact_type == ef.fact.fact_type
                 and tf.fact.subject == ef.fact.subject
                 for tf in tracked
             ):
+                tracked.append(ef)
+            elif ef.status == TrackedFactStatus.SUPERSEDED:
+                # F2.9.3c export: preserve SUPERSEDED facts so the coordination
+                # history (before value + superseded_by) survives for
+                # DeliveryExportBuilder's 协调修改记录 section. UNSET/REMOVED
+                # tombstones are carried by their own successor fact alone —
+                # the export renders neither, so re-adding the mutated originals
+                # would only duplicate state. They never render as active
+                # constraints — _is_effective_positive filters them out of
+                # requirement grouping.
                 tracked.append(ef)
 
         return tracked, unresolved

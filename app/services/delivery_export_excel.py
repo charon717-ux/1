@@ -91,8 +91,12 @@ def render_delivery_xlsx(data: DeliveryExportData) -> bytes:
     """Render a competition delivery Excel workbook from structured export data."""
     wb = Workbook()
 
-    # ===== Sheet 1: 任务需求清单 =====
+    # ===== Sheet 1: 任务需求清单 (final) =====
     _build_requirements_sheet(wb, data)
+
+    # ===== Sheet 1b: 原始任务需求 (INITIAL, before coordination) =====
+    if data.original_requirements:
+        _build_original_requirements_sheet(wb, data)
 
     # ===== Sheet 2: 冲突与协调记录 =====
     _build_conflicts_sheet(wb, data)
@@ -136,6 +140,39 @@ def _build_requirements_sheet(wb: Workbook, data: DeliveryExportData) -> None:
             req.altitude_description,
             req.original_text[:500],
             "是" if req.is_final else "",
+        ])
+
+    _write_rows(ws, rows)
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = ws.dimensions
+    _auto_width(ws)
+
+
+def _build_original_requirements_sheet(wb: Workbook, data: DeliveryExportData) -> None:
+    """Sheet 1b: 原始任务需求 — INITIAL state before any coordination."""
+    ws: Worksheet = wb.create_sheet("原始任务需求")
+
+    headers = [
+        "序号", "部门", "任务类型", "区域", "日期",
+        "开始时间", "结束时间", "最低高度(m)", "最高高度(m)",
+        "高度描述", "原始文本",
+    ]
+    _style_header(ws, headers)
+
+    rows: list[list[object]] = []
+    for req in data.original_requirements:
+        rows.append([
+            req.index + 1,
+            req.department,
+            req.task_type,
+            req.area,
+            req.date_text,
+            req.start_time,
+            req.end_time,
+            req.min_altitude_m,
+            req.max_altitude_m,
+            req.altitude_description,
+            req.original_text[:500],
         ])
 
     _write_rows(ws, rows)

@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 import { analyzeHybrid } from '../../api/hybridAnalysis'
 import { sendAgentTurn, sendAgentTurnStream, type AgentTurnEvent } from '../../api/agentChat'
 import { apiMode } from '../../api/client'
+import { api } from '../../lib/api'
+import type { ProviderStatusResponse } from '../../types/api'
 import { USER_CANCEL_REASON } from '../../api/abortSignals'
 import { ApiClientError } from '../../api/errors'
 import { errorSnapshot } from '../../runtime/analysisErrors'
@@ -99,6 +101,18 @@ export function AgentWorkspace({
   const [liveEvents, setLiveEvents] = useState<AgentTurnEvent[]>([])
   const [exporting, setExporting] = useState<'word' | 'excel' | null>(null)
   const [exportError, setExportError] = useState<string | null>(null)
+  // Recording Blocker Fix: real runtime provider metadata (DeepSeek vs offline),
+  // fetched from the backend so the UI reflects the actual model — not a
+  // hardcoded label.
+  const [providerStatus, setProviderStatus] = useState<ProviderStatusResponse | null>(null)
+
+  useEffect(() => {
+    let active = true
+    void api.getProviderStatus()
+      .then((status) => { if (active) setProviderStatus(status) })
+      .catch(() => { /* Provider discovery is non-blocking for the workspace. */ })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     if (!initialized) return
@@ -294,7 +308,13 @@ export function AgentWorkspace({
 
   return (
     <div className="page page--workspace">
-      <WorkspaceTopBar sessions={sessions} currentSessionId={session.sessionId} onSelectSession={selectTask} onOpenKnowledge={onOpenFiles} />
+      <WorkspaceTopBar
+        sessions={sessions}
+        currentSessionId={session.sessionId}
+        providerStatus={providerStatus}
+        onSelectSession={selectTask}
+        onOpenKnowledge={onOpenFiles}
+      />
       <div className="government-workspace-grid">
         <MaterialsTaskPanel
           sessions={sessions}
@@ -361,6 +381,7 @@ export function AgentWorkspace({
           session={session}
           run={activeRun}
           requirementLabels={currentRequirementLabels}
+          providerStatus={providerStatus}
           onRecord={(input) => activeRun && recordReview(session.sessionId, activeRun.runId, input)}
         />
       </div>

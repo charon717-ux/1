@@ -97,6 +97,63 @@ class TemporalAllowProhibitOverlapRule:
         ]
 
 
+class TemporalActiveOverlapRule:
+    """Two independent active operations overlap in time and space.
+
+    Two allow/operate/build requirements that share a spatial target and whose
+    time windows overlap represent a concurrent-operation risk (e.g. two drones
+    in the same airspace at the same time). Unknown time or space never fires —
+    the module contract that missing information is never treated as a conflict
+    applies here exactly as it does to the prohibit/active rules.
+    """
+
+    rule_id = "TEMPORAL_ACTIVE_OVERLAP"
+    relation_type = RelationType.TEMPORAL_CONFLICT
+    description = "两个允许/运行/建设类需求针对同一空间目标且时间窗口重叠"
+
+    def evaluate(
+        self,
+        left: NormalizedRequirement,
+        right: NormalizedRequirement,
+    ) -> list[RequirementRelation]:
+        if (
+            left.action not in _ACTIVE_ACTIONS
+            or right.action not in _ACTIVE_ACTIONS
+        ):
+            return []
+        # Concurrent-operation conflicts are about sharing the *same airspace*:
+        # require an actual spatial-scope overlap rather than a generic object
+        # name match, so two drones in different regions never collide.
+        if spatial_scopes_overlap(left.spatial_scope, right.spatial_scope) is not True:
+            return []
+        overlap = time_windows_overlap(left.time_window, right.time_window)
+        if overlap is not True:
+            return []
+        return [
+            build_relation(
+                rule_id=self.rule_id,
+                relation_type=self.relation_type,
+                left=left,
+                right=right,
+                conflicting_fields=["time_window", "spatial_scope"],
+                explanation=(
+                    f"需求 {left.requirement_id}（{left.action.value}）与需求 "
+                    f"{right.requirement_id}（{right.action.value}）针对同一空间"
+                    "目标且时间窗口重叠，构成并发运行冲突，需要错峰或分层协调。"
+                ),
+                severity=RelationSeverity.MEDIUM,
+                confidence=0.85,
+                evidence_values={
+                    "left_id": left.requirement_id,
+                    "right_id": right.requirement_id,
+                    "left_window": _window_repr(left),
+                    "right_window": _window_repr(right),
+                },
+                requires_human_review=False,
+            )
+        ]
+
+
 class TemporalSharedExclusiveResourceOverlapRule:
     """Exclusive vs shared use of one identified resource in overlapping time."""
 

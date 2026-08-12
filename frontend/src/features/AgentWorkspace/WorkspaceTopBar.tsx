@@ -1,14 +1,18 @@
 import { apiMode } from '../../api/client'
 import type { AnalysisSession } from '../../state/sessionTypes'
+import type { ProviderStatusResponse } from '../../types/api'
+import { providerLabel } from './shared'
 
 export function WorkspaceTopBar({
   sessions,
   currentSessionId,
+  providerStatus,
   onSelectSession,
   onOpenKnowledge,
 }: {
   sessions: AnalysisSession[]
   currentSessionId: string
+  providerStatus?: ProviderStatusResponse | null
   onSelectSession: (sessionId: string) => void
   onOpenKnowledge?: () => void
 }) {
@@ -33,7 +37,13 @@ export function WorkspaceTopBar({
       <div className="gov-topbar__actions">
         <button type="button" className="gov-topbar__knowledge" onClick={onOpenKnowledge}>知识库管理</button>
         <span className="gov-topbar__status">
-          <i aria-hidden="true" />系统状态：{apiMode === 'mock' ? '模拟环境' : '已连接'}
+          <i aria-hidden="true" />
+          系统状态：
+          {apiMode === 'mock'
+            ? '模拟环境'
+            : providerStatus?.runtime_mode === 'real'
+              ? `已连接 · ${providerLabel(providerStatus)}`
+              : '已连接'}
         </span>
         <span className="gov-topbar__avatar" aria-label="当前用户">政</span>
       </div>

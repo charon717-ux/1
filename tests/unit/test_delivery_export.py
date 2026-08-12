@@ -910,6 +910,285 @@ def _assert_no_secrets(text: str, source: str) -> None:
 
 
 # ============================================================================
+# Blocker 3 regression: full INITIAL → UPDATE1 → UPDATE2 → FINAL arc
+# ============================================================================
+
+def _golden_normalized(index: int, dept: str, task: str, start: str, end: str, alt: str) -> dict:
+    """Build a normalized_requirements entry for the two-task golden demo."""
+    return {
+        "index": index,
+        "requirement_id": f"req-{index}",
+        "department": dept,
+        "scenario_type": task,
+        "time_window": {
+            "start_date": "2026-08-15",
+            "start_time": start,
+            "end_time": end,
+            "period_type": "daily",
+        },
+        "spatial_scope": {
+            "named_areas": ["济南市黄河沿岸"],
+            "description": "济南市黄河沿岸作业区",
+        },
+        "constraints": [alt],
+        "raw_text": (
+            f"{dept}需在2026年8月15日起每日{start}-{end}对黄河沿岸进行{task}，"
+            f"飞行高度{alt}。"
+        ),
+        "geographic_scope": "济南市黄河沿岸",
+    }
+
+
+def _golden_snapshot(turn: int, *, final: bool = False) -> dict:
+    """Build the golden-demo snapshot for a given pipeline turn.
+
+    turn 0 = INITIAL (公安 09-11/100-130m, 物流 10-12/≤120m, 3 conflicts)
+    turn 1 = after 物流 altitude → ≤80m (time conflict remains)
+    turn 2 = after 物流 time → 14-16 (all resolved, completed)
+    """
+    gongan = _golden_normalized(0, "济南市公安局", "巡逻防控", "09:00", "11:00", "100-130米")
+    logistics = _golden_normalized(
+        1, "济南市物流企业", "物流配送", "10:00", "12:00", "≤120m"
+    )
+
+    relations: list[dict] = []
+    if turn == 0:
+        relations = [
+            {
+                "relation_id": "rel-time-0",
+                "relation_type": "temporal_conflict",
+                "requirement_ids": ["req-0", "req-1"],
+                "explanation": "两项任务在10:00-11:00时段重叠。",
+                "severity": "medium",
+                "judgment_source": "rule",
+                "evidence_values": {"overlap_time": "10:00-11:00"},
+                "requires_human_review": False,
+            },
+            {
+                "relation_id": "rel-alt-0",
+                "relation_type": "spatial_conflict",
+                "requirement_ids": ["req-0", "req-1"],
+                "explanation": "同区域同时段飞行，高度带100-120米重叠。",
+                "severity": "high",
+                "judgment_source": "rule",
+                "evidence_values": {"overlap_altitude": "100-120m", "overlap_area": "黄河沿岸"},
+                "requires_human_review": True,
+            },
+        ]
+    elif turn == 1:
+        relations = [
+            {
+                "relation_id": "rel-time-1",
+                "relation_type": "temporal_conflict",
+                "requirement_ids": ["req-0", "req-1"],
+                "explanation": "两项任务在10:00-11:00时段仍重叠。",
+                "severity": "medium",
+                "judgment_source": "rule",
+                "evidence_values": {"overlap_time": "10:00-11:00"},
+                "requires_human_review": False,
+            },
+        ]
+
+    logistics_time = _golden_normalized(1, "济南市物流企业", "物流配送", "10:00", "12:00", "≤80m")
+    if turn >= 2:
+        logistics_time = _golden_normalized(1, "济南市物流企业", "物流配送", "14:00", "16:00", "≤80m")
+
+    normalized = [gongan, logistics_time if turn >= 1 else logistics]
+
+    return {
+        "analysis_id": f"analysis-golden-{turn}",
+        "analyzed_at": "2026-08-15T09:00:00",
+        "final_status": "completed" if final else "waiting_for_human",
+        "turn_index": turn,
+        "requirement_count": 2,
+        "requirement_ids": ["req-0", "req-1"],
+        "normalized_requirements": normalized,
+        "merged_relations": relations,
+        "issues": [],
+        "coordination_suggestions": [],
+        "engine_versions": {"deterministic_rules": "2.0.0"},
+        "notes": [],
+        "evidence_review": {"passed": True, "findings": [], "reviewed_at": "2026-08-15T09:00:01"},
+    }
+
+
+def _golden_state() -> ConversationState:
+    """Build a ConversationState capturing the full golden-demo arc."""
+    snapshots = [
+        _golden_snapshot(0),
+        _golden_snapshot(1),
+        _golden_snapshot(2, final=True),
+    ]
+
+    def fact(tid: str, ftype: str, raw: str, status: str, turn_added: int,
+             *, req_idx: int, superseded_by: str | None = None,
+             turn_removed: int | None = None) -> TrackedFact:
+        return TrackedFact(
+            id=tid,
+            fact=AtomicFact(
+                fact_type=FactType(ftype),
+                modality=FactModality.REQUIRED,
+                raw_value=raw,
+                source_text=raw,
+                segment_id=f"seg-{tid}",
+                source_start=0,
+                source_end=len(raw),
+            ),
+            status=status,
+            turn_added=turn_added,
+            turn_removed=turn_removed,
+            superseded_by=superseded_by,
+            requirement_index=req_idx,
+        )
+
+    facts = [
+        # 公安 (req 0) — never modified
+        fact("fa-time-0", "time_window", "09:00-11:00", "active", 0, req_idx=0),
+        fact("fa-alt-0", "altitude_constraint", "100-130米", "active", 0, req_idx=0),
+        # 物流 (req 1) — altitude superseded at turn 1, time superseded at turn 2
+        fact("fl-time-old", "time_window", "10:00-12:00", "superseded", 0,
+             req_idx=1, superseded_by="fl-time-new"),
+        fact("fl-alt-old", "altitude_constraint", "≤120m", "superseded", 0,
+             req_idx=1, superseded_by="fl-alt-new"),
+        fact("fl-alt-new", "altitude_constraint", "≤80m", "active", 1, req_idx=1),
+        fact("fl-time-new", "time_window", "14:00-16:00", "active", 2, req_idx=1),
+    ]
+
+    return ConversationState(
+        conversation_id="conv-golden-arc",
+        turn_index=2,
+        last_action="analyze",
+        original_message="分析济南市低空任务冲突",
+        requirements=[
+            ExtractedRequirement(
+                index=0,
+                original_text="济南市公安局需在2026年8月15日起每日9:00-11:00对黄河沿岸进行巡逻防控，飞行高度100-130米。",
+            ),
+            ExtractedRequirement(
+                index=1,
+                original_text="济南市物流企业需在2026年8月15日起每日14:00-16:00对黄河沿岸进行物流配送，飞行高度不超过80米。",
+            ),
+        ],
+        facts=facts,
+        primary_jurisdiction="jinan",
+        last_analysis_snapshot=snapshots[-1],
+        analysis_snapshots=snapshots,
+    )
+
+
+def test_golden_demo_arc_original_vs_final_requirements() -> None:
+    """Blocker 3: export shows INITIAL requirements separately from FINAL."""
+    state = _golden_state()
+    data = DeliveryExportBuilder().build(state)
+
+    # Original (INITIAL): 物流 still 10:00-12:00 / ≤120m
+    original_logistics = data.original_requirements[1]
+    assert original_logistics.start_time == "10:00", (
+        f"expected original 物流 start 10:00, got {original_logistics.start_time}"
+    )
+    assert original_logistics.end_time == "12:00"
+    assert original_logistics.max_altitude_m == 120.0, (
+        f"expected original 物流 max altitude 120, got {original_logistics.max_altitude_m}"
+    )
+
+    # Final: 物流 14:00-16:00 / ≤80m
+    final_logistics = data.requirements[1]
+    assert final_logistics.start_time == "14:00", (
+        f"expected final 物流 start 14:00, got {final_logistics.start_time}"
+    )
+    assert final_logistics.end_time == "16:00"
+    assert final_logistics.max_altitude_m == 80.0
+
+    # 公安 unchanged in both
+    assert data.original_requirements[0].start_time == "09:00"
+    assert data.requirements[0].start_time == "09:00"
+
+
+def test_golden_demo_arc_original_conflicts() -> None:
+    """Blocker 3: original conflicts come from the INITIAL snapshot."""
+    data = DeliveryExportBuilder().build(_golden_state())
+
+    types = sorted(c.relation_type for c in data.original_conflicts)
+    assert types == ["spatial_conflict", "temporal_conflict"], (
+        f"expected original conflicts [spatial, temporal], got {types}"
+    )
+    assert data.original_conflict_count == 2
+
+
+def test_golden_demo_arc_coordination_actions() -> None:
+    """Blocker 3: two coordination actions with correct before/after + result."""
+    data = DeliveryExportBuilder().build(_golden_state())
+
+    assert len(data.coordination_actions) == 2, (
+        f"expected 2 coordination actions, got {len(data.coordination_actions)}"
+    )
+
+    alt_action = data.coordination_actions[0]
+    assert alt_action.field_changed == "高度约束"
+    assert alt_action.before_value == "≤120m"
+    assert alt_action.after_value == "≤80m"
+    # Distinguish time dimension still overlapping from full resolution.
+    assert "时间冲突" in alt_action.result_summary, (
+        f"expected altitude action to note remaining time conflict, got: {alt_action.result_summary}"
+    )
+
+    time_action = data.coordination_actions[1]
+    assert time_action.field_changed == "时间窗口"
+    assert time_action.before_value == "10:00-12:00"
+    assert time_action.after_value == "14:00-16:00"
+    assert "已解除" in time_action.result_summary, (
+        f"expected time action resolved, got: {time_action.result_summary}"
+    )
+
+
+def test_golden_demo_arc_word_expresses_process() -> None:
+    """Blocker 3: the Word report shows INITIAL and FINAL both."""
+    data = DeliveryExportBuilder().build(_golden_state())
+    content = render_delivery_docx(data)
+    doc = Document(BytesIO(content))
+    text = _docx_full_text(doc)
+
+    # INITIAL values appear in 原始任务需求
+    assert "10:00" in text, "Blocker 3: Word must show INITIAL 物流 start time 10:00"
+    assert "≤120m" in text or "120m" in text, (
+        "Blocker 3: Word must show INITIAL 物流 altitude ≤120m"
+    )
+    # FINAL values appear in 最终协调方案
+    assert "14:00" in text, "Blocker 3: Word must show FINAL 物流 start time 14:00"
+    assert "≤80m" in text or "80m" in text, (
+        "Blocker 3: Word must show FINAL 物流 altitude ≤80m"
+    )
+    # Original conflicts section populated
+    assert "原始冲突分析" in text
+    assert "时间冲突" in text, "Blocker 3: Word must list the original temporal conflict"
+    # Coordination records populated
+    assert "协调修改记录" in text
+    assert "高度约束" in text
+    assert "时间窗口" in text
+
+
+def test_golden_demo_arc_excel_expresses_process() -> None:
+    """Blocker 3: Excel has an original-requirements sheet for the arc."""
+    data = DeliveryExportBuilder().build(_golden_state())
+    content = render_delivery_xlsx(data)
+    workbook = load_workbook(BytesIO(content))
+
+    assert "原始任务需求" in workbook.sheetnames, (
+        "Blocker 3: Excel should include an original-requirements sheet"
+    )
+    orig_sheet = workbook["原始任务需求"]
+    texts = [
+        str(orig_sheet.cell(row, col).value)
+        for row in range(1, orig_sheet.max_row + 1)
+        for col in range(1, orig_sheet.max_column + 1)
+        if orig_sheet.cell(row, col).value is not None
+    ]
+    assert "10:00" in texts, "Blocker 3: Excel original sheet must show 物流 10:00"
+    assert "12:00" in texts
+    assert "120" in texts, "Blocker 3: Excel original sheet must show 物流 ≤120m"
+
+
+# ============================================================================
 # Additional: coordination actions from facts
 # ============================================================================
 

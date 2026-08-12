@@ -116,6 +116,28 @@ class TestNormalizeDraft:
         assert normalized.time_window is None
         assert normalized.resources == []
 
+    def test_action_supplemented_from_business_problem(self) -> None:
+        # The interview extraction often puts the operation verb in the
+        # business problem ("开展无人机巡查") while the title stays a noun
+        # phrase ("无人机巡查任务"). The adapter must resolve OPERATE from it.
+        draft = make_draft(
+            title=traced("无人机巡查任务"),
+            business_problem=traced("开展无人机巡查"),
+        )
+        normalized = normalize_requirement_draft(draft)
+        assert normalized.action is RequirementAction.OPERATE
+        assert "action" not in normalized.missing_fields
+
+    def test_known_action_is_never_overridden_by_business_problem(self) -> None:
+        # A title that already resolves to an action must not be re-classified
+        # by a conflicting verb in the business problem.
+        draft = make_draft(
+            title=traced("允许试点飞行"),
+            business_problem=traced("禁止在敏感区域飞行"),
+        )
+        normalized = normalize_requirement_draft(draft)
+        assert normalized.action is RequirementAction.ALLOW
+
     def test_unparseable_frequency_is_recorded_as_missing(self) -> None:
         draft = make_draft(frequency=traced("视天气情况"))
         normalized = normalize_requirement_draft(draft)

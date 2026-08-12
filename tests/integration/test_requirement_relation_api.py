@@ -50,7 +50,7 @@ async def test_analyze_detects_duplicate_and_reports_structured_summary(
     assert response.status_code == 200
     body = response.json()
     assert body["requirement_count"] == 2
-    assert body["engine_version"] == "2.0.0"
+    assert body["engine_version"] == "2.0.1"
     assert body["analysis_id"].startswith("ana-")
 
     rule_ids = {relation["rule_id"] for relation in body["relations"]}
