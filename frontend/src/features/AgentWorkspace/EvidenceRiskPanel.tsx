@@ -66,10 +66,10 @@ export function EvidenceRiskPanel({
   const versionLabel = (versionId: string) => versions.find((item) => item.versionId === versionId)?.versionLabel ?? versionId
 
   return (
-    <aside className="evidence-rail" aria-label="证据与风险">
+    <aside className="evidence-rail" aria-label="证据与处置">
       <header className="evidence-rail__header">
         <div>
-          <h2>证据与风险</h2>
+          <h2>证据与处置</h2>
           <p>随当前任务结果动态更新</p>
         </div>
       </header>
@@ -81,7 +81,7 @@ export function EvidenceRiskPanel({
           <ReviewStatusBanner analysis={analysis} providerStatus={providerStatus} />
           <section className="evidence-rail__section evidence-rail__section--risk">
             <header>
-              <h3>当前选中风险</h3>
+              <h3>冲突依据</h3>
               {selectedRisk && risks.length > 1 && (
                 <select
                   aria-label="切换当前风险"

@@ -36,13 +36,18 @@ export function WorkspaceTopBar({
       </label>
       <div className="gov-topbar__actions">
         <button type="button" className="gov-topbar__knowledge" onClick={onOpenKnowledge}>知识库管理</button>
-        <span className="gov-topbar__status">
+        <span
+          className="gov-topbar__status"
+          title={apiMode === 'mock'
+            ? '当前为模拟环境'
+            : providerStatus ? `接入模型：${providerLabel(providerStatus)}` : undefined}
+        >
           <i aria-hidden="true" />
           系统状态：
           {apiMode === 'mock'
             ? '模拟环境'
             : providerStatus?.runtime_mode === 'real'
-              ? `已连接 · ${providerLabel(providerStatus)}`
+              ? '已就绪'
               : '已连接'}
         </span>
         <span className="gov-topbar__avatar" aria-label="当前用户">政</span>

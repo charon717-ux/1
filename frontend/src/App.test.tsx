@@ -14,7 +14,7 @@ describe('App shell', () => {
     expect(screen.getByRole('heading', { name: '低空智策 · 济南低空经济多部门协同智能体' })).toBeInTheDocument()
     expect(screen.getByRole('complementary', { name: '材料与任务' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Agent 主交互区' })).toBeInTheDocument()
-    expect(screen.getByRole('complementary', { name: '证据与风险' })).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: '证据与处置' })).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: '主要导航' })).not.toBeInTheDocument()
   })
 
@@ -34,7 +34,7 @@ describe('App shell', () => {
   it('keeps the evidence rail visible in the idle workspace without fake detail cards', () => {
     render(<App />)
 
-    const rail = screen.getByRole('complementary', { name: '证据与风险' })
+    const rail = screen.getByRole('complementary', { name: '证据与处置' })
     expect(rail).toHaveTextContent('完成分析后将在此关联展示风险、政策依据和待确认事项。')
     expect(rail.querySelectorAll('section')).toHaveLength(0)
   })

@@ -64,7 +64,7 @@ describe('AgentWorkspace — conversation-first Agent experience', () => {
     expect(await screen.findByRole('heading', { name: '低空智策 · 济南低空经济多部门协同智能体' })).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: '向智能体描述任务或继续追问' })).toBeInTheDocument()
     expect(screen.getByRole('complementary', { name: '材料与任务' })).toBeInTheDocument()
-    expect(screen.getByRole('complementary', { name: '证据与风险' })).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: '证据与处置' })).toBeInTheDocument()
   })
 
   it('renders auditable planning and tool events inside the Agent reply', async () => {
@@ -81,7 +81,7 @@ describe('AgentWorkspace — conversation-first Agent experience', () => {
     expect(await screen.findByText('已完成第一轮分析，你可以继续追问政策依据或调整任务条件。')).toBeInTheDocument()
     expect(screen.getByText('判断任务意图')).toBeInTheDocument()
     expect(screen.getByText('运行需求工程工作流')).toBeInTheDocument()
-    expect(screen.getByRole('complementary', { name: '证据与风险' })).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: '证据与处置' })).toBeInTheDocument()
   })
 
   it('sends previous turns and the current analysis summary on follow-up', async () => {

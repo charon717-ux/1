@@ -30,7 +30,7 @@ export function Composer({
         id="agent-message"
         value={message}
         maxLength={4000}
-        rows={3}
+        rows={4}
         placeholder="继续提问、补充材料或下达指令，智能体将结合上下文持续分析……"
         onChange={(event) => setMessage(event.target.value)}
         onKeyDown={(event) => {

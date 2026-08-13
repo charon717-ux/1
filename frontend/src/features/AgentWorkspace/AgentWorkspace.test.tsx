@@ -71,7 +71,7 @@ describe('AgentWorkspace', () => {
     renderWorkspace()
     expect(await screen.findByRole('heading', { name: '低空智策 · 济南低空经济多部门协同智能体' })).toBeInTheDocument()
     expect(screen.getByRole('complementary', { name: '材料与任务' })).toBeInTheDocument()
-    expect(screen.getByRole('complementary', { name: '证据与风险' })).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: '证据与处置' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Agent 主交互区' })).toBeInTheDocument()
     expect(screen.getByText('完成分析后将在此关联展示风险、政策依据和待确认事项。')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: '历史任务' })).toBeInTheDocument()
@@ -120,11 +120,11 @@ describe('AgentWorkspace', () => {
     renderWorkspace()
     await submit(user)
 
-    expect(await screen.findByRole('complementary', { name: '证据与风险' })).toBeInTheDocument()
+    expect(await screen.findByRole('complementary', { name: '证据与处置' })).toBeInTheDocument()
     expect(screen.getByText('A. 需求概述')).toBeInTheDocument()
     expect(screen.getByText('B. 风险与冲突')).toBeInTheDocument()
     expect(screen.getByText('C. 下一步建议')).toBeInTheDocument()
-    expect(screen.getByText('当前选中风险')).toBeInTheDocument()
+    expect(screen.getByText('冲突依据')).toBeInTheDocument()
   })
 
   it('does not show a stale information-gap suggestion for a clean completed result', async () => {
@@ -163,7 +163,7 @@ describe('AgentWorkspace', () => {
     await submit(user)
     await screen.findByText('A. 需求概述')
     const central = screen.getByRole('region', { name: 'Agent 主交互区' })
-    const evidenceRail = screen.getByRole('complementary', { name: '证据与风险' })
+    const evidenceRail = screen.getByRole('complementary', { name: '证据与处置' })
     expect(within(central).getByText('运行需求工程工作流')).toBeInTheDocument()
     expect(within(evidenceRail).getByText('政策依据')).toBeInTheDocument()
     expect(within(evidenceRail).queryByText('执行记录')).not.toBeInTheDocument()
