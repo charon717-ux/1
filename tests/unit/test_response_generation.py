@@ -161,8 +161,8 @@ def test_completed_with_relations_reads_as_a_real_answer() -> None:
 
     assert answer.startswith("分析完成。")
     assert "共检出 1 项冲突/关系" in answer
-    assert "任务一「无人机物流配送」" in answer
-    assert "任务二「公安无人机巡检」" in answer
+    assert "任务一「低空经济管理部门无人机物流配送任务」" in answer
+    assert "任务二「公安部门无人机巡检任务」" in answer
     assert "时间安排冲突" in answer
     assert "【高】" not in answer
     assert "【冲突与风险】" not in answer
@@ -178,7 +178,17 @@ def test_rule_explanation_swaps_uuids_for_task_labels() -> None:
     assert DRAFT_A not in answer
     assert DRAFT_B not in answer
     assert "需求 任务一「无人机物流配送」" not in answer
-    assert "任务一「无人机物流配送」（禁止）与任务二「公安无人机巡检」（运行）" in answer
+    assert "低空经济管理部门无人机物流配送任务（禁止）与公安部门无人机巡检任务（运行）" in answer
+
+
+def test_rule_explanation_removes_internal_operate_role() -> None:
+    relation = _relation(
+        explanation=f"需求 {DRAFT_A}（operate）与需求 {DRAFT_B} (operate) 存在冲突。"
+    )
+    answer = GENERATOR.generate("analyze", _pipeline(analysis=_analysis(relations=[relation])))
+
+    assert "低空经济管理部门无人机物流配送任务与公安部门无人机巡检任务存在冲突" in answer
+    assert "operate" not in answer.lower()
 
 
 def test_human_review_relation_is_flagged() -> None:
@@ -241,6 +251,20 @@ def test_no_conflicts_no_gaps_reads_as_clean() -> None:
     assert "【待确认事项】" not in answer
 
 
+def test_completed_clean_reanalysis_drops_stale_information_gap_suggestion() -> None:
+    """Turn3 must not invent a pending item after every structured issue is gone."""
+    analysis = _analysis(
+        suggestions=[
+            _suggestion("语义分析因信息或证据不足未能给出结论，请补充相关材料后重新分析。")
+        ]
+    )
+
+    answer = GENERATOR.generate("reanalyze", _pipeline(analysis=analysis))
+
+    for forbidden in ("信息不足", "证据不足", "补充相关材料", "待确认", "待核验"):
+        assert forbidden not in answer
+
+
 def test_reanalyze_action_acknowledges_the_adjustment() -> None:
     analysis = _analysis(relations=[_relation()])
     answer = GENERATOR.generate("reanalyze", _pipeline(analysis=analysis))
@@ -280,15 +304,28 @@ def test_absent_policy_evidence_is_stated_explicitly() -> None:
     assert "未形成可直接政策依据" in answer
 
 
+def test_incomplete_analysis_still_names_every_recognized_task() -> None:
+    analysis = _analysis(
+        final_status=FinalStatus.NEEDS_MORE_INFORMATION,
+        issues=[_issue()],
+    )
+    answer = GENERATOR.generate("analyze", _pipeline(analysis=analysis))
+
+    assert "已识别的任务包括" in answer
+    assert "无人机物流配送" in answer
+    assert "公安部门无人机巡检任务" in answer
+
+
 def test_coordination_suggestions_are_conversational_and_do_not_leak_requirement_ids() -> None:
     analysis = _analysis(
-        suggestions=[_suggestion(f"需求 {DRAFT_A} 缺少关键信息，请补充后重新提交分析。")]
+        issues=[_issue()],
+        suggestions=[_suggestion(f"需求 {DRAFT_A} 缺少关键信息，请补充后重新提交分析。")],
     )
     answer = GENERATOR.generate("analyze", _pipeline(analysis=analysis))
 
     assert "【建议下一步】" not in answer
     assert DRAFT_A not in answer
-    assert "任务一「无人机物流配送」" in answer
+    assert "低空经济管理部门无人机物流配送任务" in answer
     assert "公安部门、交通部门" in answer
 
 

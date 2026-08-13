@@ -38,7 +38,10 @@ _ACTION_KEYWORDS: tuple[tuple[RequirementAction, tuple[str, ...]], ...] = (
     (RequirementAction.RESTRICT, ("限制", "管控", "控制")),
     (RequirementAction.REQUIRE, ("必须", "应当", "需要")),
     (RequirementAction.BUILD, ("建设", "新建", "修建")),
-    (RequirementAction.OPERATE, ("运营", "运行", "开展")),
+    (
+        RequirementAction.OPERATE,
+        ("运营", "运行", "开展", "执行", "无人机巡查", "无人机配送", "巡查任务", "配送任务"),
+    ),
     (RequirementAction.SHARE, ("共享", "交换", "开放数据")),
     (RequirementAction.ALLOW, ("允许", "开放", "支持")),
 )
@@ -118,9 +121,7 @@ def normalize_requirement_draft(draft: RequirementDraft) -> NormalizedRequiremen
         # plain noun phrase ("无人机巡查任务"). Supplement the action from the
         # business problem only when title+objectives were indeterminate, so a
         # known action is never overridden by less authoritative text.
-        action = normalize_action(
-            " ".join([draft.title.value, draft.business_problem.value])
-        )
+        action = normalize_action(" ".join([draft.title.value, draft.business_problem.value]))
     if action is RequirementAction.UNKNOWN:
         missing.add("action")
 

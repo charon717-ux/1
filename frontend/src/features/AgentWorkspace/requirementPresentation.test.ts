@@ -20,8 +20,8 @@ describe('requirement presentation', () => {
     })
 
     expect(labels).toEqual({
-      [LOGISTICS_ID]: '起步区物流航线评估',
-      [INSPECTION_ID]: '公安巡检方案评估',
+      [LOGISTICS_ID]: '交通部门起步区物流航线评估任务',
+      [INSPECTION_ID]: '公安部门巡检方案评估任务',
     })
   })
 
@@ -33,5 +33,22 @@ describe('requirement presentation', () => {
 
     expect(text).toBe('起步区物流航线评估与公安巡检方案评估的时间窗口仍需核验。')
     expect(text).not.toMatch(/[0-9a-f]{8}-[0-9a-f-]{27,}/i)
+  })
+
+  it('removes internal engine role markers from visible explanations', () => {
+    const text = presentRequirementText(
+      `需求 ${LOGISTICS_ID}（operate）与需求 ${INSPECTION_ID} (operate) 存在冲突。`,
+      { [LOGISTICS_ID]: '物流部门无人机配送任务', [INSPECTION_ID]: '公安部门无人机巡查任务' },
+    )
+
+    expect(text).toBe('物流部门无人机配送任务与公安部门无人机巡查任务存在冲突。')
+    expect(text).not.toContain('operate')
+  })
+
+  it('translates raw evidence support enums in historical messages', () => {
+    const text = presentRequirementText('当前支持状态为 unverifiable。', {})
+
+    expect(text).toBe('当前支持状态为未直接验证支持关系。')
+    expect(text).not.toContain('unverifiable')
   })
 })

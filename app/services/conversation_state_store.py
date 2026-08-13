@@ -7,6 +7,7 @@ completed turn and hydrating it for a follow-up turn.
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Any
 
 from app.repositories.conversation_state import ConversationStateRepository
 from app.schemas.agent_chat import AgentChatTurnResponse
@@ -16,6 +17,7 @@ from app.schemas.conversation_state import (
     ConversationState,
     EvidenceSummary,
     ExtractedRequirement,
+    PersistedPolicyEvidence,
 )
 from app.schemas.pipeline import RequirementPipelineResponse
 
@@ -38,6 +40,7 @@ class ConversationStateStore:
         response: AgentChatTurnResponse,
         *,
         tracked_facts: list[TrackedFact] | None = None,
+        adopted_policy_evidence: list[PersistedPolicyEvidence] | None = None,
     ) -> ConversationState:
         """Build and persist a ``ConversationState`` from a completed turn.
 
@@ -61,6 +64,7 @@ class ConversationStateStore:
         legacy_text = self._build_legacy_text(response)
         pending_questions = self._extract_pending_questions(response.pipeline)
         coverage_report = self._extract_coverage_report(response.pipeline)
+        adopted_evidence = list(adopted_policy_evidence or [])
 
         # Resolve primary jurisdiction from the current message (or carry
         # forward from prior state).  This ensures follow-up turns that omit
@@ -73,9 +77,7 @@ class ConversationStateStore:
         analysis_snapshot = self._build_analysis_snapshot(
             response.pipeline, prior, turn_index=turn_index
         )
-        snapshot_history = self._build_snapshot_history(
-            response.pipeline, prior, analysis_snapshot
-        )
+        snapshot_history = self._build_snapshot_history(response.pipeline, prior, analysis_snapshot)
 
         if response.pipeline is None and prior is not None:
             requirements = requirements or prior.requirements
@@ -91,6 +93,8 @@ class ConversationStateStore:
             # F2.9.3c: non-pipeline turns preserve prior facts — never wipe them.
             if tracked_facts is None:
                 tracked_facts = prior.facts if prior.facts else None
+            if not adopted_evidence:
+                adopted_evidence = list(prior.adopted_policy_evidence)
 
         # F2.9.3c: None = "do not update facts" → preserve prior.
         # [] = "explicitly empty" (should not happen for analyze/reanalyze).
@@ -106,6 +110,7 @@ class ConversationStateStore:
             facts=tracked_facts if tracked_facts is not None else [],
             analysis_summary=analysis_summary,
             evidence=evidence,
+            adopted_policy_evidence=adopted_evidence,
             legacy_summary_text=legacy_text,
             pending_questions=pending_questions,
             last_coverage_report=coverage_report,
@@ -130,11 +135,7 @@ class ConversationStateStore:
             return []
         extracted: list[ExtractedRequirement] = []
         for i, req_text in enumerate(pipeline.requirements):
-            draft_id = (
-                pipeline.draft_ids[i]
-                if i < len(pipeline.draft_ids)
-                else None
-            )
+            draft_id = pipeline.draft_ids[i] if i < len(pipeline.draft_ids) else None
             # Use the interview session's structured draft as the normalized
             # version if available.
             normalized: str | None = None
@@ -171,10 +172,7 @@ class ConversationStateStore:
             relation_count=len(analysis.merged_relations),
             issue_count=len(analysis.issues),
             suggestion_count=len(analysis.coordination_suggestions),
-            top_suggestions=[
-                s.suggested_action
-                for s in analysis.coordination_suggestions[:5]
-            ],
+            top_suggestions=[s.suggested_action for s in analysis.coordination_suggestions[:5]],
             requires_human_confirmation=analysis.requires_human_confirmation,
             error_code=analysis.error_code,
         )
@@ -193,9 +191,7 @@ class ConversationStateStore:
             status="passed" if getattr(review, "passed", False) else "flagged",
             hit_count=len(findings),
             top_titles=[
-                getattr(f, "detail", "")[:200]
-                for f in findings[:10]
-                if getattr(f, "detail", "")
+                getattr(f, "detail", "")[:200] for f in findings[:10] if getattr(f, "detail", "")
             ],
             jurisdiction_ids=list[str](),
         )
@@ -239,8 +235,8 @@ class ConversationStateStore:
     def _build_snapshot_history(
         pipeline: RequirementPipelineResponse | None,
         prior: ConversationState | None,
-        current_snapshot: dict | None,
-    ) -> list[dict]:
+        current_snapshot: dict[str, Any] | None,
+    ) -> list[dict[str, Any]]:
         """Accumulate per-turn analysis snapshots oldest → newest.
 
         Pipeline turns (analyze/reanalyze) append their snapshot; non-pipeline
@@ -248,16 +244,12 @@ class ConversationStateStore:
         (legacy state), fall back to the single prior snapshot so exports still
         render. Bounded to the last 50 entries.
         """
-        history: list[dict] = (
+        history: list[dict[str, Any]] = (
             list(prior.analysis_snapshots) if prior and prior.analysis_snapshots else []
         )
         if pipeline is not None and current_snapshot is not None:
             history = history + [current_snapshot]
-        elif (
-            not history
-            and prior is not None
-            and prior.last_analysis_snapshot
-        ):
+        elif not history and prior is not None and prior.last_analysis_snapshot:
             history = [prior.last_analysis_snapshot]
         return history[-50:]
 
@@ -267,7 +259,7 @@ class ConversationStateStore:
         prior: ConversationState | None = None,
         *,
         turn_index: int | None = None,
-    ) -> dict | None:
+    ) -> dict[str, Any] | None:
         """Build a structured snapshot of the most recent analysis for export.
 
         The snapshot captures the full analysis result (normalized requirements,

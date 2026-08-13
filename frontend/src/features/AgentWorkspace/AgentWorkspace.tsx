@@ -25,6 +25,7 @@ import {
   pipelineJurisdiction,
 } from './requirementPresentation'
 import { downloadExport } from '../../api/pipeline'
+import { aggregateAgentPolicyCitations } from './policy/agentCitationEvidence'
 
 type PageState =
   | 'idle'
@@ -296,6 +297,9 @@ export function AgentWorkspace({
   const referencedDocumentIds = analysis
     ? [...new Set(analysis.semanticDecisions.flatMap((decision) => decision.policyEvidenceRefs.map((reference) => reference.documentId)))]
     : []
+  const agentPolicyEvidence = aggregateAgentPolicyCitations(
+    session.messages.flatMap((message) => message.citations ?? []),
+  )
 
   const runNotice = (() => {
     if (pageState === 'cancelling') return <div className="workspace-run-notice"><strong>正在停止等待</strong><span>本轮状态将在请求结束后更新。</span></div>
@@ -381,6 +385,7 @@ export function AgentWorkspace({
           session={session}
           run={activeRun}
           requirementLabels={currentRequirementLabels}
+          agentPolicyEvidence={agentPolicyEvidence}
           providerStatus={providerStatus}
           onRecord={(input) => activeRun && recordReview(session.sessionId, activeRun.runId, input)}
         />

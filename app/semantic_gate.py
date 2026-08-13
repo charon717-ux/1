@@ -41,6 +41,17 @@ _EXTERNAL_DATA_DEFERRED = frozenset({"RESOURCE_CAPACITY_EXCEEDED"})
 _APPROVAL_HINTS = ("批准", "审批通过", "可直接运行", "合法合规")
 _BLOCK_HINTS = ("禁止", "不得", "严禁", "不允许")
 _ALLOW_HINTS = ("允许", "开放", "支持", "可以")
+_DEPENDENCY_HINTS = (
+    "依赖",
+    "前置",
+    "完成后",
+    "完成之后",
+    "后续",
+    "先完成",
+    "基于",
+    "供后续",
+    "以此为前提",
+)
 
 
 class SemanticAnalysisGate:
@@ -218,12 +229,8 @@ class SemanticAnalysisGate:
 
     @staticmethod
     def _implicit_dependency(left: NormalizedRequirement, right: NormalizedRequirement) -> bool:
-        shared_object = left.object_name == right.object_name and left.object_name is not None
-        shared_resource = bool(
-            {r.resource_type for r in left.resources} & {r.resource_type for r in right.resources}
-        )
         no_prereq = not left.prerequisites and not right.prerequisites
-        return (shared_object or shared_resource) and no_prereq
+        return no_prereq and has_implicit_dependency_signal(left, right)
 
     @staticmethod
     def _field_link_but_unknown(
@@ -244,3 +251,12 @@ class SemanticAnalysisGate:
             return False
         # No deterministic relation of any kind between them yet.
         return not pair_relations
+
+
+def has_implicit_dependency_signal(
+    left: NormalizedRequirement, right: NormalizedRequirement
+) -> bool:
+    """Require actual ordering language; shared resources imply competition, not dependency."""
+
+    text = f"{left.raw_text}\n{right.raw_text}"
+    return any(hint in text for hint in _DEPENDENCY_HINTS)

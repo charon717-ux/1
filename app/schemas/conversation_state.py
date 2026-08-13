@@ -9,8 +9,9 @@ compatibility, but the authoritative state lives server-side.
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
-from pydantic import Field
+from pydantic import AnyHttpUrl, Field
 
 from app.constants import MAX_REQUIREMENT_CHARS, MAX_REQUIREMENTS
 from app.schemas.atomic_fact import CoverageReport, TrackedFact
@@ -21,7 +22,8 @@ class ExtractedRequirement(StrictModel):
     """A single requirement that was extracted and normalized by the pipeline."""
 
     index: int = Field(
-        ge=0, le=MAX_REQUIREMENTS - 1,
+        ge=0,
+        le=MAX_REQUIREMENTS - 1,
         description="Position in the original requirements list",
     )
     original_text: str = Field(min_length=1, max_length=MAX_REQUIREMENT_CHARS)
@@ -49,6 +51,24 @@ class EvidenceSummary(StrictModel):
     hit_count: int = Field(default=0, ge=0)
     top_titles: list[str] = Field(default_factory=list, max_length=10)
     jurisdiction_ids: list[str] = Field(default_factory=list, max_length=10)
+
+
+class PersistedPolicyEvidence(StrictModel):
+    """Adopted search evidence shared by answer, UI and delivery export."""
+
+    evidence_id: str | None = Field(default=None, max_length=128)
+    document_id: str = Field(min_length=1, max_length=128)
+    policy_id: str | None = Field(default=None, max_length=128)
+    title: str = Field(min_length=1, max_length=512)
+    issuer: str | None = Field(default=None, max_length=256)
+    document_number: str | None = Field(default=None, max_length=128)
+    jurisdiction: str | None = Field(default=None, max_length=128)
+    locator: str | None = Field(default=None, max_length=256)
+    page_start: int | None = Field(default=None, ge=1)
+    page_end: int | None = Field(default=None, ge=1)
+    source_url: AnyHttpUrl | None = None
+    evidence_summary: str = Field(default="", max_length=2000)
+    support_status: str = Field(default="unverifiable", max_length=32)
 
 
 class ConversationState(StrictModel):
@@ -80,6 +100,12 @@ class ConversationState(StrictModel):
     # Evidence digest
     evidence: EvidenceSummary | None = None
 
+    # Exact documents adopted by an explicit policy-search turn. Unlike the
+    # digest above these objects retain stable identity and source metadata.
+    adopted_policy_evidence: list[PersistedPolicyEvidence] = Field(
+        default_factory=list, max_length=20
+    )
+
     # Text summary for backward compatibility (sent when frontend doesn't
     # have structured state to offer)
     legacy_summary_text: str | None = Field(default=None, max_length=4000)
@@ -95,7 +121,7 @@ class ConversationState(StrictModel):
     # Snapshot of the most recent analysis result for export rendering.
     # Stored as a dict so Word/Excel exporters can render reports without
     # re-running the pipeline or calling any model provider.
-    last_analysis_snapshot: dict | None = None
+    last_analysis_snapshot: dict[str, Any] | None = None
 
     # Per-turn analysis snapshot history, ordered oldest → newest.
     # ``analysis_snapshots[0]`` is the INITIAL analysis, ``[-1]`` the FINAL.
@@ -103,7 +129,7 @@ class ConversationState(StrictModel):
     # export without re-reading the conversation or calling any model.
     # Legacy states (persisted before this field existed) fall back to a
     # single-snapshot history derived from ``last_analysis_snapshot``.
-    analysis_snapshots: list[dict] = Field(default_factory=list, max_length=50)
+    analysis_snapshots: list[dict[str, Any]] = Field(default_factory=list, max_length=50)
 
     # Metadata
     created_at: datetime = Field(default_factory=lambda: datetime.now())

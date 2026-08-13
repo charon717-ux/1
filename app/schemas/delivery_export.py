@@ -20,6 +20,7 @@ class ExportRequirement(StrictModel):
 
     index: int = Field(ge=0)
     requirement_id: str = Field(default="", max_length=128)
+    display_name: str = Field(default="", max_length=512)
     department: str = Field(default="", max_length=200)
     task_type: str = Field(default="", max_length=128)
     area: str = Field(default="", max_length=500)
@@ -39,12 +40,17 @@ class ExportConflict(StrictModel):
 
     conflict_id: str = Field(default="", max_length=128)
     relation_type: str = Field(default="", max_length=64)
+    relation_type_label: str = Field(default="", max_length=64)
     requirement_ids: list[str] = Field(default_factory=list, max_length=2)
+    requirement_display_names: list[str] = Field(default_factory=list, max_length=2)
     explanation: str = Field(default="", max_length=2000)
     severity: str = Field(default="", max_length=32)
+    severity_label: str = Field(default="", max_length=32)
     judgment_source: str = Field(default="", max_length=32)
+    judgment_source_label: str = Field(default="", max_length=64)
     overlapping_range: str = Field(default="", max_length=256)
     status: str = Field(default="active", max_length=32)
+    status_label: str = Field(default="存在", max_length=32)
     requires_human_review: bool = False
 
 
@@ -57,6 +63,18 @@ class ExportCoordinationAction(StrictModel):
     before_value: str = Field(default="", max_length=500)
     after_value: str = Field(default="", max_length=500)
     result_summary: str = Field(default="", max_length=1000)
+
+
+class ExportHistoryStage(StrictModel):
+    """One immutable structured state in the coordination timeline."""
+
+    label: str = Field(max_length=32)
+    requirements: list[ExportRequirement] = Field(default_factory=list)
+    time_comparison: str = Field(default="", max_length=256)
+    altitude_comparison: str = Field(default="", max_length=256)
+    spatial_comparison: str = Field(default="", max_length=512)
+    conflict_count: int = Field(default=0, ge=0)
+    conflict_status: str = Field(default="", max_length=128)
 
 
 class ExportEvidence(StrictModel):
@@ -74,6 +92,7 @@ class ExportEvidence(StrictModel):
     locator_type: str = Field(default="unavailable", max_length=32)
     excerpt: str = Field(default="", max_length=2000)
     support_status: str = Field(default="unverifiable", max_length=32)
+    support_status_label: str = Field(default="未直接验证支持关系", max_length=64)
     source_url: str | None = None
 
 
@@ -102,9 +121,8 @@ class DeliveryExportData(StrictModel):
     final_conflicts: list[ExportConflict] = Field(default_factory=list)
 
     # Coordination / modification history
-    coordination_actions: list[ExportCoordinationAction] = Field(
-        default_factory=list
-    )
+    coordination_actions: list[ExportCoordinationAction] = Field(default_factory=list)
+    history_stages: list[ExportHistoryStage] = Field(default_factory=list)
 
     # Policy evidence
     policy_evidence: list[ExportEvidence] = Field(default_factory=list)

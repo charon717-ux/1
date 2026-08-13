@@ -29,6 +29,7 @@ from app.schemas.conversation_state import ConversationState
 from app.schemas.domain import ProvenanceType
 from app.schemas.pipeline import RequirementPipelineResponse
 from app.schemas.semantic_conflict import CoordinationSuggestion
+from app.services.operational_consistency import compare_snapshot_dimensions
 
 logger = logging.getLogger(__name__)
 
@@ -84,9 +85,7 @@ class AnswerContextBuilder:
         req_summaries = self._build_requirement_summaries(pipeline, labels, analysis)
 
         # Conflict summaries from merged_relations (exclude information gaps).
-        conflict_summaries, dep_summaries = self._build_relation_summaries(
-            analysis, labels
-        )
+        conflict_summaries, dep_summaries = self._build_relation_summaries(analysis, labels)
 
         # Missing information from issues.
         missing = self._build_missing_information(analysis, labels)
@@ -98,11 +97,13 @@ class AnswerContextBuilder:
         # Conflict assessment status — derived from whether deterministic
         # analysis actually ran (NOT from relation count).
         det_result = getattr(analysis, "deterministic_result", None) or {}
-        conflict_assessment_possible = bool(
-            det_result and det_result.get("engine_version")
-        )
-        conflict_detected = any(
-            c.relation_type != "信息缺口" for c in conflict_summaries
+        conflict_assessment_possible = bool(det_result and det_result.get("engine_version"))
+        conflict_detected = any(c.relation_type != "信息缺口" for c in conflict_summaries)
+        dimension_comparison = compare_snapshot_dimensions(
+            {
+                "normalized_requirements": list(analysis.normalized_requirements),
+                "merged_relations": list(analysis.merged_relations),
+            }
         )
 
         # Coordination suggestions.
@@ -151,6 +152,7 @@ class AnswerContextBuilder:
             dependency_summaries=dep_summaries,
             missing_information=missing,
             policy_evidence=evidence,
+            dimension_comparison=dimension_comparison,
             coordination_suggestions=suggestions,
             previous_answer_summary=prev,
             total_conflict_count=total_conflicts,
@@ -174,11 +176,7 @@ class AnswerContextBuilder:
         labels: dict[str, str] = {}
         for index in range(min(len(pipeline.requirements), len(_ORDINALS))):
             label = _task_label(index, pipeline)
-            draft_id = (
-                pipeline.draft_ids[index]
-                if index < len(pipeline.draft_ids)
-                else None
-            )
+            draft_id = pipeline.draft_ids[index] if index < len(pipeline.draft_ids) else None
             if draft_id:
                 labels[draft_id] = label
         # Fallback for any analysed id not covered by sessions.
@@ -212,11 +210,7 @@ class AnswerContextBuilder:
             constraints = self._extract_active_constraints(draft)
             unresolved = self._find_unresolved_fields(
                 analysis=analysis,
-                draft_id=(
-                    pipeline.draft_ids[index]
-                    if index < len(pipeline.draft_ids)
-                    else None
-                ),
+                draft_id=(pipeline.draft_ids[index] if index < len(pipeline.draft_ids) else None),
             )
 
             summaries.append(
@@ -353,15 +347,12 @@ class AnswerContextBuilder:
     def _sanitize_explanation(text: str, labels: dict[str, str]) -> str:
         """Replace draft UUIDs with display labels in explanation text."""
         import re
+
         result = text
-        for req_id, label in sorted(
-            labels.items(), key=lambda item: len(item[0]), reverse=True
-        ):
+        for req_id, label in sorted(labels.items(), key=lambda item: len(item[0]), reverse=True):
             result = result.replace(f"需求 {req_id}", label)
             result = result.replace(req_id, label)
-        uuid_pat = re.compile(
-            r"\b[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}\b"
-        )
+        uuid_pat = re.compile(r"\b[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}\b")
         result = uuid_pat.sub("相关任务", result)
         return result
 
@@ -414,7 +405,9 @@ class AnswerContextBuilder:
         """
         review = getattr(analysis, "evidence_review", None)
         if review is None:
-            return True  # No review means no evidence was needed — not insufficient
+            # No review means no policy claim has been grounded. Conflict
+            # analysis remains independent and can still be deterministic.
+            return False
 
         policy_review = getattr(review, "policy_evidence_review", None)
         if policy_review is None:
@@ -440,7 +433,9 @@ class AnswerContextBuilder:
         # cannot be confirmed as supporting the claim.
         support_status = getattr(policy_review, "support_status", None)
         if support_status is not None:
-            status_val = support_status.value if hasattr(support_status, "value") else str(support_status)
+            status_val = (
+                support_status.value if hasattr(support_status, "value") else str(support_status)
+            )
             if status_val == "unverifiable":
                 return False
 
@@ -471,9 +466,7 @@ class AnswerContextBuilder:
                     continue
 
                 # Dedup by document_id first, then by exact title.
-                doc_id = getattr(ref, "document_id", None) or getattr(
-                    ref, "policy_id", None
-                )
+                doc_id = getattr(ref, "document_id", None) or getattr(ref, "policy_id", None)
                 if doc_id and str(doc_id) in seen_ids:
                     continue
                 if doc_id:
@@ -519,9 +512,15 @@ class AnswerContextBuilder:
         # Jurisdiction-aware diversity sort: Jinan → Shandong → National → other.
         # Only reorders — does not drop evidence.
         _JURISDICTION_ORDER: dict[str, int] = {
-            "jinan": 0, "济南": 0, "cn-sd-jn": 0,
-            "shandong": 1, "山东": 1, "cn-sd": 1,
-            "national": 2, "cn": 2, "国家": 2,
+            "jinan": 0,
+            "济南": 0,
+            "cn-sd-jn": 0,
+            "shandong": 1,
+            "山东": 1,
+            "cn-sd": 1,
+            "national": 2,
+            "cn": 2,
+            "国家": 2,
         }
 
         def _jurisdiction_rank(ev: PolicyEvidenceSummary) -> int:
@@ -571,9 +570,7 @@ class AnswerContextBuilder:
             return "summary"
         if any(kw in msg for kw in ("建议", "推荐", "下一步", "怎么办", "接下来", "怎么处理")):
             return "recommendation"
-        if state is not None and (
-            state.analysis_summary is not None or state.requirements
-        ):
+        if state is not None and (state.analysis_summary is not None or state.requirements):
             return "follow_up"
         return "analysis"
 
@@ -598,10 +595,7 @@ class AnswerContextBuilder:
         # When the pipeline signals "needs_more_information" but the
         # deterministic conflict analysis actually ran, the shortfall is
         # policy-evidence only — the conflict structure IS assessed.
-        if (
-            status == "needs_more_information"
-            and conflict_assessment_possible
-        ):
+        if status == "needs_more_information" and conflict_assessment_possible:
             return "冲突分析已完成；政策合规性证据不足"
         return _map.get(status, status)
 
@@ -703,9 +697,5 @@ def _confidence_label(confidence: float) -> str:
 def _impact_text(fields: object) -> str:
     if not isinstance(fields, list):
         return "任务间关系和适用条件的判断"
-    described = [
-        _FIELD_LABELS[f]
-        for f in fields
-        if isinstance(f, str) and f in _FIELD_LABELS
-    ]
+    described = [_FIELD_LABELS[f] for f in fields if isinstance(f, str) and f in _FIELD_LABELS]
     return "、".join(described) if described else "任务间关系和适用条件的判断"

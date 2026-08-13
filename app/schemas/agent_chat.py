@@ -8,6 +8,8 @@ from app.schemas.conversation_state import ConversationState
 from app.schemas.domain import AgentAction, DataClassification, StrictModel
 from app.schemas.pipeline import RequirementPipelineResponse
 
+__all__ = ["AgentAction"]
+
 
 class AgentHistoryMessage(StrictModel):
     role: Literal["user", "assistant"]
@@ -51,6 +53,14 @@ class AgentCitation(StrictModel):
     excerpt: str = Field(default="", max_length=1000)
     source_url: AnyHttpUrl | None = None
     jurisdiction_id: str | None = Field(default=None, max_length=128)
+    document_id: str | None = Field(default=None, max_length=128)
+    policy_id: str | None = Field(default=None, max_length=128)
+    issuer: str | None = Field(default=None, max_length=256)
+    document_number: str | None = Field(default=None, max_length=128)
+    locator: str | None = Field(default=None, max_length=256)
+    page_start: int | None = Field(default=None, ge=1)
+    page_end: int | None = Field(default=None, ge=1)
+    support_status: str = Field(default="unverifiable", max_length=32)
 
 
 class AgentChatTurnResponse(StrictModel):

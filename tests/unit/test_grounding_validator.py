@@ -43,12 +43,16 @@ def _context_with_conflict(
         conclusion_status="分析完成，已形成判断结论",
         requirement_summaries=[
             RequirementSummary(
-                title="任务一「物流配送」", actor="物流部门",
-                active_constraints=[], status="active",
+                title="任务一「物流配送」",
+                actor="物流部门",
+                active_constraints=[],
+                status="active",
             ),
             RequirementSummary(
-                title="任务二「公安巡检」", actor="公安部门",
-                active_constraints=[], status="active",
+                title="任务二「公安巡检」",
+                actor="公安部门",
+                active_constraints=[],
+                status="active",
             ),
         ],
         conflict_summaries=[
@@ -84,6 +88,33 @@ def test_accepts_normal_answer_without_uuid() -> None:
     assert result.passed
 
 
+def test_rejects_invented_pending_item_when_structured_issue_count_is_zero() -> None:
+    context = _empty_context()
+    context.total_issue_count = 0
+    context.conversation_intent = "analysis"
+
+    result = VALIDATOR.validate(
+        "语义分析因信息或证据不足未能给出结论，请补充材料后再处理。",
+        context,
+    )
+
+    assert not result.passed
+    assert any("待确认" in failure or "issue" in failure.lower() for failure in result.failures)
+
+
+def test_zero_issue_validator_allows_uniform_manual_review_disclaimer() -> None:
+    context = _empty_context()
+    context.total_issue_count = 0
+    context.conversation_intent = "analysis"
+
+    result = VALIDATOR.validate(
+        "当前未检出明确冲突。关键结论仍需人工复核，不代表真实空域判断或飞行审批。",
+        context,
+    )
+
+    assert result.passed
+
+
 # --------------------------------------------------------------------------- #
 # Internal ID / debug field detection
 # --------------------------------------------------------------------------- #
@@ -100,8 +131,10 @@ def test_rejects_schema_name_leak() -> None:
     answer = "The system uses HybridConflictAnalysisResponse to return results."
     result = VALIDATOR.validate(answer, _empty_context())
     assert not result.passed
-    assert any("debug" in f.lower() or "schema" in f.lower() or "trace" in f.lower()
-               for f in result.failures)
+    assert any(
+        "debug" in f.lower() or "schema" in f.lower() or "trace" in f.lower()
+        for f in result.failures
+    )
 
 
 # --------------------------------------------------------------------------- #

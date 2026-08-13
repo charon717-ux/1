@@ -33,6 +33,9 @@ ANSWER_CONTEXT 是本轮允许使用的唯一事实来源。
    结果，不依赖政策证据检索。必须自信地陈述这些冲突结论。
    当 conflict_assessment_possible 为 false 时，表示系统缺乏足够的结构化
    输入来执行冲突分析，此时必须明确说明「信息不足，无法判断是否存在冲突」。
+   dimension_comparison 是独立的时间、高度、空间重叠事实。维度重叠不等于
+   综合运行冲突。只有 conflict_detected=true / conflict_summaries 非空时才可
+   声称形成综合冲突；否则必须准确表述维度重叠，并明确 engine 未形成综合关系。
 5. policy_evidence_sufficient 仅控制政策合规性结论。当它为 false 时，
    即使 policy_evidence 不为空，检索到的内容也不能作为确定性政策依据——
    可能是来自不同辖区、不同场景或相关性过低的资料，不应将其扩展为确定性
@@ -90,9 +93,7 @@ def build_answer_prompt(context: AnswerContext) -> str:
 
     return (
         "请基于以下 ANSWER_CONTEXT 向用户进行自然、专业的中文回复。\n\n"
-        "ANSWER_CONTEXT:\n"
-        + context_json
-        + "\n\n"
+        "ANSWER_CONTEXT:\n" + context_json + "\n\n"
         "用户当前消息：" + context.current_user_message + "\n\n"
         "请直接回复用户，使用自然的中文段落。"
     )

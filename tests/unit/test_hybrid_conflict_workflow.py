@@ -58,6 +58,17 @@ FINAL_DUPLICATE = json.dumps(
     ensure_ascii=False,
 )
 
+FINAL_DEPENDENCY = json.dumps(
+    {
+        "action": "FINAL_DECISION",
+        "relation_type": "implicit_dependency",
+        "explanation": "共享区域和设备类型，因此存在先后依赖。",
+        "confidence": 0.8,
+        "conflicting_fields": ["resources"],
+    },
+    ensure_ascii=False,
+)
+
 ABSTAIN = json.dumps(
     {"action": "ABSTAIN", "abstention_reason": "insufficient context"},
     ensure_ascii=False,
@@ -93,6 +104,7 @@ async def seeded_service(
     titles: tuple[str, str] = ("开展A区河道巡查", "开展A区河道巡查"),
     departments: tuple[str, str] = ("水务部门", "城管部门"),
     business_problems: tuple[str, str] | None = None,
+    jurisdictions: tuple[str, str] = ("A区", "A区"),
 ) -> tuple[RequirementRelationService, list[str]]:
     repo = InMemoryRequirementRepository()
     ids: list[str] = []
@@ -101,10 +113,50 @@ async def seeded_service(
             update={
                 "title": fact(titles[index]),
                 "department_alias": fact(departments[index]),
+                "jurisdiction_id": fact(jurisdictions[index]),
             }
         )
         if business_problems is not None:
             draft = draft.model_copy(update={"business_problem": fact(business_problems[index])})
+        await repo.save(draft)
+        ids.append(str(draft.id))
+    return RequirementRelationService(repo), ids
+
+
+async def seeded_recording_service() -> tuple[RequirementRelationService, list[str]]:
+    repo = InMemoryRequirementRepository()
+    values = (
+        {
+            "title": "公安部门无人机巡查任务",
+            "department": "公安部门",
+            "business_problem": "执行无人机巡查任务",
+            "area": "济南市某低空应用示范区域",
+            "time": "09:00-11:00",
+            "altitude": "100-130米",
+        },
+        {
+            "title": "无人机配送任务",
+            "department": "物流部门",
+            "business_problem": "无人机配送",
+            "area": "同一低空应用示范区域",
+            "time": "10:00-12:00",
+            "altitude": "120米以下",
+        },
+    )
+    ids: list[str] = []
+    for item in values:
+        draft = complete_requirement(requirement_id=uuid4()).model_copy(
+            update={
+                "title": fact(item["title"]),
+                "department_alias": fact(item["department"]),
+                "jurisdiction_id": fact("unknown"),
+                "business_problem": fact(item["business_problem"]),
+                "task_objects": [fact("无人机")],
+                "area_description": fact(item["area"]),
+                "timeliness_requirement": fact(item["time"]),
+                "constraints": [fact(item["altitude"])],
+            }
+        )
         await repo.save(draft)
         ids.append(str(draft.id))
     return RequirementRelationService(repo), ids
@@ -166,6 +218,32 @@ async def test_deterministic_only_run_never_calls_llm() -> None:
     assert names[0] == "load_requirements" and names[-1] == "route_to_confirmation"
 
 
+async def test_recording_scenario_forms_composite_conflict_without_false_dependency() -> None:
+    service, ids = await seeded_recording_service()
+    workflow = build_workflow(service, llm_responses=[FINAL_DUPLICATE])
+
+    response = await workflow.analyze(
+        HybridAnalysisRequest(requirement_ids=ids, enable_semantic_analysis=True)
+    )
+
+    assert response.deterministic_result["relation_count"] >= 1
+    operational = [
+        relation
+        for relation in response.merged_relations
+        if relation["rule_id"] == "TEMPORAL_ACTIVE_OVERLAP"
+    ]
+    assert len(operational) == 1
+    assert operational[0]["relation_type"] == "temporal_conflict"
+    assert operational[0]["evidence_values"]["altitude_overlap"] is True
+    assert all(relation["relation_type"] != "dependency" for relation in response.merged_relations)
+    assert response.semantic_decisions == []
+    assert response.llm_calls_used == 0
+    assert all(
+        suggestion.suggestion_type.value != "add_prerequisites"
+        for suggestion in response.coordination_suggestions
+    )
+
+
 async def test_semantic_candidate_analyzed_and_merged() -> None:
     service, ids = await seeded_service()
     workflow = build_workflow(service, llm_responses=[FINAL_DUPLICATE])
@@ -181,6 +259,24 @@ async def test_semantic_candidate_analyzed_and_merged() -> None:
     sources = {r["judgment_source"] for r in response.merged_relations}
     assert sources & {"rule_and_llm", "llm"}
     assert response.error_code is None
+
+
+async def test_semantic_dependency_without_source_ordering_is_downgraded() -> None:
+    service, ids = await seeded_service(jurisdictions=("A区", "B区"))
+    workflow = build_workflow(service, llm_responses=[FINAL_DEPENDENCY])
+
+    response = await workflow.analyze(
+        HybridAnalysisRequest(requirement_ids=ids, enable_semantic_analysis=True)
+    )
+
+    assert response.llm_calls_used == 1
+    assert response.semantic_decisions[0].abstained is True
+    assert (
+        response.semantic_decisions[0].relation_type
+        is SemanticRelationType.INSUFFICIENT_INFORMATION
+    )
+    assert all(relation["relation_type"] != "dependency" for relation in response.merged_relations)
+    assert any("隐含依赖缺少" in note for note in response.notes)
 
 
 async def test_no_candidates_means_no_llm_invocation() -> None:

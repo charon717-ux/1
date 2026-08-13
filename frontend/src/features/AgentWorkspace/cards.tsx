@@ -12,6 +12,7 @@ import type {
   RelationSeverity,
   RelationViewModel,
 } from '../../types/analysis'
+import { presentRequirementText } from './requirementPresentation'
 import {
   JUDGMENT_SOURCE_LABELS,
   relationTypeLabel,
@@ -83,7 +84,7 @@ export function RelationCard({ relation }: { relation: RelationViewModel }) {
         <strong>{relationTypeLabel(relation.relationType)}</strong>
         <SeverityBadge severity={relation.severity} />
       </header>
-      <p className="ws-card__body">{relation.explanation}</p>
+      <p className="ws-card__body">{presentRequirementText(relation.explanation, {})}</p>
       <div className="ws-card__meta">
         <span>判定来源：{JUDGMENT_SOURCE_LABELS[relation.judgmentSource]}</span>
         {relation.confidence !== null && <span>置信度：{Math.round(relation.confidence * 100)}%</span>}
@@ -105,7 +106,7 @@ export function IssueCard({ issue }: { issue: IssueViewModel }) {
       </header>
       <p className="ws-card__body">{issue.explanation}</p>
       <div className="ws-card__meta">
-        <span>涉及需求：{issue.requirementId}</span>
+        <span>涉及需求：相关任务</span>
         <span>判定来源：{JUDGMENT_SOURCE_LABELS[issue.judgmentSource]}</span>
       </div>
       <FieldList label="影响字段" items={issue.affectedFields} />
@@ -116,12 +117,16 @@ export function IssueCard({ issue }: { issue: IssueViewModel }) {
 
 export function DependencyView({ dependency }: { dependency: DependencyViewModel }) {
   const hasCycles = Boolean(dependency.cycles && dependency.cycles.length > 0)
+  const taskNames = new Map(
+    dependency.nodeIds.map((id, index) => [id, `任务${index + 1}`]),
+  )
+  const taskName = (id: string) => taskNames.get(id) ?? '相关任务'
   return (
     <div className="ws-dependency">
       {hasCycles && (
         <div className="ws-error-state ws-dependency__cycle" role="alert">
           <strong>检测到循环依赖</strong>
-          <p>以下需求组存在循环先决条件，无法线性排序：{dependency.cycles!.map((c) => c.join(' → ')).join('；')}</p>
+          <p>以下需求组存在循环先决条件，无法线性排序：{dependency.cycles!.map((cycle) => cycle.map(taskName).join(' → ')).join('；')}</p>
         </div>
       )}
       {!hasCycles && dependency.topologicalOrder && (
@@ -129,7 +134,7 @@ export function DependencyView({ dependency }: { dependency: DependencyViewModel
           {dependency.topologicalOrder.map((id, index) => (
             <li key={id}>
               <span>{String(index + 1).padStart(2, '0')}</span>
-              <code>{id}</code>
+              <span>{taskName(id)}</span>
             </li>
           ))}
         </ol>
@@ -141,9 +146,9 @@ export function DependencyView({ dependency }: { dependency: DependencyViewModel
         <ul className="ws-dependency__edges">
           {dependency.edges.map((edge, index) => (
             <li key={`${edge.prerequisiteId}-${edge.dependentId}-${index}`}>
-              <code>{edge.prerequisiteId}</code>
+              <span>{taskName(edge.prerequisiteId)}</span>
               <span aria-hidden="true"> → </span>
-              <code>{edge.dependentId}</code>
+              <span>{taskName(edge.dependentId)}</span>
               {edge.reason && <small>{edge.reason}</small>}
             </li>
           ))}
@@ -225,6 +230,7 @@ export function EvidenceCard({ evidence }: { evidence: EvidenceReferenceViewMode
 
 export interface RequirementSummary {
   requirementId: string
+  displayName: string
   relationCount: number
   issueCount: number
   maxSeverity: RelationSeverity | null
@@ -235,7 +241,7 @@ export function RequirementCard({ summary }: { summary: RequirementSummary }) {
   return (
     <article className="ws-card ws-requirement-card">
       <header className="ws-card__header">
-        <code>{summary.requirementId}</code>
+        <strong>{summary.displayName}</strong>
         {summary.maxSeverity && <SeverityBadge severity={summary.maxSeverity} />}
       </header>
       <div className="ws-card__meta">

@@ -8,8 +8,24 @@ export function buildRequirementLabels(pipeline: Pick<PipelineRunResult, 'draftI
   return Object.fromEntries(pipeline.draftIds.map((requirementId, index) => {
     const session = pipeline.sessions.find((candidate) => candidate.draft.id === requirementId) ?? pipeline.sessions[index]
     const title = session?.draft.title.trim()
-    return [requirementId, title && title !== '未命名需求' ? title : `任务${toChineseOrdinal(index)}`]
+    const department = session?.draft.departmentAlias?.trim() ?? ''
+    return [
+      requirementId,
+      title && title !== '未命名需求'
+        ? businessDisplayName(department, title)
+        : `任务${toChineseOrdinal(index)}`,
+    ]
   }))
+}
+
+function businessDisplayName(department: string, title: string): string {
+  const taskName = title.endsWith('任务') ? title : `${title}任务`
+  if (!department || taskName.startsWith(department)) return taskName
+  const departmentStem = department.replace(/部门$/, '')
+  if (departmentStem && taskName.startsWith(departmentStem)) {
+    return `${department}${taskName.slice(departmentStem.length)}`
+  }
+  return `${department}${taskName}`
 }
 
 export function presentRequirementName(requirementId: string, labels: RequirementLabelMap): string {
@@ -23,7 +39,12 @@ export function presentRequirementText(value: string, labels: RequirementLabelMa
     text = text.replaceAll(requirementId, title)
     text = text.replaceAll(`需求 ${title}`, title)
   }
-  return text.replace(UUID_PATTERN, '相关任务').replaceAll('需求 相关任务', '相关任务')
+  return text
+    .replace(/\bunverifiable\b/gi, '未直接验证支持关系')
+    .replace(UUID_PATTERN, '相关任务')
+    .replaceAll('需求 相关任务', '相关任务')
+    .replace(/[（(]\s*operate\s*[）)]/gi, '')
+    .replace(/[ \t]{2,}|(?<=[\u3400-\u9fff]) (?=[\u3400-\u9fff])/g, '')
 }
 
 export function referencedPolicyDocumentIds(pipeline: PipelineRunResult | null): string[] {

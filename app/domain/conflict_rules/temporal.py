@@ -9,6 +9,8 @@ asserted.
 from __future__ import annotations
 
 from app.domain.comparison import (
+    altitude_interval,
+    altitude_intervals_overlap,
     normalized_names_match,
     resource_claims_match,
     spatial_scopes_overlap,
@@ -98,7 +100,7 @@ class TemporalAllowProhibitOverlapRule:
 
 
 class TemporalActiveOverlapRule:
-    """Two independent active operations overlap in time and space.
+    """Two independent active operations overlap in time, altitude and space.
 
     Two allow/operate/build requirements that share a spatial target and whose
     time windows overlap represent a concurrent-operation risk (e.g. two drones
@@ -116,10 +118,7 @@ class TemporalActiveOverlapRule:
         left: NormalizedRequirement,
         right: NormalizedRequirement,
     ) -> list[RequirementRelation]:
-        if (
-            left.action not in _ACTIVE_ACTIONS
-            or right.action not in _ACTIVE_ACTIONS
-        ):
+        if left.action not in _ACTIVE_ACTIONS or right.action not in _ACTIVE_ACTIONS:
             return []
         # Concurrent-operation conflicts are about sharing the *same airspace*:
         # require an actual spatial-scope overlap rather than a generic object
@@ -129,17 +128,31 @@ class TemporalActiveOverlapRule:
         overlap = time_windows_overlap(left.time_window, right.time_window)
         if overlap is not True:
             return []
+        altitude_overlap = altitude_intervals_overlap(left.constraints, right.constraints)
+        # Explicitly separated altitude bands eliminate the concurrent-flight
+        # conflict. Unknown altitude keeps the established time+space rule;
+        # when both bands are known and overlap, altitude becomes a third
+        # auditable conflicting dimension.
+        if altitude_overlap is False:
+            return []
+        left_altitude = altitude_interval(left.constraints)
+        right_altitude = altitude_interval(right.constraints)
+        conflicting_fields = ["spatial_scope", "time_window"]
+        if altitude_overlap is True:
+            conflicting_fields.insert(0, "constraints.altitude")
         return [
             build_relation(
                 rule_id=self.rule_id,
                 relation_type=self.relation_type,
                 left=left,
                 right=right,
-                conflicting_fields=["time_window", "spatial_scope"],
+                conflicting_fields=conflicting_fields,
                 explanation=(
                     f"需求 {left.requirement_id}（{left.action.value}）与需求 "
-                    f"{right.requirement_id}（{right.action.value}）针对同一空间"
-                    "目标且时间窗口重叠，构成并发运行冲突，需要错峰或分层协调。"
+                    f"{right.requirement_id}（{right.action.value}）的时间窗口和作业空间重叠，"
+                    + ("飞行高度区间也重叠，" if altitude_overlap is True else "")
+                    + "构成并发运行冲突，"
+                    "需要错峰、分层或调整作业区域。"
                 ),
                 severity=RelationSeverity.MEDIUM,
                 confidence=0.85,
@@ -148,6 +161,9 @@ class TemporalActiveOverlapRule:
                     "right_id": right.requirement_id,
                     "left_window": _window_repr(left),
                     "right_window": _window_repr(right),
+                    "left_altitude_interval": left_altitude,
+                    "right_altitude_interval": right_altitude,
+                    "altitude_overlap": altitude_overlap,
                 },
                 requires_human_review=False,
             )

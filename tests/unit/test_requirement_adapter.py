@@ -59,6 +59,10 @@ class TestNormalizeAction:
     def test_prohibit_wins_over_allow(self) -> None:
         assert normalize_action("允许白天飞行但禁止夜间飞行") is RequirementAction.PROHIBIT
 
+    @pytest.mark.parametrize("text", ["执行无人机巡查任务", "无人机配送任务"])
+    def test_operational_task_phrases_map_to_operate(self, text: str) -> None:
+        assert normalize_action(text) is RequirementAction.OPERATE
+
 
 class TestParseFrequency:
     @pytest.mark.parametrize(

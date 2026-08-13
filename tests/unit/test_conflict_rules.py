@@ -134,6 +134,24 @@ class TestDuplicateRules:
         )
         assert DuplicateExactNormalizedRule().evaluate(left, right) == []
 
+    def test_same_aircraft_and_area_but_different_tasks_are_not_duplicates(self) -> None:
+        left = make_req(
+            "req-a",
+            action=RequirementAction.OPERATE,
+            object_name="无人机",
+            raw_text="公安部门无人机巡查任务\n执行无人机巡查任务",
+            spatial_scope=SpatialScope(region_codes=frozenset({"unknown"})),
+        )
+        right = make_req(
+            "req-b",
+            action=RequirementAction.OPERATE,
+            object_name="无人机",
+            raw_text="无人机配送任务\n无人机配送",
+            spatial_scope=SpatialScope(region_codes=frozenset({"unknown"})),
+        )
+
+        assert DuplicateExactNormalizedRule().evaluate(left, right) == []
+
     def test_unknown_action_never_duplicates(self) -> None:
         left = make_req("req-a", object_name="河道")
         right = make_req("req-b", object_name="河道")
@@ -271,7 +289,14 @@ class TestTemporalRules:
 
 class TestTemporalActiveOverlapRule:
     def _operate(
-        self, rid: str, region: str, start_clock: time, end_clock: time
+        self,
+        rid: str,
+        region: str,
+        start_clock: time,
+        end_clock: time,
+        *,
+        altitude: str = "100-130米",
+        description: str | None = None,
     ) -> NormalizedRequirement:
         return make_req(
             rid,
@@ -282,8 +307,10 @@ class TestTemporalActiveOverlapRule:
                 named_areas=frozenset(),
                 excluded_areas=frozenset(),
                 exclusive_use=False,
+                description=description,
             ),
             time_window=window(start_clock=start_clock, end_clock=end_clock),
+            constraints=frozenset({altitude}),
         )
 
     def test_same_region_and_overlapping_time_fires(self) -> None:
@@ -305,6 +332,40 @@ class TestTemporalActiveOverlapRule:
         police = self._operate("police", "历下区", time(9, 0), time(11, 0))
         logistics = self._operate("logistics", "高新区", time(10, 0), time(12, 0))
         assert TemporalActiveOverlapRule().evaluate(police, logistics) == []
+
+    def test_disjoint_altitude_does_not_form_operational_conflict(self) -> None:
+        police = self._operate("police", "历下区", time(9, 0), time(11, 0))
+        logistics = self._operate(
+            "logistics", "历下区", time(10, 0), time(12, 0), altitude="80米以下"
+        )
+        assert TemporalActiveOverlapRule().evaluate(police, logistics) == []
+
+    def test_recording_scenario_fires_from_same_area_reference(self) -> None:
+        police = self._operate(
+            "police",
+            "unknown",
+            time(9, 0),
+            time(11, 0),
+            description="济南市某低空应用示范区域",
+        )
+        logistics = self._operate(
+            "logistics",
+            "unknown",
+            time(10, 0),
+            time(12, 0),
+            altitude="120米以下",
+            description="同一低空应用示范区域",
+        )
+
+        relations = TemporalActiveOverlapRule().evaluate(police, logistics)
+
+        assert len(relations) == 1
+        assert relations[0].conflicting_fields == [
+            "constraints.altitude",
+            "spatial_scope",
+            "time_window",
+        ]
+        assert relations[0].evidence_values["altitude_overlap"] is True
 
     def test_unknown_time_never_fires(self) -> None:
         police = self._operate("police", "历下区", time(9, 0), time(11, 0))

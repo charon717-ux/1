@@ -90,13 +90,33 @@ def test_gate_admits_hidden_objective_conflict() -> None:
     assert any(GateReasonCode.HIDDEN_OBJECTIVE_CONFLICT in d.reason_codes for d in result.reasons)
 
 
-def test_gate_admits_implicit_dependency() -> None:
+def test_gate_does_not_infer_dependency_from_shared_resource_type_alone() -> None:
     left = make_requirement(
         "l", "水务局", "无人机巡查", resources=[ResourceClaim(resource_type="uav")]
     )
     right = make_requirement(
         "r", "环保局", "无人机巡查", resources=[ResourceClaim(resource_type="uav")]
     )
+    result = SemanticAnalysisGate().evaluate([left, right], [], [])
+
+    assert result.should_invoke_llm is True
+    assert all(GateReasonCode.IMPLICIT_DEPENDENCY not in d.reason_codes for d in result.reasons)
+
+
+def test_gate_admits_implicit_dependency_only_with_dependency_language() -> None:
+    left = make_requirement(
+        "l",
+        "水务局",
+        "巡查底图",
+        raw_text="先完成巡查底图采集，供后续配送航线规划使用",
+    )
+    right = make_requirement(
+        "r",
+        "物流局",
+        "配送航线",
+        raw_text="配送航线规划依赖巡查底图完成后启动",
+    )
+
     result = SemanticAnalysisGate().evaluate([left, right], [], [])
 
     assert result.should_invoke_llm is True

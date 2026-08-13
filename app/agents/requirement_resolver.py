@@ -47,16 +47,38 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 _INSTRUCTION_PATTERNS: tuple[str, ...] = (
-    "请分析", "请评估", "请给出", "请说明", "请判断",
-    "请检查", "请确认", "请比较", "请对比", "请提供",
-    "请列出", "请解释", "请计算", "请核实", "请重新",
-    "麻烦分析", "麻烦评估", "想请教", "想问问",
-    "请帮我", "帮忙看看", "重新分析", "重新跑",
+    "请分析",
+    "请评估",
+    "请给出",
+    "请说明",
+    "请判断",
+    "请检查",
+    "请确认",
+    "请比较",
+    "请对比",
+    "请提供",
+    "请列出",
+    "请解释",
+    "请计算",
+    "请核实",
+    "请重新",
+    "麻烦分析",
+    "麻烦评估",
+    "想请教",
+    "想问问",
+    "请帮我",
+    "帮忙看看",
+    "重新分析",
+    "重新跑",
 )
 
 #: Context preamble patterns (background before the first task).
 _CONTEXT_PATTERNS: tuple[str, ...] = (
-    "我是", "我们", "我部门", "本单位", "我单位",
+    "我是",
+    "我们",
+    "我部门",
+    "本单位",
+    "我单位",
 )
 
 
@@ -67,37 +89,54 @@ _CONTEXT_PATTERNS: tuple[str, ...] = (
 #: Facts that describe the core operational parameters of a task.
 #: Multiple CORE facts from the same actor/natural-language context
 #: are grouped into one Requirement.
-_CORE_OPERATION_FACTS: frozenset[FactType] = frozenset({
-    FactType.TASK_TYPE,
-    FactType.OPERATION_FREQUENCY,
-    FactType.TIME_WINDOW,
-    FactType.ALTITUDE_CONSTRAINT,
-    FactType.AIRCRAFT_TYPE,
-    FactType.PAYLOAD,
-})
+_CORE_OPERATION_FACTS: frozenset[FactType] = frozenset(
+    {
+        FactType.TASK_TYPE,
+        FactType.OPERATION_FREQUENCY,
+        FactType.TIME_WINDOW,
+        FactType.ALTITUDE_CONSTRAINT,
+        FactType.AIRCRAFT_TYPE,
+        FactType.PAYLOAD,
+    }
+)
 
 #: Facts that constrain HOW or WHERE an operation runs.
 #: When they share an actor with a CORE group, they attach to that group.
-_OPERATIONAL_CONSTRAINTS: frozenset[FactType] = frozenset({
-    FactType.ROUTE_CONSTRAINT,
-    FactType.GEOGRAPHIC_CONSTRAINT,
-    FactType.ENVIRONMENTAL_CONSTRAINT,
-    FactType.SAFETY_REQUIREMENT,
-})
+_OPERATIONAL_CONSTRAINTS: frozenset[FactType] = frozenset(
+    {
+        FactType.ROUTE_CONSTRAINT,
+        FactType.GEOGRAPHIC_CONSTRAINT,
+        FactType.ENVIRONMENTAL_CONSTRAINT,
+        FactType.SAFETY_REQUIREMENT,
+    }
+)
 
 #: Facts that express governance relationships.
 #: Not auto-grouped — each relational fact forms (or attaches to) its
 #: own constraint/requirement.
-_RELATIONAL_FACTS: frozenset[FactType] = frozenset({
-    FactType.TASK_PRIORITY,
-    FactType.RESPONSIBILITY,
-    FactType.APPROVAL_REQUIREMENT,
-    FactType.REPORTING_REQUIREMENT,
-    FactType.POLICY_REQUIREMENT,
-    FactType.SOLUTION_PREFERENCE,
-    FactType.GENERIC_REQUIREMENT,
-    FactType.UNRESOLVED_FACT,
-})
+_RELATIONAL_FACTS: frozenset[FactType] = frozenset(
+    {
+        FactType.TASK_PRIORITY,
+        FactType.RESPONSIBILITY,
+        FactType.APPROVAL_REQUIREMENT,
+        FactType.REPORTING_REQUIREMENT,
+        FactType.POLICY_REQUIREMENT,
+        FactType.SOLUTION_PREFERENCE,
+        FactType.GENERIC_REQUIREMENT,
+        FactType.UNRESOLVED_FACT,
+    }
+)
+
+_FACT_TYPE_LABELS: dict[FactType, str] = {
+    FactType.TASK_TYPE: "任务类型",
+    FactType.OPERATION_FREQUENCY: "运行频次",
+    FactType.TIME_WINDOW: "执行时间",
+    FactType.ALTITUDE_CONSTRAINT: "飞行高度",
+    FactType.ROUTE_CONSTRAINT: "航线约束",
+    FactType.GEOGRAPHIC_CONSTRAINT: "作业区域",
+    FactType.AIRCRAFT_TYPE: "航空器类型",
+    FactType.PAYLOAD: "载荷",
+}
 
 
 # ---------------------------------------------------------------------------
@@ -111,10 +150,20 @@ _MODALITY_CUES: list[tuple[FactModality, list[str]]] = [
     (FactModality.REQUIRED, ["必须", "务必", "要求", "不得", "严禁", "强制"]),
     (FactModality.PREFERRED, ["希望", "尽量", "最好", "优先考虑"]),
     (FactModality.PROPOSED, ["建议", "提议", "推荐"]),
-    (FactModality.TENTATIVE, [
-        "暂时", "暂定", "可以试试", "先考虑", "目前考虑",
-        "尚未确定", "还没定", "不确定", "可能",
-    ]),
+    (
+        FactModality.TENTATIVE,
+        [
+            "暂时",
+            "暂定",
+            "可以试试",
+            "先考虑",
+            "目前考虑",
+            "尚未确定",
+            "还没定",
+            "不确定",
+            "可能",
+        ],
+    ),
 ]
 
 #: Cues that explicitly forbid a modality — useful when the LLM
@@ -149,9 +198,7 @@ class ResolutionResult:
         self.is_delta = is_delta
         self.delta_summary = delta_summary
         #: UPDATE/UNSET/KEEP that could not be matched to an existing fact.
-        self.unresolved_operations: list[dict[str, object]] = (
-            unresolved_operations or []
-        )
+        self.unresolved_operations: list[dict[str, object]] = unresolved_operations or []
         #: Number of modality values corrected by deterministic cue matching.
         self.modality_corrections = modality_corrections
         #: F2.9.3d §八 fail-fast: every business update in this turn came back
@@ -238,6 +285,7 @@ class RequirementResolver:
         # Step 3: Capacity check
         if len(requirements) > MAX_REQUIREMENTS:
             from app.agents.fact_extractor import CapacityExceededError
+
             raise CapacityExceededError(
                 identified_count=len(requirements),
                 max_supported=MAX_REQUIREMENTS,
@@ -296,9 +344,7 @@ class RequirementResolver:
             message: The full user message, passed through to
                 ``_find_matching_fact`` for entity-level disambiguation.
         """
-        existing_facts: list[TrackedFact] = (
-            list(state.facts) if state and state.facts else []
-        )
+        existing_facts: list[TrackedFact] = list(state.facts) if state and state.facts else []
         turn_index = (state.turn_index + 1) if state else 0
 
         tracked: list[TrackedFact] = []
@@ -320,9 +366,9 @@ class RequirementResolver:
                 # fact_type already has an ACTIVE fact. Otherwise it is a
                 # FIRST ASSIGNMENT (Case 2) or unresolved (Cases 3/4/5).
                 active_of_type = [
-                    ef for ef in existing_facts
-                    if ef.status == TrackedFactStatus.ACTIVE
-                    and ef.fact.fact_type == fact.fact_type
+                    ef
+                    for ef in existing_facts
+                    if ef.status == TrackedFactStatus.ACTIVE and ef.fact.fact_type == fact.fact_type
                 ]
                 if active_of_type:
                     matched = self._find_matching_fact(fact, existing_facts, message)
@@ -333,35 +379,37 @@ class RequirementResolver:
                     else:
                         # Case 4: multiple same-type ACTIVE facts, no unique
                         # match → genuine ambiguity, NOT a silent drop.
-                        unresolved.append({
-                            "operation": "update",
-                            "fact_type": fact.fact_type.value,
-                            "raw_value": fact.raw_value,
-                            "reason": (
-                                "Multiple ACTIVE facts of this type; "
-                                "cannot uniquely determine the target"
-                            ),
-                        })
+                        unresolved.append(
+                            {
+                                "operation": "update",
+                                "fact_type": fact.fact_type.value,
+                                "raw_value": fact.raw_value,
+                                "reason": (
+                                    "Multiple ACTIVE facts of this type; "
+                                    "cannot uniquely determine the target"
+                                ),
+                            }
+                        )
                         continue  # Do NOT add to tracked
                 else:
                     # Case 2: fact_type absent from the effective state.
                     # FIRST ASSIGNMENT iff a unique Requirement is
                     # determinable; otherwise unresolved (Cases 3/5).
-                    target_idx, reason = self._resolve_first_assignment_target(
-                        fact, existing_facts
-                    )
+                    target_idx, reason = self._resolve_first_assignment_target(fact, existing_facts)
                     if target_idx is not None:
                         # Reclassify as a first assignment (ADD) into the
                         # uniquely-identified Requirement.
                         tf.fact.operation = FactOperation.ADD
                         tf.requirement_index = target_idx
                     else:
-                        unresolved.append({
-                            "operation": "update",
-                            "fact_type": fact.fact_type.value,
-                            "raw_value": fact.raw_value,
-                            "reason": reason or "Cannot determine target Requirement",
-                        })
+                        unresolved.append(
+                            {
+                                "operation": "update",
+                                "fact_type": fact.fact_type.value,
+                                "raw_value": fact.raw_value,
+                                "reason": reason or "Cannot determine target Requirement",
+                            }
+                        )
                         continue  # Do NOT add to tracked
             elif op == FactOperation.UNSET:
                 matched = self._find_matching_fact(fact, existing_facts, message)
@@ -371,12 +419,14 @@ class RequirementResolver:
                     tf.requirement_index = matched.requirement_index
                 else:
                     # P0: UNSET without existing match → unresolved
-                    unresolved.append({
-                        "operation": "unset",
-                        "fact_type": fact.fact_type.value,
-                        "raw_value": fact.raw_value,
-                        "reason": "No matching ACTIVE fact found in existing state",
-                    })
+                    unresolved.append(
+                        {
+                            "operation": "unset",
+                            "fact_type": fact.fact_type.value,
+                            "raw_value": fact.raw_value,
+                            "reason": "No matching ACTIVE fact found in existing state",
+                        }
+                    )
                     continue  # Do NOT add to tracked
             elif op == FactOperation.REMOVE:
                 matched = self._find_matching_fact(fact, existing_facts, message)
@@ -384,24 +434,28 @@ class RequirementResolver:
                     matched.status = TrackedFactStatus.REMOVED
                     matched.turn_removed = turn_index
                 else:
-                    unresolved.append({
-                        "operation": "remove",
-                        "fact_type": fact.fact_type.value,
-                        "raw_value": fact.raw_value,
-                        "reason": "No matching ACTIVE fact found in existing state",
-                    })
+                    unresolved.append(
+                        {
+                            "operation": "remove",
+                            "fact_type": fact.fact_type.value,
+                            "raw_value": fact.raw_value,
+                            "reason": "No matching ACTIVE fact found in existing state",
+                        }
+                    )
                 continue  # REMOVE never adds a new fact to tracked
             elif op == FactOperation.KEEP:
                 matched = self._find_matching_fact(fact, existing_facts, message)
                 if matched:
                     tf = matched  # Keep the existing fact as-is
                 else:
-                    unresolved.append({
-                        "operation": "keep",
-                        "fact_type": fact.fact_type.value,
-                        "raw_value": fact.raw_value,
-                        "reason": "No matching ACTIVE fact found in existing state",
-                    })
+                    unresolved.append(
+                        {
+                            "operation": "keep",
+                            "fact_type": fact.fact_type.value,
+                            "raw_value": fact.raw_value,
+                            "reason": "No matching ACTIVE fact found in existing state",
+                        }
+                    )
                     continue  # Do NOT add to tracked
             # ADD: always allowed to create new facts, or default fallthrough
 
@@ -415,8 +469,7 @@ class RequirementResolver:
             if id(ef) in carried_ids:
                 continue
             if ef.status == TrackedFactStatus.ACTIVE and not any(
-                tf.fact.fact_type == ef.fact.fact_type
-                and tf.fact.subject == ef.fact.subject
+                tf.fact.fact_type == ef.fact.fact_type and tf.fact.subject == ef.fact.subject
                 for tf in tracked
             ):
                 tracked.append(ef)
@@ -600,10 +653,11 @@ class RequirementResolver:
             parts: list[str] = []
             for tf in group:
                 f = tf.fact
-                if f.raw_value and f.unit:
-                    parts.append(f"{f.source_text.strip()}（{f.raw_value}{f.unit}）")
-                elif f.raw_value:
-                    parts.append(f"{f.source_text.strip()}（{f.raw_value}）")
+                if f.raw_value:
+                    value = _format_fact_value(f.raw_value, f.unit)
+                    identity = " ".join(item for item in (f.actor, f.subject) if item).strip()
+                    label = _FACT_TYPE_LABELS.get(f.fact_type, f.fact_type.value)
+                    parts.append(f"{identity} {label}：{value}".strip())
                 else:
                     parts.append(f.source_text.strip())
             text = "；".join(parts)
@@ -665,7 +719,9 @@ class RequirementResolver:
                 segment_text_preview=seg.text[:200],
                 disposition=disposition,
                 referencing_fact_indices=referencing,
-                reason=None if disposition != SegmentDisposition.UNRESOLVED else (
+                reason=None
+                if disposition != SegmentDisposition.UNRESOLVED
+                else (
                     "No fact references this segment and it does not match "
                     "instruction or context patterns"
                 ),
@@ -693,9 +749,7 @@ class RequirementResolver:
     # Legacy fallback (simple text-based, used when facts not yet wired)
     # ------------------------------------------------------------------
 
-    def _simple_initial_split(
-        self, message: str, hint: list[str] | None
-    ) -> list[str]:
+    def _simple_initial_split(self, message: str, hint: list[str] | None) -> list[str]:
         """Simple text-based split for legacy callers without fact extraction."""
         text = message.strip()
         # Split on blank lines
@@ -706,9 +760,7 @@ class RequirementResolver:
             return hint[:MAX_REQUIREMENTS]
         return [text]
 
-    def _simple_delta_apply(
-        self, existing: list[str], message: str
-    ) -> list[str]:
+    def _simple_delta_apply(self, existing: list[str], message: str) -> list[str]:
         """Simple delta application for legacy callers.
 
         Handles basic update/unset/keep patterns detected via regex.
@@ -782,9 +834,9 @@ class RequirementResolver:
         6. Multiple candidates with insufficient signal → no match (unresolved)
         """
         active_of_type = [
-            ef for ef in existing
-            if ef.status == TrackedFactStatus.ACTIVE
-            and ef.fact.fact_type == fact.fact_type
+            ef
+            for ef in existing
+            if ef.status == TrackedFactStatus.ACTIVE and ef.fact.fact_type == fact.fact_type
         ]
 
         if not active_of_type:
@@ -918,9 +970,7 @@ class RequirementResolver:
         as the facts it identifies with.
         """
         positive = [
-            ef.model_copy(deep=False)
-            for ef in existing_facts
-            if _is_effective_positive(ef)
+            ef.model_copy(deep=False) for ef in existing_facts if _is_effective_positive(ef)
         ]
         return self._group_facts_into_requirements(positive, state=None, message="")
 
@@ -958,9 +1008,7 @@ class RequirementResolver:
         return any(phrase in text for phrase in _INSTRUCTION_PATTERNS)
 
     @staticmethod
-    def _is_context_segment(
-        seg: Segment, seg_index: int, all_segments: list[Segment]
-    ) -> bool:
+    def _is_context_segment(seg: Segment, seg_index: int, all_segments: list[Segment]) -> bool:
         """Check if a segment is preamble/background context."""
         if seg_index > 0:
             return False  # Context is only the first segment
@@ -981,7 +1029,8 @@ class RequirementResolver:
         removed = [f for f in tracked if f.status == TrackedFactStatus.REMOVED]
         # F2.9.3d: UNSET tombstones are not "new positive facts".
         new_facts = [
-            f for f in tracked
+            f
+            for f in tracked
             if f.status == TrackedFactStatus.ACTIVE
             and f.fact.operation != FactOperation.UNSET
             and f.turn_added > 0
@@ -1010,11 +1059,7 @@ class RequirementResolver:
 def _existing_requirements(state: ConversationState | None) -> list[str]:
     if state is None:
         return []
-    return [
-        r.original_text
-        for r in state.requirements
-        if r.original_text
-    ]
+    return [r.original_text for r in state.requirements if r.original_text]
 
 
 def _match_task_label(text: str) -> str | None:
@@ -1039,10 +1084,16 @@ def _is_effective_positive(tf: TrackedFact) -> bool:
     undetermined" — it persists in ConversationState but is not a positive
     constraint and must never reach requirement text / the pipeline.
     """
-    return (
-        tf.status == TrackedFactStatus.ACTIVE
-        and tf.fact.operation != FactOperation.UNSET
-    )
+    return tf.status == TrackedFactStatus.ACTIVE and tf.fact.operation != FactOperation.UNSET
+
+
+def _format_fact_value(raw_value: str, unit: str | None) -> str:
+    if not unit or unit in raw_value:
+        return raw_value
+    qualifier = re.fullmatch(r"(.+?)(以下|以内|以上|以外)", raw_value)
+    if qualifier:
+        return f"{qualifier.group(1)}{unit}{qualifier.group(2)}"
+    return f"{raw_value}{unit}"
 
 
 def _text_overlap(a: str, b: str) -> float:
@@ -1075,7 +1126,7 @@ def _entity_overlap(entity: str, message: str) -> bool:
     # appears in the message. This catches cases like entity="物流部门"
     # vs message containing "物流配送" — the "物流" substring matches.
     for i in range(len(entity) - 1):
-        bigram = entity[i:i + 2]
+        bigram = entity[i : i + 2]
         if len(bigram) >= 2 and bigram in message:
             return True
     return False
@@ -1113,5 +1164,3 @@ def _normalize_modality(fact: AtomicFact) -> bool:
                 return fact.modality != original
 
     return fact.modality != original
-
-

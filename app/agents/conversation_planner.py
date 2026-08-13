@@ -101,7 +101,7 @@ class DeterministicConversationPlanner:
         # Recording Blocker Fix: a read-only summary/overview request maps to
         # ``answer`` — checked BEFORE modification keywords because phrasing like
         # "两次协调修改" (a summary turn) also contains the token "修改".
-        if _is_readonly_summary_request(message):
+        if _is_readonly_summary_request(message, request):
             logger.info("DeterministicPlanner.decide() → answer (read-only summary)")
             return ConversationDecision(
                 action="answer",
@@ -127,6 +127,16 @@ class DeterministicConversationPlanner:
             return ConversationDecision(
                 action="reanalyze",
                 execution_summary="用户修改了任务条件，准备基于会话状态重建需求并重新分析。",
+            )
+        # An explicit analysis / conflict-analysis request on an existing
+        # conversation must route to ``analyze`` (never the ``answer`` fallback).
+        # First-turn messages already return above; this catches mid-conversation
+        # requests like "整理一下这两个任务并分析有没有冲突".
+        if _is_explicit_analyze_request(message):
+            logger.info("DeterministicPlanner.decide() → analyze (explicit request)")
+            return ConversationDecision(
+                action="analyze",
+                execution_summary="识别到明确的分析/冲突分析请求，准备运行需求抽取与冲突分析工作流。",
             )
         logger.info("DeterministicPlanner.decide() → answer (fallback)")
         return ConversationDecision(
@@ -220,7 +230,7 @@ class LLMConversationPlanner:
             # Recording Blocker Fix: a read-only summary request must never
             # crash the turn when the model emits an unparseable response.
             # Fall back to ``answer`` (non-mutating) instead of raising.
-            if _is_readonly_summary_request(request.message):
+            if _is_readonly_summary_request(request.message, request):
                 logger.warning(
                     "Planner returned invalid output for a read-only summary "
                     "request; falling back to action='answer' conversation_id=%r "
@@ -283,7 +293,7 @@ class LLMConversationPlanner:
             )
             # Recording Blocker Fix: mirror the decide() fallback — a read-only
             # summary request survives a retry failure as ``answer``.
-            if _is_readonly_summary_request(request.message):
+            if _is_readonly_summary_request(request.message, request):
                 logger.warning(
                     "Planner retry failed for a read-only summary request; "
                     "falling back to action='answer' conversation_id=%r",
@@ -413,7 +423,7 @@ def _validate_and_enforce(
     # keeps the golden demo's Turn 4 (a summary turn) from mutating state even
     # when DeepSeek happens to emit a mutation action.
     if action_after in ("analyze", "reanalyze") and _is_readonly_summary_request(
-        request.message
+        request.message, request
     ):
         logger.info(
             "Reclassifying action=%r → 'answer' (read-only summary request) "
@@ -506,7 +516,7 @@ _SUMMARY_STATE_PHRASES: tuple[str, ...] = (
     "协调结果", "当前结果", "最终结果", "整个过程", "完整需求",
     "原始冲突", "最终冲突", "历史冲突", "修改记录", "协调修改",
     "调整过程", "历次", "两次", "所有需求", "全部需求", "当前需求",
-    "已有分析", "现有分析",
+    "已有分析", "现有分析", "分析结果", "分析结论",
 )
 
 #: State-question tails — "当前协调结果是什么" carries no summary verb but is
@@ -529,6 +539,19 @@ _VALUE_CHANGE_PATTERN = re.compile(
     r"(?:调整为|调整到|修改为|修改成|改为|改成|变为|降低到|提高到|降低为|提高为)"
     r"[^，。；\n]{0,16}"
     r"(?:米|分钟|小时|架次|时|:|\d)"
+)
+
+#: Explicit analysis / conflict-request triggers that MUST defeat summary
+#: phrasing. A message like "请整理两项任务的完整需求，并分析是否存在…冲突"
+#: contains a summary verb + a state phrase, but the imperative conflict analysis
+#: is the real intent and must route to ``analyze`` — never be swallowed as a
+#: read-only summary. The negative lookahead blocks noun references to prior
+#: analysis ("分析结果"/"分析结论"/"分析显示"…) so genuine summaries survive.
+_STRONG_ANALYZE_PATTERN = re.compile(
+    r"分析(?!结果|结论|显示|表明|认为)"
+    r"[^，。；\n]{0,24}"
+    r"(?:冲突|矛盾|风险|问题|有没有|是否存在|是否有|有无|能不能"
+    r"|任务|需求|方案|可行性|事项|无人机)"
 )
 
 
@@ -593,7 +616,7 @@ def _infer_action(
     combined = action_str + (request.message if request else "")
     # Recording Blocker Fix: an unknown action on a read-only summary request
     # must resolve to ``answer`` (never guess ``reanalyze`` and mutate state).
-    if request is not None and _is_readonly_summary_request(request.message):
+    if request is not None and _is_readonly_summary_request(request.message, request):
         return "answer"
     if any(kw in combined for kw in _MODIFICATION_KEYWORDS):
         return "reanalyze"
@@ -601,19 +624,59 @@ def _infer_action(
         return "search_policy"
     if any(kw in combined for kw in ("联网", "网上", "最新", "公开搜索")):
         return "search_web"
+    if request is not None and _is_explicit_analyze_request(request.message):
+        return "analyze"
     return None
 
 
-def _is_readonly_summary_request(message: str) -> bool:
-    """Return ``True`` when *message* is a non-mutating summary/overview request.
+def _has_existing_analysis(request: AgentChatTurnRequest | None) -> bool:
+    """True when the conversation already has a persisted analysis to summarize.
 
-    Requires BOTH a summary verb (or a state-question tail) AND a reference to
-    current/final state. Genuine re-analysis intent (explicit triggers or a
-    concrete value change) always wins, so real ``analyze``/``reanalyze``
-    requests are never swallowed by this guard.
+    A summary request is only non-mutating when there is something to summarize;
+    a *fresh* task payload (new facts, dates, altitudes, locations) must never be
+    classified as a read-only summary — even when it contains "整理"+"完整需求"
+    phrasing (Jinan Turn 1 regression). When *request* is None the caller has no
+    context, so the gate is skipped and keyword classification proceeds.
+    """
+    if request is None:
+        return True
+    if request.analysis_summary is not None:
+        return True
+    state = request.conversation_state
+    if state is not None and state.requirements:
+        return True
+    return False
+
+
+def _is_explicit_analyze_request(message: str) -> bool:
+    """True when *message* is an explicit analysis / conflict-analysis request.
+
+    Used to route mid-conversation messages (which never reach the first-turn
+    branch) to ``analyze`` instead of the ``answer`` fallback.
     """
     text = message.strip()
     if not text:
+        return False
+    return _STRONG_ANALYZE_PATTERN.search(text) is not None
+
+
+def _is_readonly_summary_request(
+    message: str, request: AgentChatTurnRequest | None = None
+) -> bool:
+    """Return ``True`` when *message* is a non-mutating summary/overview request.
+
+    Requires BOTH a summary verb (or a state-question tail) AND a reference to
+    current/final state, AND — when *request* is available — a prior analysis to
+    summarize. Genuine re-analysis intent (explicit triggers, a concrete value
+    change, or an explicit conflict/analysis request) always wins, so real
+    ``analyze``/``reanalyze`` requests are never swallowed by this guard.
+    """
+    text = message.strip()
+    if not text:
+        return False
+    # Summary requires something to summarize: a fresh task payload (no existing
+    # analysis) is never eligible, no matter how much it sounds like a summary.
+    if request is not None and not _has_existing_analysis(request):
         return False
     has_state = any(p in text for p in _SUMMARY_STATE_PHRASES)
     if not has_state:
@@ -626,6 +689,10 @@ def _is_readonly_summary_request(message: str) -> bool:
     if any(t in text for t in _STRONG_REANALYZE_TRIGGERS):
         return False
     if _VALUE_CHANGE_PATTERN.search(text):
+        return False
+    # Explicit conflict/analysis request wins over summary phrasing — e.g. the
+    # Jinan Turn 1 tail "并分析是否存在时间、高度或空间冲突".
+    if _STRONG_ANALYZE_PATTERN.search(text):
         return False
     return True
 

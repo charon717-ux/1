@@ -21,8 +21,33 @@ def _normalized_area_names(requirement: NormalizedRequirement) -> frozenset[str]
     if scope is None:
         return frozenset()
     names = {normalize_name(name) for name in scope.named_areas}
-    names |= set(scope.region_codes)
+    names |= {
+        code
+        for code in scope.region_codes
+        if normalize_name(code) not in {"unknown", "未知", "待确认"}
+    }
     return frozenset(names)
+
+
+_TASK_FAMILY_HINTS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("inspection", ("巡查", "巡检", "检查", "监测")),
+    ("delivery", ("配送", "运输", "投送", "物流")),
+    ("emergency", ("应急", "救援", "搜救")),
+)
+
+
+def _task_family(requirement: NormalizedRequirement) -> str | None:
+    text = f"{requirement.scenario_type or ''}\n{requirement.raw_text}"
+    for family, hints in _TASK_FAMILY_HINTS:
+        if any(hint in text for hint in hints):
+            return family
+    return None
+
+
+def _clearly_distinct_tasks(left: NormalizedRequirement, right: NormalizedRequirement) -> bool:
+    left_family = _task_family(left)
+    right_family = _task_family(right)
+    return left_family is not None and right_family is not None and left_family != right_family
 
 
 class DuplicateExactNormalizedRule:
@@ -42,6 +67,8 @@ class DuplicateExactNormalizedRule:
         if left.action is not right.action:
             return []
         if not normalized_names_match(left.object_name, right.object_name):
+            return []
+        if _clearly_distinct_tasks(left, right):
             return []
         left_areas = _normalized_area_names(left)
         right_areas = _normalized_area_names(right)
@@ -89,6 +116,8 @@ class DuplicateHighFieldOverlapRule:
         if left.action is RequirementAction.UNKNOWN:
             return []
         if left.action is not right.action:
+            return []
+        if _clearly_distinct_tasks(left, right):
             return []
         left_fields = self._field_set(left)
         right_fields = self._field_set(right)

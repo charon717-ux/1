@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
+import { adaptAnalysisResponse } from '../../adapters/hybridAnalysisAdapter'
+import { buildMockAnalysisResponse } from '../../api/mock/hybridAnalysisMock'
 import { ConversationThread } from './ConversationThread'
 
 describe('ConversationThread', () => {
@@ -61,5 +63,33 @@ describe('ConversationThread', () => {
     expect(answer.querySelectorAll('p')).toHaveLength(2)
     expect(answer).toHaveTextContent('无人机物流配送还缺少运行时间。')
     expect(answer).not.toHaveTextContent('11111111-1111-1111-1111-111111111111')
+  })
+
+  it('uses original-input label order when analysis ids arrive reversed', () => {
+    const base = buildMockAnalysisResponse()
+    const [policeId, logisticsId] = base.requirement_ids
+    const analysis = adaptAnalysisResponse({
+      ...base,
+      analysis_id: 'analysis-original-order',
+      requirement_ids: [logisticsId, policeId],
+    })
+    render(
+      <ConversationThread
+        analysis={analysis}
+        messages={[{
+          id: 'assistant-order',
+          kind: 'assistant',
+          content: '分析完成。',
+          timestamp: new Date().toISOString(),
+          analysisId: 'analysis-original-order',
+          requirementLabels: {
+            [policeId]: '公安部门无人机巡查任务',
+            [logisticsId]: '物流部门无人机配送任务',
+          },
+        }]}
+      />,
+    )
+
+    expect(screen.getByText('公安部门无人机巡查任务、物流部门无人机配送任务')).toBeInTheDocument()
   })
 })

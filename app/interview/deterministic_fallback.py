@@ -51,9 +51,10 @@ def _backfill_clear_parameters(
         # Clear formats win: never let model randomness drop a structured window.
         extracted.timeliness_requirement = canonical
 
-    existing_constraints = set(extracted.constraints)
-    for altitude in parse_altitudes(text):
-        if altitude not in existing_constraints:
-            extracted.constraints = [*extracted.constraints, altitude]
-            existing_constraints.add(altitude)
+    explicit_altitudes = parse_altitudes(text)
+    if explicit_altitudes:
+        non_altitude_constraints = [
+            constraint for constraint in extracted.constraints if not parse_altitudes(constraint)
+        ]
+        extracted.constraints = [*non_altitude_constraints, *explicit_altitudes]
     return extracted

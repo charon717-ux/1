@@ -13,6 +13,7 @@ Sheets:
 from __future__ import annotations
 
 from io import BytesIO
+from typing import Any, cast
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill, borders
@@ -77,7 +78,7 @@ def _write_rows(ws: Worksheet, rows: list[list[object]], start_row: int = 2) -> 
     for row_idx, row_data in enumerate(rows, start_row):
         for col_idx, value in enumerate(row_data, 1):
             cell = ws.cell(row=row_idx, column=col_idx)
-            cell.value = value
+            cell.value = cast(Any, value)
             cell.border = _THIN_BORDER
             cell.alignment = _WRAP_ALIGN
 
@@ -98,6 +99,10 @@ def render_delivery_xlsx(data: DeliveryExportData) -> bytes:
     if data.original_requirements:
         _build_original_requirements_sheet(wb, data)
 
+    # ===== Sheet 1c: Original / Update1 / Update2 / Final history =====
+    if data.history_stages:
+        _build_history_sheet(wb, data)
+
     # ===== Sheet 2: 冲突与协调记录 =====
     _build_conflicts_sheet(wb, data)
 
@@ -115,32 +120,45 @@ def render_delivery_xlsx(data: DeliveryExportData) -> bytes:
 
 def _build_requirements_sheet(wb: Workbook, data: DeliveryExportData) -> None:
     """Sheet 1: 任务需求清单"""
-    ws: Worksheet = wb.active
+    ws = cast(Worksheet, wb.active)
     ws.title = "任务需求清单"
 
     headers = [
-        "序号", "部门", "任务类型", "区域", "日期",
-        "开始时间", "结束时间", "最低高度(m)", "最高高度(m)",
-        "高度描述", "原始文本", "是否最终方案",
+        "序号",
+        "部门",
+        "任务类型",
+        "区域",
+        "日期",
+        "开始时间",
+        "结束时间",
+        "最低高度(m)",
+        "最高高度(m)",
+        "高度描述",
+        "原始文本",
+        "是否最终方案",
+        "任务名称",
     ]
     _style_header(ws, headers)
 
     rows: list[list[object]] = []
     for req in data.requirements:
-        rows.append([
-            req.index + 1,
-            req.department,
-            req.task_type,
-            req.area,
-            req.date_text,
-            req.start_time,
-            req.end_time,
-            req.min_altitude_m,
-            req.max_altitude_m,
-            req.altitude_description,
-            req.original_text[:500],
-            "是" if req.is_final else "",
-        ])
+        rows.append(
+            [
+                req.index + 1,
+                req.department,
+                req.task_type,
+                req.area,
+                req.date_text,
+                req.start_time,
+                req.end_time,
+                req.min_altitude_m,
+                req.max_altitude_m,
+                req.altitude_description,
+                req.original_text[:500],
+                "是" if req.is_final else "",
+                req.display_name,
+            ]
+        )
 
     _write_rows(ws, rows)
     ws.freeze_panes = "A2"
@@ -153,27 +171,39 @@ def _build_original_requirements_sheet(wb: Workbook, data: DeliveryExportData) -
     ws: Worksheet = wb.create_sheet("原始任务需求")
 
     headers = [
-        "序号", "部门", "任务类型", "区域", "日期",
-        "开始时间", "结束时间", "最低高度(m)", "最高高度(m)",
-        "高度描述", "原始文本",
+        "序号",
+        "部门",
+        "任务类型",
+        "区域",
+        "日期",
+        "开始时间",
+        "结束时间",
+        "最低高度(m)",
+        "最高高度(m)",
+        "高度描述",
+        "原始文本",
+        "任务名称",
     ]
     _style_header(ws, headers)
 
     rows: list[list[object]] = []
     for req in data.original_requirements:
-        rows.append([
-            req.index + 1,
-            req.department,
-            req.task_type,
-            req.area,
-            req.date_text,
-            req.start_time,
-            req.end_time,
-            req.min_altitude_m,
-            req.max_altitude_m,
-            req.altitude_description,
-            req.original_text[:500],
-        ])
+        rows.append(
+            [
+                req.index + 1,
+                req.department,
+                req.task_type,
+                req.area,
+                req.date_text,
+                req.start_time,
+                req.end_time,
+                req.min_altitude_m,
+                req.max_altitude_m,
+                req.altitude_description,
+                req.original_text[:500],
+                req.display_name,
+            ]
+        )
 
     _write_rows(ws, rows)
     ws.freeze_panes = "A2"
@@ -187,29 +217,38 @@ def _build_conflicts_sheet(wb: Workbook, data: DeliveryExportData) -> None:
 
     # --- Conflict section ---
     headers_conflict = [
-        "冲突ID", "冲突类型", "涉及需求", "严重度",
-        "重叠范围", "判断依据", "原始状态",
+        "冲突类型",
+        "涉及任务",
+        "严重度",
+        "重叠范围",
+        "判断依据",
+        "原始状态",
     ]
     _style_header(ws, headers_conflict)
 
     conflict_rows: list[list[object]] = []
     for c in data.original_conflicts:
-        conflict_rows.append([
-            c.conflict_id,
-            c.relation_type,
-            " ↔ ".join(str(r) for r in c.requirement_ids),
-            c.severity,
-            c.overlapping_range,
-            c.explanation[:300],
-            c.status,
-        ])
+        conflict_rows.append(
+            [
+                c.relation_type_label,
+                " ↔ ".join(c.requirement_display_names),
+                c.severity_label,
+                c.overlapping_range,
+                c.explanation[:300],
+                c.status_label,
+            ]
+        )
 
     _write_rows(ws, conflict_rows)
 
     # --- Coordination section ---
     start_row = len(conflict_rows) + 4
     coord_headers = [
-        "协调轮次", "修改字段", "修改前", "修改后", "结果说明",
+        "协调轮次",
+        "修改字段",
+        "修改前",
+        "修改后",
+        "结果说明",
     ]
 
     # Write coordination section header
@@ -227,13 +266,15 @@ def _build_conflicts_sheet(wb: Workbook, data: DeliveryExportData) -> None:
 
     coord_rows: list[list[object]] = []
     for i, action in enumerate(data.coordination_actions, 1):
-        coord_rows.append([
-            i,
-            action.field_changed,
-            action.before_value,
-            action.after_value,
-            action.result_summary,
-        ])
+        coord_rows.append(
+            [
+                i,
+                action.field_changed,
+                action.before_value,
+                action.after_value,
+                action.result_summary,
+            ]
+        )
 
     _write_rows(ws, coord_rows, start_row=start_row + 1)
 
@@ -252,37 +293,95 @@ def _build_conflicts_sheet(wb: Workbook, data: DeliveryExportData) -> None:
     _auto_width(ws)
 
 
+def _build_history_sheet(wb: Workbook, data: DeliveryExportData) -> None:
+    """Compact four-stage view built from immutable structured snapshots."""
+    ws: Worksheet = wb.create_sheet("协调状态历史")
+    headers = [
+        "阶段",
+        "部门",
+        "任务类型",
+        "日期",
+        "开始时间",
+        "结束时间",
+        "最高高度(m)",
+        "区域",
+        "时间比较",
+        "高度比较",
+        "空间比较",
+        "冲突数量",
+        "综合冲突状态",
+        "任务名称",
+    ]
+    _style_header(ws, headers)
+    rows: list[list[object]] = []
+    for stage in data.history_stages:
+        for index, req in enumerate(stage.requirements):
+            rows.append(
+                [
+                    stage.label if index == 0 else "",
+                    req.department,
+                    req.task_type,
+                    req.date_text,
+                    req.start_time,
+                    req.end_time,
+                    req.max_altitude_m,
+                    req.area,
+                    stage.time_comparison,
+                    stage.altitude_comparison,
+                    stage.spatial_comparison,
+                    stage.conflict_count,
+                    stage.conflict_status,
+                    req.display_name,
+                ]
+            )
+    _write_rows(ws, rows)
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = ws.dimensions
+    widths = [12, 16, 16, 13, 11, 11, 13, 24, 22, 22, 28, 10, 34, 30]
+    for index, width in enumerate(widths, 1):
+        ws.column_dimensions[get_column_letter(index)].width = width
+    for row in range(2, ws.max_row + 1):
+        ws.row_dimensions[row].height = 48
+
+
 def _build_evidence_sheet(wb: Workbook, data: DeliveryExportData) -> None:
     """Sheet 3: 政策证据"""
     ws: Worksheet = wb.create_sheet("政策证据")
 
     headers = [
-        "证据ID", "层级", "管辖区域", "文件名称", "发布机构",
-        "文号", "起始页", "结束页", "定位类型",
-        "证据摘要", "支持状态",
+        "政策名称",
+        "支持状态",
+        "摘要",
+        "出处",
     ]
     _style_header(ws, headers)
 
     rows: list[list[object]] = []
     for ev in data.policy_evidence:
-        rows.append([
-            ev.evidence_id,
-            ev.level,
-            ev.jurisdiction,
-            ev.title,
-            "、".join(ev.issuing_authorities) if ev.issuing_authorities else "",
-            ev.document_number or "",
-            ev.page_start,
-            ev.page_end,
-            ev.locator_type,
-            ev.excerpt[:500],
-            ev.support_status,
-        ])
+        rows.append(
+            [
+                ev.title,
+                ev.support_status_label,
+                _compact_summary(ev.excerpt),
+                ev.source_url or "",
+            ]
+        )
 
     _write_rows(ws, rows)
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = ws.dimensions
-    _auto_width(ws)
+    widths = [34, 22, 48, 42]
+    for index, width in enumerate(widths, 1):
+        ws.column_dimensions[get_column_letter(index)].width = width
+    for row in range(2, ws.max_row + 1):
+        ws.row_dimensions[row].height = 60
+
+
+def _compact_summary(value: str, max_chars: int = 180) -> str:
+    compact = " ".join(value.split())
+    if len(compact) <= max_chars:
+        return compact
+    return compact[: max_chars - 1].rstrip() + "…"
 
 
 def _build_pending_sheet(wb: Workbook, data: DeliveryExportData) -> None:

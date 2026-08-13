@@ -19,11 +19,12 @@ from __future__ import annotations
 
 import asyncio
 import sys
+from uuid import uuid4
 
 import httpx
 
 BASE = "http://127.0.0.1:8000"
-CID = "recording-golden-demo"
+CID = f"recording-golden-demo-{uuid4().hex}"
 
 GOLDEN_TURNS: list[tuple[str, str]] = [
     (
@@ -39,13 +40,11 @@ GOLDEN_TURNS: list[tuple[str, str]] = [
     ),
     (
         "Turn 3 时间调整",
-        "物流任务的时间改到下午2点到4点（14:00-16:00），公安任务不要修改。"
-        "请重新分析。",
+        "物流任务的时间改到下午2点到4点（14:00-16:00），公安任务不要修改。请重新分析。",
     ),
     (
         "Turn 4 状态总结",
-        "请基于当前最终状态，整理两项任务的完整需求、原始冲突、"
-        "两次协调修改以及最终冲突状态。",
+        "请基于当前最终状态，整理两项任务的完整需求、原始冲突、两次协调修改以及最终冲突状态。",
     ),
     (
         "Turn 5 政策检索",
@@ -65,9 +64,7 @@ async def main() -> int:
     # httpx by default reads urllib's getproxies(), which on Windows returns
     # the registry-configured proxy; that proxy cannot reach 127.0.0.1 and
     # answers 502. This is a localhost-only smoke test — no proxy.
-    async with httpx.AsyncClient(
-        base_url=BASE, timeout=180.0, trust_env=False
-    ) as client:
+    async with httpx.AsyncClient(base_url=BASE, timeout=180.0, trust_env=False) as client:
         # ------------------------------------------------------------------
         # Blocker 2: real provider status from runtime metadata
         # ------------------------------------------------------------------
@@ -76,16 +73,19 @@ async def main() -> int:
         status = resp.json() if resp.status_code == 200 else {}
         print(f"status={status}")
         runtime_mode = status.get("runtime_mode")
-        model = (status.get("llm") or {}).get("model") if isinstance(status.get("llm"), dict) else status.get("model")
-        provider = status.get("provider") or status.get("provider_id")
-        is_real = (
-            runtime_mode == "real"
-            and model
-            and "deepseek" in str(model).lower()
+        model = (
+            (status.get("llm") or {}).get("model")
+            if isinstance(status.get("llm"), dict)
+            else status.get("model")
         )
+        provider = status.get("provider") or status.get("provider_id")
+        is_real = runtime_mode == "real" and model and "deepseek" in str(model).lower()
         results.append(
-            ("Blocker2: Real provider status", is_real,
-             f"runtime_mode={runtime_mode} model={model} provider={provider}")
+            (
+                "Blocker2: Real provider status",
+                is_real,
+                f"runtime_mode={runtime_mode} model={model} provider={provider}",
+            )
         )
         print(f"  {_emoji(is_real)} runtime_mode={runtime_mode} model={model} provider={provider}")
 
@@ -115,9 +115,11 @@ async def main() -> int:
             if pipeline:
                 analysis = pipeline.get("analysis", {})
                 reqs = pipeline.get("requirements", [])
-                print(f"  requirements={len(reqs)} "
-                      f"final_status={analysis.get('final_status', '?')} "
-                      f"relations={len(analysis.get('merged_relations', []))}")
+                print(
+                    f"  requirements={len(reqs)} "
+                    f"final_status={analysis.get('final_status', '?')} "
+                    f"relations={len(analysis.get('merged_relations', []))}"
+                )
             print(f"  citations={len(citations)}")
             print(f"  answer: {answer}")
 
@@ -129,8 +131,11 @@ async def main() -> int:
         t4_invalid = "invalid" in str(t4_action).lower() or bool(t4.get("error"))
         t4_ok = t4_action == "answer" and not t4_invalid
         results.append(
-            ("Blocker1: Turn4 summary -> answer", t4_ok,
-             f"action={t4_action} error={bool(t4.get('error'))}")
+            (
+                "Blocker1: Turn4 summary -> answer",
+                t4_ok,
+                f"action={t4_action} error={bool(t4.get('error'))}",
+            )
         )
         print(f"\n  {_emoji(t4_ok)} Turn 4 action={t4_action} (expected 'answer', never 'invalid')")
 
@@ -142,8 +147,11 @@ async def main() -> int:
         t5_citations = t5.get("citations", [])
         t5_ok = t5_action == "search_policy" and len(t5_citations) > 0
         results.append(
-            ("Blocker4: Turn5 search_policy + citations", t5_ok,
-             f"action={t5_action} citations={len(t5_citations)}")
+            (
+                "Blocker4: Turn5 search_policy + citations",
+                t5_ok,
+                f"action={t5_action} citations={len(t5_citations)}",
+            )
         )
         print(f"  {_emoji(t5_ok)} Turn 5 action={t5_action} citations={len(t5_citations)}")
 
@@ -151,23 +159,88 @@ async def main() -> int:
         # Turn 1 / 2 / 3 semantic checks (requirements arc)
         # ------------------------------------------------------------------
         def _req_text(body: dict) -> str:
-            return str(body.get("pipeline", {}).get("requirements", []) or [])
+            pipeline = body.get("pipeline") or {}
+            return str(pipeline.get("requirements", []) or [])
 
         t1_text = _req_text(turn_bodies[0]) if turn_bodies else ""
         t2_text = _req_text(turn_bodies[1]) if len(turn_bodies) >= 2 else ""
         t3_text = _req_text(turn_bodies[2]) if len(turn_bodies) >= 3 else ""
-        t1_ok = ("公安" in t1_text and "物流" in t1_text
-                 and any(h in t1_text for h in ["100", "130"]) and "120" in t1_text)
+        t1_answer = str(turn_bodies[0].get("answer", "")) if turn_bodies else ""
+        t2_answer = str(turn_bodies[1].get("answer", "")) if len(turn_bodies) >= 2 else ""
+        t3_answer = str(turn_bodies[2].get("answer", "")) if len(turn_bodies) >= 3 else ""
+        t4_answer = str(t4.get("answer", ""))
+        t1_ok = (
+            "公安" in t1_text
+            and "物流" in t1_text
+            and any(h in t1_text for h in ["100", "130"])
+            and "120" in t1_text
+        )
         t2_ok = "80" in t2_text and "120" not in t2_text
-        t3_ok = ("14" in t3_text and "16" in t3_text)
-        results.append(
-            ("Golden: Turn1 two-task parse", t1_ok, "公安/物流/100-130/120 present")
+        t3_ok = "14" in t3_text and "16" in t3_text
+        results.append(("Golden: Turn1 two-task parse", t1_ok, "公安/物流/100-130/120 present"))
+        results.append(("Golden: Turn2 logistics height<=80", t2_ok, "80 present, 120 gone"))
+        results.append(("Golden: Turn3 logistics 14:00-16:00", t3_ok, "14/16 present"))
+
+        def _has_all_dimensions(answer: str) -> bool:
+            return (
+                "\u65f6\u95f4" in answer
+                and "\u9ad8\u5ea6" in answer
+                and any(
+                    marker in answer
+                    for marker in ("\u7a7a\u95f4", "\u533a\u57df", "\u4f5c\u4e1a\u533a")
+                )
+                and "\u7efc\u5408\u8fd0\u884c\u51b2\u7a81" in answer
+            )
+
+        t1_answer_ok = _has_all_dimensions(t1_answer)
+        t2_answer_ok = _has_all_dimensions(t2_answer)
+        t3_answer_ok = _has_all_dimensions(t3_answer)
+        t4_history_ok = all(
+            marker in t4_answer
+            for marker in (
+                "120",
+                "80",
+                "10:00",
+                "14:00",
+                "\u7a7a\u95f4\u4ecd\u91cd\u53e0/\u5171\u57df",
+                "engine relation 0",
+            )
         )
-        results.append(
-            ("Golden: Turn2 logistics height<=80", t2_ok, "80 present, 120 gone")
+        forbidden_operation = any(
+            marker in "\n".join((t1_answer, t2_answer, t3_answer))
+            for marker in (
+                "\u5e76\u884c\u6267\u884c",
+                "\u65e0\u9700\u989d\u5916\u7684\u534f\u8c03",
+            )
         )
-        results.append(
-            ("Golden: Turn3 logistics 14:00-16:00", t3_ok, "14/16 present")
+        results.extend(
+            [
+                (
+                    "Consistency: Turn1 all dimensions",
+                    t1_answer_ok,
+                    "time/altitude/space/composite",
+                ),
+                (
+                    "Consistency: Turn2 all dimensions",
+                    t2_answer_ok,
+                    "time/altitude/space/composite",
+                ),
+                (
+                    "Consistency: Turn3 all dimensions",
+                    t3_answer_ok,
+                    "time/altitude/space/composite",
+                ),
+                (
+                    "Consistency: Turn4 exact history",
+                    t4_history_ok,
+                    "120->80, 10:00->14:00, spatial remains",
+                ),
+                (
+                    "Consistency: no operational authorization",
+                    not forbidden_operation,
+                    "no parallel/no-coordination claim",
+                ),
+            ]
         )
         print(f"  {_emoji(t1_ok)} Turn1: two-task parse")
         print(f"  {_emoji(t2_ok)} Turn2: logistics height<=80")
@@ -190,8 +263,11 @@ async def main() -> int:
             # Export must never call the model — zero-LLM guarantee.
             zero_llm = llm_calls == "0"
             results.append(
-                (f"Export {fmt}: semantic arc", ok and zero_llm,
-                 f"{detail}; X-Export-LLM-Calls={llm_calls}")
+                (
+                    f"Export {fmt}: semantic arc",
+                    ok and zero_llm,
+                    f"{detail}; X-Export-LLM-Calls={llm_calls}",
+                )
             )
             print(f"  {_emoji(ok)} export/{fmt}: {detail}")
             print(f"  X-Export-LLM-Calls={llm_calls}")
@@ -217,8 +293,9 @@ async def main() -> int:
 
 def _check_word(content: bytes) -> tuple[bool, str]:
     """Verify the Word report expresses INITIAL → UPDATE1 → UPDATE2 → FINAL."""
-    from docx import Document
     import io
+
+    from docx import Document
 
     doc = Document(io.BytesIO(content))
     text = "\n".join(p.text for p in doc.paragraphs)
@@ -235,21 +312,38 @@ def _check_word(content: bytes) -> tuple[bool, str]:
     has_final_time = "14:00" in full and "16:00" in full
     has_final_height = "80" in full
     has_coord = "协调" in text or "修改" in text
-    has_conflict = any(k in full for k in ["时间冲突", "空间冲突", "重叠"])
+    has_conflict_state = any(
+        k in full
+        for k in [
+            "时间冲突",
+            "空间冲突",
+            "重叠",
+            "未检出原始冲突关系",
+            "原始冲突为0",
+        ]
+    )
 
-    ok = (has_initial_time and has_initial_height
-          and has_final_time and has_final_height
-          and has_coord and has_conflict)
-    detail = (f"initial 10:00/12:00/120m={has_initial_time and has_initial_height}, "
-              f"final 14:00/16:00/80m={has_final_time and has_final_height}, "
-              f"coord={has_coord}, conflict={has_conflict}")
+    ok = (
+        has_initial_time
+        and has_initial_height
+        and has_final_time
+        and has_final_height
+        and has_coord
+        and has_conflict_state
+    )
+    detail = (
+        f"initial 10:00/12:00/120m={has_initial_time and has_initial_height}, "
+        f"final 14:00/16:00/80m={has_final_time and has_final_height}, "
+        f"coord={has_coord}, conflict_state={has_conflict_state}"
+    )
     return ok, detail
 
 
 def _check_excel(content: bytes) -> tuple[bool, str]:
     """Verify the Excel workbook has 原始任务需求 + final requirements."""
-    from openpyxl import load_workbook
     import io
+
+    from openpyxl import load_workbook
 
     wb = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
     sheet_names = wb.sheetnames
@@ -267,8 +361,7 @@ def _check_excel(content: bytes) -> tuple[bool, str]:
     has_final = "14:00" in original_text and "80" in original_text
 
     ok = has_original_sheet and has_final_sheet and has_initial and has_final
-    detail = (f"sheets={sheet_names}, "
-              f"initial 10:00/120={has_initial}, final 14:00/80={has_final}")
+    detail = f"sheets={sheet_names}, initial 10:00/120={has_initial}, final 14:00/80={has_final}"
     return ok, detail
 
 

@@ -148,11 +148,21 @@ function AgentResultSummary({ analysis, labels }: { analysis: AnalysisViewModel;
     }
   }
   const highRiskCount = analysis.relations.filter((relation) => relation.severity === 'high' || relation.severity === 'critical').length
+  const visibleSuggestions = analysis.finalStatus === 'completed'
+    && analysis.relations.length === 0
+    && analysis.issues.length === 0
+    ? analysis.coordinationSuggestions.filter((item) => !/(?:信息|证据).{0,4}不足|补充.{0,12}(?:信息|材料|依据)|待确认|待核验/.test(item.suggestedAction))
+    : analysis.coordinationSuggestions
+  const originalOrderIds = Object.keys(labels).filter((id) => analysis.requirementIds.includes(id))
+  const displayRequirementIds = [
+    ...originalOrderIds,
+    ...analysis.requirementIds.filter((id) => !originalOrderIds.includes(id)),
+  ]
   return (
     <section className="agent-result-summary" aria-label="结构化分析摘要">
       <div>
         <strong>A. 需求概述</strong>
-        <dl><dt>需求数量</dt><dd>{analysis.requirementCount}</dd><dt>涉及需求</dt><dd>{analysis.requirementIds.slice(0, 2).map((id) => presentRequirementName(id, labels)).join('、') || '—'}</dd></dl>
+        <dl><dt>需求数量</dt><dd>{analysis.requirementCount}</dd><dt>涉及需求</dt><dd>{displayRequirementIds.slice(0, 2).map((id) => presentRequirementName(id, labels)).join('、') || '—'}</dd></dl>
       </div>
       <div className="agent-result-summary__risk">
         <strong>B. 风险与冲突</strong>
@@ -160,8 +170,8 @@ function AgentResultSummary({ analysis, labels }: { analysis: AnalysisViewModel;
       </div>
       <div>
         <strong>C. 下一步建议</strong>
-        {analysis.coordinationSuggestions.length > 0
-          ? <ul>{analysis.coordinationSuggestions.slice(0, 3).map((item, index) => <li key={item.suggestionId ?? index}>{presentRequirementText(item.suggestedAction, labels)}</li>)}</ul>
+        {visibleSuggestions.length > 0
+          ? <ul>{visibleSuggestions.slice(0, 3).map((item, index) => <li key={item.suggestionId ?? index}>{presentRequirementText(item.suggestedAction, labels)}</li>)}</ul>
           : <p>本次未生成新的协调建议。</p>}
       </div>
       {apiMode === 'real' && (

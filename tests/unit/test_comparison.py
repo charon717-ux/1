@@ -130,6 +130,22 @@ class TestSpatialScopes:
         right = SpatialScope(named_areas=frozenset({"江南"}))
         assert spatial_scopes_overlap(left, right) is False
 
+    def test_same_area_reference_in_description_is_resolved(self) -> None:
+        left = SpatialScope(
+            region_codes=frozenset({"unknown"}),
+            description="济南市某低空应用示范区域",
+        )
+        right = SpatialScope(
+            region_codes=frozenset({"unknown"}),
+            description="同一低空应用示范区域",
+        )
+        assert spatial_scopes_overlap(left, right) is True
+
+    def test_unknown_region_codes_alone_do_not_overlap(self) -> None:
+        left = SpatialScope(region_codes=frozenset({"unknown"}))
+        right = SpatialScope(region_codes=frozenset({"unknown"}))
+        assert spatial_scopes_overlap(left, right) is None
+
     def test_required_area_in_excluded(self) -> None:
         required = SpatialScope(named_areas=frozenset({"江北片区"}))
         excluding = SpatialScope(excluded_areas=frozenset({"江北"}))

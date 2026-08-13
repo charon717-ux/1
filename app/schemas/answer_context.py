@@ -69,6 +69,19 @@ class PolicyEvidenceSummary(StrictModel):
     supports: str = Field(default="", max_length=500)
 
 
+class DimensionComparison(StrictModel):
+    """Pairwise operational overlaps, separate from composite relations."""
+
+    time_overlap: bool | None = None
+    time_overlap_range: str | None = Field(default=None, max_length=64)
+    altitude_overlap: bool | None = None
+    altitude_overlap_range: str | None = Field(default=None, max_length=64)
+    spatial_overlap: bool | None = None
+    spatial_description: str | None = Field(default=None, max_length=500)
+    composite_conflict: bool = False
+    composite_relation_count: int = Field(default=0, ge=0)
+
+
 class AnswerContext(StrictModel):
     """The minimal, safe fact set for LLM verbalization.
 
@@ -86,29 +99,21 @@ class AnswerContext(StrictModel):
     conclusion_status: str = Field(min_length=1, max_length=64)
 
     #: Human-readable requirement summaries (only active current state).
-    requirement_summaries: list[RequirementSummary] = Field(
-        default_factory=list, max_length=20
-    )
+    requirement_summaries: list[RequirementSummary] = Field(default_factory=list, max_length=20)
 
-    conflict_summaries: list[ConflictSummary] = Field(
-        default_factory=list, max_length=30
-    )
+    conflict_summaries: list[ConflictSummary] = Field(default_factory=list, max_length=30)
 
-    dependency_summaries: list[DependencySummary] = Field(
-        default_factory=list, max_length=30
-    )
+    dependency_summaries: list[DependencySummary] = Field(default_factory=list, max_length=30)
 
-    missing_information: list[MissingInformation] = Field(
-        default_factory=list, max_length=20
-    )
+    missing_information: list[MissingInformation] = Field(default_factory=list, max_length=20)
 
-    policy_evidence: list[PolicyEvidenceSummary] = Field(
-        default_factory=list, max_length=10
-    )
+    policy_evidence: list[PolicyEvidenceSummary] = Field(default_factory=list, max_length=10)
 
-    coordination_suggestions: list[str] = Field(
-        default_factory=list, max_length=10
-    )
+    #: Structured dimensional facts. These may show overlap even when the
+    #: frozen conflict taxonomy produces no composite operational relation.
+    dimension_comparison: DimensionComparison | None = None
+
+    coordination_suggestions: list[str] = Field(default_factory=list, max_length=10)
 
     previous_answer_summary: str | None = Field(default=None, max_length=2000)
 

@@ -55,10 +55,36 @@ _POLICY_DOC_REF = re.compile(r"《[^》]+》")
 
 #: Forbidden approval / guarantee phrases (from semantic_conflict.py).
 _FORBIDDEN_APPROVAL = (
-    "已批准", "已批复", "正式批准", "合法合规", "完全合规",
-    "可以直接运行", "保证安全", "建议采购", "最佳供应商",
-    "无需审批", "批准运行", "替代正式审批",
+    "已批准",
+    "已批复",
+    "正式批准",
+    "合法合规",
+    "完全合规",
+    "可以直接运行",
+    "保证安全",
+    "建议采购",
+    "最佳供应商",
+    "无需审批",
+    "批准运行",
+    "替代正式审批",
+    "可以按此执行",
+    "可按此执行",
+    "可以并行执行",
+    "可并行执行",
 )
+
+# Also cover wording where modifiers appear between "can" and "execute in
+# parallel". Unicode escapes keep this safety gate stable across Windows code
+# pages used by local tooling.
+_FORBIDDEN_OPERATIONAL_AUTH_RE = re.compile(
+    r"(?:\u53ef\u4ee5|\u53ef).{0,24}\u5e76\u884c\u6267\u884c"
+)
+_FORBIDDEN_NO_COORDINATION_RE = re.compile(r"\u65e0\u9700.{0,12}(?:\u534f\u8c03|\u8c03\u6574)")
+
+_INVENTED_PENDING_ITEM_RE = re.compile(
+    r"(?:信息|证据).{0,4}不足|补充.{0,12}(?:信息|材料|依据)|待确认|待核验|仍需核验"
+)
+_UNIFORM_REVIEW_DISCLAIMER = "关键结论仍需人工复核，不代表真实空域判断或飞行审批。"
 
 
 @dataclass
@@ -105,15 +131,15 @@ class GroundingValidator:
                 failures.append("policy_evidence 为空时回答中出现页码引用")
             if self._has_policy_doc_ref(answer) and not self._has_generic_policy_stmt(answer):
                 failures.append("policy_evidence 为空时回答中引用具体政策文件名称")
+            if self._claims_policy_evidence_sufficient(answer):
+                failures.append("policy_evidence 为空时回答错误声称政策证据充分")
 
         # 4. Policy citation consistency when evidence IS present
         if context.policy_evidence:
             doc_titles = {e.document_title for e in context.policy_evidence}
             fabricated = self._check_fabricated_policy_docs(answer, doc_titles)
             if fabricated:
-                failures.append(
-                    f"回答中引用了 ANSWER_CONTEXT 中不存在的政策文件: {fabricated}"
-                )
+                failures.append(f"回答中引用了 ANSWER_CONTEXT 中不存在的政策文件: {fabricated}")
 
         # 5. Forbidden approval language
         if self._has_approval_language(answer):
@@ -123,13 +149,31 @@ class GroundingValidator:
         req_titles = {r.title for r in context.requirement_summaries}
         mismatched = self._check_requirement_names(answer, req_titles)
         if mismatched:
-            failures.append(
-                f"回答中出现了 ANSWER_CONTEXT 中不存在的需求名称: {mismatched}"
-            )
+            failures.append(f"回答中出现了 ANSWER_CONTEXT 中不存在的需求名称: {mismatched}")
 
         # 7. Severity / status modifier check — the LLM must not upgrade severity
         if self._has_severity_upgrade(answer, context):
             failures.append("回答中升级了冲突严重程度")
+
+        # 8. Composite conflict must come only from merged relations. Dimension
+        # overlap alone is never permission for the verbalizer to create one.
+        if self._invents_composite_conflict(answer, context):
+            failures.append("回答中编造了结构化结果不存在的综合冲突")
+
+        # 9. A known remaining dimensional overlap must not be declared absent.
+        if self._falsely_resolves_spatial_overlap(answer, context):
+            failures.append("回答错误声称已知的空间重叠已经消失")
+
+        # A fully known comparison must be reported completely. Otherwise the
+        # visible answer can disagree with structured history and exports.
+        if self._omits_dimension_comparison(answer, context):
+            failures.append("answer omitted a known dimension comparison")
+
+        # A completed structured result with zero issues cannot be verbalized
+        # as an information gap. Policy-evidence answers have their own
+        # epistemic boundary and are therefore handled by the policy checks.
+        if self._invents_pending_item(answer, context):
+            failures.append("回答在 analysis.issues 为0时编造了待确认事项")
 
         passed = len(failures) == 0
         return ValidationResult(passed=passed, failures=failures)
@@ -144,9 +188,16 @@ class GroundingValidator:
 
     @staticmethod
     def _has_internal_ids(text: str) -> bool:
-        return bool(_INTERNAL_ID_RE.search(text)) or bool(
-            _DEBUG_FIELD_RE.search(text)
-        )
+        return bool(_INTERNAL_ID_RE.search(text)) or bool(_DEBUG_FIELD_RE.search(text))
+
+    @staticmethod
+    def _invents_pending_item(text: str, context: AnswerContext) -> bool:
+        if context.total_issue_count != 0 or context.missing_information:
+            return False
+        if context.conversation_intent == "policy":
+            return False
+        checked = text.replace(_UNIFORM_REVIEW_DISCLAIMER, "")
+        return bool(_INVENTED_PENDING_ITEM_RE.search(checked))
 
     @staticmethod
     def _has_policy_articles(text: str) -> bool:
@@ -169,15 +220,30 @@ class GroundingValidator:
         legitimate negative statement, not fabrication.
         """
         generic_stmts = (
-            "没有找到", "未找到", "不存在", "检索结果中没有",
-            "未检索到", "无直接", "没有直接", "没有明确",
+            "没有找到",
+            "未找到",
+            "不存在",
+            "检索结果中没有",
+            "未检索到",
+            "无直接",
+            "没有直接",
+            "没有明确",
         )
         return any(stmt in text for stmt in generic_stmts)
 
     @staticmethod
-    def _check_fabricated_policy_docs(
-        text: str, known_titles: set[str]
-    ) -> list[str]:
+    def _claims_policy_evidence_sufficient(text: str) -> bool:
+        patterns = (
+            r"(?:政策|法规)(?:依据|证据).{0,6}(?:充分|充足|足以支撑|能够支撑)",
+            r"(?:检索到|已有).{0,8}(?:政策|法规)(?:依据|证据).{0,6}(?:充分|充足)",
+            r"现有证据.{0,6}(?:充分|充足|足以支撑|能够支撑)",
+            r"(?:当前|现有|本次)?检索到的证据.{0,12}(?:充分|充足|足以支撑|能够支撑)",
+            r"未发现.{0,12}(?:相抵触|冲突).{0,6}(?:适用)?依据",
+        )
+        return any(re.search(pattern, text) for pattern in patterns)
+
+    @staticmethod
+    def _check_fabricated_policy_docs(text: str, known_titles: set[str]) -> list[str]:
         """Find policy document title references not in the known set."""
         matches = _POLICY_DOC_REF.findall(text)
         fabricated = []
@@ -193,12 +259,35 @@ class GroundingValidator:
 
     @staticmethod
     def _has_approval_language(text: str) -> bool:
-        return any(phrase in text for phrase in _FORBIDDEN_APPROVAL)
+        return (
+            any(phrase in text for phrase in _FORBIDDEN_APPROVAL)
+            or bool(_FORBIDDEN_OPERATIONAL_AUTH_RE.search(text))
+            or bool(_FORBIDDEN_NO_COORDINATION_RE.search(text))
+        )
 
     @staticmethod
-    def _check_requirement_names(
-        text: str, known_titles: set[str]
-    ) -> list[str]:
+    def _omits_dimension_comparison(text: str, context: AnswerContext) -> bool:
+        comparison = context.dimension_comparison
+        if comparison is None or any(
+            value is None
+            for value in (
+                comparison.time_overlap,
+                comparison.altitude_overlap,
+                comparison.spatial_overlap,
+                comparison.composite_conflict,
+            )
+        ):
+            return False
+        marker_groups = (
+            ("\u65f6\u95f4",),
+            ("\u9ad8\u5ea6",),
+            ("\u7a7a\u95f4", "\u533a\u57df", "\u4f5c\u4e1a\u533a"),
+            ("\u7efc\u5408\u8fd0\u884c\u51b2\u7a81", "\u7efc\u5408\u51b2\u7a81"),
+        )
+        return any(not any(marker in text for marker in group) for group in marker_groups)
+
+    @staticmethod
+    def _check_requirement_names(text: str, known_titles: set[str]) -> list[str]:
         """Find requirement display names not in the known set.
 
         This is a best-effort check — the model should use the exact display
@@ -225,12 +314,8 @@ class GroundingValidator:
 
         This is a heuristic pattern check, not a full semantic analysis.
         """
-        context_has_critical = any(
-            c.severity == "critical" for c in context.conflict_summaries
-        )
-        context_has_high = any(
-            c.severity == "high" for c in context.conflict_summaries
-        )
+        context_has_critical = any(c.severity == "critical" for c in context.conflict_summaries)
+        context_has_high = any(c.severity == "high" for c in context.conflict_summaries)
 
         # If no "critical" in context, "严重冲突" in answer is a red flag
         if not context_has_critical:
@@ -243,3 +328,26 @@ class GroundingValidator:
                 return True
 
         return False
+
+    @staticmethod
+    def _invents_composite_conflict(text: str, context: AnswerContext) -> bool:
+        if context.conflict_detected:
+            return False
+        patterns = (
+            r"(?:系统|综合|最终).{0,12}(?:判定|确认|检出|形成|存在).{0,8}(?:综合|运行)?冲突",
+            r"conflict_detected\s*=\s*true",
+            r"构成(?:确定性)?(?:综合|运行)?冲突",
+        )
+        return any(re.search(pattern, text, re.IGNORECASE) for pattern in patterns)
+
+    @staticmethod
+    def _falsely_resolves_spatial_overlap(text: str, context: AnswerContext) -> bool:
+        comparison = context.dimension_comparison
+        if comparison is None or comparison.spatial_overlap is not True:
+            return False
+        patterns = (
+            r"(?:时间|时段).{0,8}(?:高度|高程).{0,8}(?:空间|区域|空域).{0,8}(?:均|都).{0,4}(?:无|没有|不存在)重叠",
+            r"(?:空间|区域|空域)(?:也|已经|已)?(?:无|没有|不存在)(?:任何)?重叠",
+            r"三(?:个)?维度(?:均|都)(?:无|没有|不存在)重叠",
+        )
+        return any(re.search(pattern, text) for pattern in patterns)

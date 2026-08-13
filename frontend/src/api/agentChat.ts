@@ -39,6 +39,12 @@ export interface AgentCitation {
   excerpt: string
   sourceUrl: string | null
   jurisdictionId: string | null
+  documentId: string | null
+  policyId: string | null
+  issuer: string | null
+  documentNumber: string | null
+  locator: string | null
+  supportStatus: string
 }
 
 export interface AgentTurnResult {
@@ -69,6 +75,12 @@ interface AgentTurnResponseDTO {
     excerpt: string
     source_url: string | null
     jurisdiction_id: string | null
+    document_id: string | null
+    policy_id: string | null
+    issuer: string | null
+    document_number: string | null
+    locator: string | null
+    support_status: string
   }>
   pipeline: PipelineRunResultDTO | null
 }
@@ -143,6 +155,7 @@ export async function sendAgentTurnStream(
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
+  let completedResult: AgentTurnResult | null = null
   try {
     while (true) {
       const { done, value } = await reader.read()
@@ -159,7 +172,11 @@ export async function sendAgentTurnStream(
             const event = payload as AgentTurnResponseDTO['events'][number]
             onEvent({ kind: event.kind, label: event.label, detail: event.detail, status: event.status, toolName: event.tool_name })
           }
-          if (eventName === 'complete') return adaptAgentTurnResult(payload as AgentTurnResponseDTO)
+          if (eventName === 'complete') {
+            completedResult = adaptAgentTurnResult(payload as AgentTurnResponseDTO)
+            void reader.cancel()
+            return completedResult
+          }
           if (eventName === 'error') {
             const errorPayload = payload as AgentStreamErrorPayload
             throw new ApiClientError(
@@ -174,8 +191,13 @@ export async function sendAgentTurnStream(
       if (done) break
     }
   } finally {
-    reader.releaseLock()
+    try {
+      reader.releaseLock()
+    } catch {
+      // reader.cancel() may already release/close the stream in some browsers.
+    }
   }
+  if (completedResult) return completedResult
   throw new ApiClientError('AGENT_STREAM_INCOMPLETE', 'Agent 事件流意外结束，请稍后重试', 0)
 }
 
@@ -197,6 +219,12 @@ function adaptAgentTurnResult(dto: AgentTurnResponseDTO): AgentTurnResult {
       excerpt: citation.excerpt,
       sourceUrl: citation.source_url,
       jurisdictionId: citation.jurisdiction_id,
+      documentId: citation.document_id,
+      policyId: citation.policy_id,
+      issuer: citation.issuer,
+      documentNumber: citation.document_number,
+      locator: citation.locator,
+      supportStatus: citation.support_status,
     })),
     pipeline: dto.pipeline ? adaptPipelineResult(dto.pipeline) : null,
   }

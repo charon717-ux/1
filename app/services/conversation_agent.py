@@ -23,8 +23,8 @@ from app.schemas.agent_chat import (
     AgentCitation,
     AgentEvent,
 )
-from app.schemas.atomic_fact import TrackedFact
-from app.schemas.conversation_state import ConversationState
+from app.schemas.atomic_fact import FactType, TrackedFact, TrackedFactStatus
+from app.schemas.conversation_state import ConversationState, PersistedPolicyEvidence
 from app.schemas.pipeline import (
     CapacityInfo,
     RequirementPipelineRequest,
@@ -37,6 +37,7 @@ from app.services.grounded_answer_verbalizer import (
     GroundedAnswerVerbalizer,
     VerbalizerError,
 )
+from app.services.operational_consistency import render_history_summary, render_policy_answer
 from app.services.response_generation import AnalysisResponseGenerator
 from app.tools.policy_evidence_tool import (
     PolicyEvidenceOutput,
@@ -49,13 +50,20 @@ logger = logging.getLogger(__name__)
 # Stage names for structured debug tracing.
 _STAGE = (
     "TURN_START",
-    "STATE_LOAD_START", "STATE_LOAD_OK",
-    "REQUEST_HYDRATE_START", "REQUEST_HYDRATE_OK",
-    "PLANNER_START", "PLANNER_OK",
-    "PIPELINE_REQUEST_BUILD_START", "PIPELINE_REQUEST_BUILD_OK",
-    "PIPELINE_START", "PIPELINE_OK",
-    "RESPONSE_GENERATION_START", "RESPONSE_GENERATION_OK",
-    "STATE_SAVE_START", "STATE_SAVE_OK",
+    "STATE_LOAD_START",
+    "STATE_LOAD_OK",
+    "REQUEST_HYDRATE_START",
+    "REQUEST_HYDRATE_OK",
+    "PLANNER_START",
+    "PLANNER_OK",
+    "PIPELINE_REQUEST_BUILD_START",
+    "PIPELINE_REQUEST_BUILD_OK",
+    "PIPELINE_START",
+    "PIPELINE_OK",
+    "RESPONSE_GENERATION_START",
+    "RESPONSE_GENERATION_OK",
+    "STATE_SAVE_START",
+    "STATE_SAVE_OK",
     "TURN_COMPLETE",
 )
 
@@ -97,6 +105,7 @@ class ConversationStateStoreProto(Protocol):
         response: AgentChatTurnResponse,
         *,
         tracked_facts: list[TrackedFact] | None = None,
+        adopted_policy_evidence: list[PersistedPolicyEvidence] | None = None,
     ) -> ConversationState: ...
 
 
@@ -159,7 +168,10 @@ class ConversationAgentService:
             self._validate_current_message(request)
         except Exception:
             _log_stage_failure(
-                "TURN_START", cid, turn_id=0, action="precheck",
+                "TURN_START",
+                cid,
+                turn_id=0,
+                action="precheck",
                 exception=_capture_exc(),
             )
             raise
@@ -180,32 +192,46 @@ class ConversationAgentService:
                         cid,
                     )
                     _log_stage(
-                        "REQUEST_HYDRATE_START", cid,
+                        "REQUEST_HYDRATE_START",
+                        cid,
                         turn_id=restored_state.turn_index + 1,
                     )
                     request = self._hydrate_request(request, restored_state)
                     turn_index = restored_state.turn_index + 1
                     _log_stage("REQUEST_HYDRATE_OK", cid, turn_id=turn_index)
                 else:
-                    _log_stage("STATE_LOAD_OK", cid, turn_id=0,
-                               extra={"detail": "no previous state found"})
+                    _log_stage(
+                        "STATE_LOAD_OK", cid, turn_id=0, extra={"detail": "no previous state found"}
+                    )
             elif request.conversation_state is not None:
                 turn_index = request.conversation_state.turn_index + 1
-                _log_stage("STATE_LOAD_OK", cid, turn_id=turn_index,
-                           extra={"detail": "client-supplied state"})
+                _log_stage(
+                    "STATE_LOAD_OK",
+                    cid,
+                    turn_id=turn_index,
+                    extra={"detail": "client-supplied state"},
+                )
             else:
-                _log_stage("STATE_LOAD_OK", cid, turn_id=0,
-                           extra={"detail": "no state store configured"})
+                _log_stage(
+                    "STATE_LOAD_OK", cid, turn_id=0, extra={"detail": "no state store configured"}
+                )
         except Exception:
             _log_stage_failure(
-                "STATE_LOAD_START", cid, turn_id=0, action="state_load",
+                "STATE_LOAD_START",
+                cid,
+                turn_id=0,
+                action="state_load",
                 exception=_capture_exc(),
             )
             raise
 
         # --- Planner ---
-        _log_stage("PLANNER_START", cid, turn_id=turn_index,
-                   extra={"has_analysis_summary": request.analysis_summary is not None})
+        _log_stage(
+            "PLANNER_START",
+            cid,
+            turn_id=turn_index,
+            extra={"has_analysis_summary": request.analysis_summary is not None},
+        )
         try:
             await _publish_event(
                 event_sink,
@@ -214,13 +240,15 @@ class ConversationAgentService:
             decision = await self._planner.decide(request)
         except Exception:
             _log_stage_failure(
-                "PLANNER_START", cid, turn_id=turn_index,
-                action="planner.decide", exception=_capture_exc(),
+                "PLANNER_START",
+                cid,
+                turn_id=turn_index,
+                action="planner.decide",
+                exception=_capture_exc(),
             )
             raise
 
-        _log_stage("PLANNER_OK", cid, turn_id=turn_index,
-                   extra={"action": decision.action})
+        _log_stage("PLANNER_OK", cid, turn_id=turn_index, extra={"action": decision.action})
 
         events = [
             AgentEvent(
@@ -235,9 +263,12 @@ class ConversationAgentService:
         if decision.action in {"analyze", "reanalyze"}:
             # --- F2.9.3: Input Segmentation ---
             segments = self._segmenter.segment(request.message)
-            _log_stage("PIPELINE_REQUEST_BUILD_START", cid, turn_id=turn_index,
-                       extra={"action": decision.action,
-                              "segment_count": len(segments)})
+            _log_stage(
+                "PIPELINE_REQUEST_BUILD_START",
+                cid,
+                turn_id=turn_index,
+                extra={"action": decision.action, "segment_count": len(segments)},
+            )
 
             # --- F2.9.3: Fact Extraction (if extractor is wired) ---
             coverage_report = None
@@ -251,7 +282,8 @@ class ConversationAgentService:
             turn_type = "initial" if decision.action == "analyze" else "update"
             state_summary = (
                 request.conversation_state.to_analysis_summary_text()
-                if request.conversation_state else None
+                if request.conversation_state
+                else None
             )
 
             try:
@@ -286,8 +318,10 @@ class ConversationAgentService:
                             resolution.coverage.segment_coverage * 100,
                             resolution.coverage.unaccounted_count,
                             resolution.coverage.total_segments,
-                            [s.segment_text_preview[:80]
-                             for s in resolution.coverage.unaccounted_segments],
+                            [
+                                s.segment_text_preview[:80]
+                                for s in resolution.coverage.unaccounted_segments
+                            ],
                         )
                 else:
                     # Legacy fallback (no fact extractor wired)
@@ -315,9 +349,7 @@ class ConversationAgentService:
                     ),
                     events=events,
                 )
-                await self._maybe_save_state(
-                    request, response, restored_state, turn_index
-                )
+                await self._maybe_save_state(request, response, restored_state, turn_index)
                 return response
             except CapacityExceededError as exc:
                 logger.warning(
@@ -335,15 +367,19 @@ class ConversationAgentService:
                     ),
                     events=events,
                 )
-                await self._maybe_save_state(
-                    request, response, restored_state, turn_index
-                )
+                await self._maybe_save_state(request, response, restored_state, turn_index)
                 return response
 
-            _log_stage("PIPELINE_REQUEST_BUILD_START", cid, turn_id=turn_index,
-                       extra={"action": decision.action,
-                              "requirement_count": len(requirements),
-                              "requirements": requirements})
+            _log_stage(
+                "PIPELINE_REQUEST_BUILD_START",
+                cid,
+                turn_id=turn_index,
+                extra={
+                    "action": decision.action,
+                    "requirement_count": len(requirements),
+                    "requirements": requirements,
+                },
+            )
 
             # F2.9.3d §八 fail-fast: every business update in this turn came
             # back unresolved. This is NOT a successful analysis — surface an
@@ -353,28 +389,32 @@ class ConversationAgentService:
             # case with no prior state, requirements is legitimately empty.
             if all_ops_unresolved:
                 _log_stage(
-                    "PIPELINE_REQUEST_BUILD_OK", cid, turn_id=turn_index,
-                    extra={"action": decision.action,
-                           "all_operations_unresolved": len(
-                               unresolved_ops_this_turn
-                           )},
+                    "PIPELINE_REQUEST_BUILD_OK",
+                    cid,
+                    turn_id=turn_index,
+                    extra={
+                        "action": decision.action,
+                        "all_operations_unresolved": len(unresolved_ops_this_turn),
+                    },
                 )
                 response = AgentChatTurnResponse(
                     conversation_id=request.conversation_id,
                     action="clarify",
-                    answer=self._unresolved_clarify_answer(
-                        unresolved_ops_this_turn
-                    ),
+                    answer=self._unresolved_clarify_answer(unresolved_ops_this_turn),
                     events=events,
                 )
                 await self._maybe_save_state(
-                    request, response, restored_state, turn_index,
+                    request,
+                    response,
+                    restored_state,
+                    turn_index,
                     tracked_facts=resolved_tracked_facts,
                 )
                 _log_stage(
-                    "TURN_COMPLETE", cid, turn_id=turn_index,
-                    extra={"action": "clarify",
-                           "reason": "all_operations_unresolved"},
+                    "TURN_COMPLETE",
+                    cid,
+                    turn_id=turn_index,
+                    extra={"action": "clarify", "reason": "all_operations_unresolved"},
                 )
                 return response
 
@@ -414,18 +454,31 @@ class ConversationAgentService:
                 )
             except Exception:
                 _log_stage_failure(
-                    "PIPELINE_REQUEST_BUILD_START", cid, turn_id=turn_index,
-                    action=decision.action, exception=_capture_exc(),
+                    "PIPELINE_REQUEST_BUILD_START",
+                    cid,
+                    turn_id=turn_index,
+                    action=decision.action,
+                    exception=_capture_exc(),
                 )
                 raise
 
-            _log_stage("PIPELINE_REQUEST_BUILD_OK", cid, turn_id=turn_index,
-                       extra={"validated_requirements": pipeline_req.requirements})
+            _log_stage(
+                "PIPELINE_REQUEST_BUILD_OK",
+                cid,
+                turn_id=turn_index,
+                extra={"validated_requirements": pipeline_req.requirements},
+            )
 
             # --- Pipeline execution ---
-            _log_stage("PIPELINE_START", cid, turn_id=turn_index,
-                       extra={"action": decision.action,
-                              "requirement_count": len(pipeline_req.requirements)})
+            _log_stage(
+                "PIPELINE_START",
+                cid,
+                turn_id=turn_index,
+                extra={
+                    "action": decision.action,
+                    "requirement_count": len(pipeline_req.requirements),
+                },
+            )
             try:
                 await _publish_event(
                     event_sink,
@@ -440,8 +493,11 @@ class ConversationAgentService:
                 pipeline = await self._pipeline.run(pipeline_req)
             except Exception:
                 _log_stage_failure(
-                    "PIPELINE_START", cid, turn_id=turn_index,
-                    action=decision.action, exception=_capture_exc(),
+                    "PIPELINE_START",
+                    cid,
+                    turn_id=turn_index,
+                    action=decision.action,
+                    exception=_capture_exc(),
                 )
                 raise
 
@@ -452,19 +508,28 @@ class ConversationAgentService:
                 pipeline.capacity_info = capacity_info
 
             analysis = pipeline.analysis
-            _log_stage("PIPELINE_OK", cid, turn_id=turn_index,
-                       extra={
-                           "action": decision.action,
-                           "final_status": analysis.final_status.value,
-                           "requirement_count": analysis.requirement_count,
-                           "relation_count": len(analysis.merged_relations),
-                           "issue_count": len(analysis.issues),
-                           "tool_call_count": analysis.usage.tool_calls_used,
-                       })
+            _backfill_analysis_from_tracked_facts(analysis, resolved_tracked_facts)
+            _log_stage(
+                "PIPELINE_OK",
+                cid,
+                turn_id=turn_index,
+                extra={
+                    "action": decision.action,
+                    "final_status": analysis.final_status.value,
+                    "requirement_count": analysis.requirement_count,
+                    "relation_count": len(analysis.merged_relations),
+                    "issue_count": len(analysis.issues),
+                    "tool_call_count": analysis.usage.tool_calls_used,
+                },
+            )
 
             # --- Response generation ---
-            _log_stage("RESPONSE_GENERATION_START", cid, turn_id=turn_index,
-                       extra={"action": decision.action})
+            _log_stage(
+                "RESPONSE_GENERATION_START",
+                cid,
+                turn_id=turn_index,
+                extra={"action": decision.action},
+            )
 
             # Build events (always the same regardless of verbalizer path).
             workflow_event = AgentEvent(
@@ -484,7 +549,8 @@ class ConversationAgentService:
                 ),
             )
             answer_event = AgentEvent(
-                kind="answer", label="形成可继续追问的答复",
+                kind="answer",
+                label="形成可继续追问的答复",
             )
             events.extend([workflow_event, analysis_event, answer_event])
             for event in (workflow_event, analysis_event, answer_event):
@@ -495,20 +561,36 @@ class ConversationAgentService:
             # a verbalizer failure must NEVER escalate to AGENT_STREAM_FAILED.
             answer: str
             answer_source: str
-            if self._llm_verbalizer is not None and self._answer_context_builder is not None:
+            # Analysis wording is part of the recording contract: it must be a
+            # direct deterministic projection of the same structured result
+            # used by history and exports. Real DeepSeek still performs the
+            # planner/fact-extraction work, but it is not allowed to paraphrase
+            # dimension outcomes into contradictory operational conclusions.
+            if decision.action in {"analyze", "reanalyze"}:
+                answer = self._response_generator.generate(decision.action, pipeline)
+                answer_source = "deterministic_consistency"
+                _log_stage(
+                    "RESPONSE_GENERATION_OK",
+                    cid,
+                    turn_id=turn_index,
+                    extra={"answer_source": answer_source},
+                )
+            elif self._llm_verbalizer is not None and self._answer_context_builder is not None:
                 try:
                     ctx = self._answer_context_builder.build(
                         message=request.message,
                         pipeline=pipeline,
                         state=request.conversation_state,
-                        previous_answer=_previous_answer_from_state(
-                            request.conversation_state
-                        ),
+                        previous_answer=_previous_answer_from_state(request.conversation_state),
                     )
                     answer = await self._llm_verbalizer.generate(ctx)
                     answer_source = "llm_verbalizer"
-                    _log_stage("RESPONSE_GENERATION_OK", cid, turn_id=turn_index,
-                               extra={"answer_source": "llm_verbalizer"})
+                    _log_stage(
+                        "RESPONSE_GENERATION_OK",
+                        cid,
+                        turn_id=turn_index,
+                        extra={"answer_source": "llm_verbalizer"},
+                    )
                 except VerbalizerError as exc:
                     logger.warning(
                         "[STAGE] RESPONSE_GENERATION_OK (verbalizer failed, "
@@ -517,12 +599,14 @@ class ConversationAgentService:
                         turn_index,
                         str(exc),
                     )
-                    answer = self._response_generator.generate(
-                        decision.action, pipeline
-                    )
+                    answer = self._response_generator.generate(decision.action, pipeline)
                     answer_source = "deterministic_fallback"
-                    _log_stage("RESPONSE_GENERATION_OK", cid, turn_id=turn_index,
-                               extra={"answer_source": "deterministic_fallback"})
+                    _log_stage(
+                        "RESPONSE_GENERATION_OK",
+                        cid,
+                        turn_id=turn_index,
+                        extra={"answer_source": "deterministic_fallback"},
+                    )
                 except Exception:
                     logger.warning(
                         "[STAGE] RESPONSE_GENERATION_OK (verbalizer unexpected "
@@ -531,19 +615,23 @@ class ConversationAgentService:
                         turn_index,
                         exc_info=True,
                     )
-                    answer = self._response_generator.generate(
-                        decision.action, pipeline
-                    )
+                    answer = self._response_generator.generate(decision.action, pipeline)
                     answer_source = "deterministic_fallback"
-                    _log_stage("RESPONSE_GENERATION_OK", cid, turn_id=turn_index,
-                               extra={"answer_source": "deterministic_fallback"})
+                    _log_stage(
+                        "RESPONSE_GENERATION_OK",
+                        cid,
+                        turn_id=turn_index,
+                        extra={"answer_source": "deterministic_fallback"},
+                    )
             else:
-                answer = self._response_generator.generate(
-                    decision.action, pipeline
-                )
+                answer = self._response_generator.generate(decision.action, pipeline)
                 answer_source = "deterministic"
-                _log_stage("RESPONSE_GENERATION_OK", cid, turn_id=turn_index,
-                           extra={"answer_source": answer_source})
+                _log_stage(
+                    "RESPONSE_GENERATION_OK",
+                    cid,
+                    turn_id=turn_index,
+                    extra={"answer_source": answer_source},
+                )
 
             response = AgentChatTurnResponse(
                 conversation_id=request.conversation_id,
@@ -557,13 +645,19 @@ class ConversationAgentService:
             _log_stage("STATE_SAVE_START", cid, turn_id=turn_index)
             try:
                 await self._maybe_save_state(
-                    request, response, restored_state, turn_index,
+                    request,
+                    response,
+                    restored_state,
+                    turn_index,
                     tracked_facts=resolved_tracked_facts,
                 )
             except Exception:
                 _log_stage_failure(
-                    "STATE_SAVE_START", cid, turn_id=turn_index,
-                    action=decision.action, exception=_capture_exc(),
+                    "STATE_SAVE_START",
+                    cid,
+                    turn_id=turn_index,
+                    action=decision.action,
+                    exception=_capture_exc(),
                 )
                 # Do NOT re-raise — the response is already built and valid.
                 # The ERROR-level log (above + inside _maybe_save_state)
@@ -571,8 +665,7 @@ class ConversationAgentService:
             else:
                 _log_stage("STATE_SAVE_OK", cid, turn_id=turn_index)
 
-            _log_stage("TURN_COMPLETE", cid, turn_id=turn_index,
-                       extra={"action": decision.action})
+            _log_stage("TURN_COMPLETE", cid, turn_id=turn_index, extra={"action": decision.action})
             return response
 
         if decision.action == "search_policy":
@@ -604,6 +697,7 @@ class ConversationAgentService:
             )
             policy_result = await self._policy.search(args)
             citations = _policy_citations(policy_result)
+            adopted_evidence = _persisted_policy_evidence(policy_result, citations)
             events.append(
                 AgentEvent(
                     kind="tool",
@@ -617,11 +711,25 @@ class ConversationAgentService:
                 event_sink,
                 AgentEvent(kind="answer", label="正在形成政策答复", status="running"),
             )
-            answer = await self._planner.compose_answer(
-                request,
-                decision,
-                _policy_context(policy_result, len(citations)),
-            )
+            # The search result itself is the only source of policy claims.
+            # Rendering is deterministic so a model cannot invent unnamed
+            # documents or rules that do not appear in retrieved evidence.
+            if adopted_evidence:
+                jurisdiction = decision.jurisdiction_id
+                if not jurisdiction and restored_state is not None:
+                    jurisdiction = restored_state.primary_jurisdiction
+                answer = render_policy_answer(adopted_evidence, jurisdiction=jurisdiction)
+            elif policy_result.status == "found":
+                # Backward-compatible guard for legacy adapters that report
+                # found without returning evidence objects. Production search
+                # returns either real objects or status=none/insufficient.
+                answer = await self._planner.compose_answer(
+                    request,
+                    decision,
+                    _policy_context(policy_result, 0),
+                )
+            else:
+                answer = render_policy_answer([])
             events.append(AgentEvent(kind="answer", label="结合政策证据形成答复"))
             await _publish_event(event_sink, events[-1])
             response = AgentChatTurnResponse(
@@ -634,18 +742,24 @@ class ConversationAgentService:
             _log_stage("STATE_SAVE_START", cid, turn_id=turn_index)
             try:
                 await self._maybe_save_state(
-                    request, response, restored_state, turn_index
+                    request,
+                    response,
+                    restored_state,
+                    turn_index,
+                    adopted_policy_evidence=adopted_evidence,
                 )
             except Exception:
                 _log_stage_failure(
-                    "STATE_SAVE_START", cid, turn_id=turn_index,
-                    action=decision.action, exception=_capture_exc(),
+                    "STATE_SAVE_START",
+                    cid,
+                    turn_id=turn_index,
+                    action=decision.action,
+                    exception=_capture_exc(),
                 )
             else:
                 _log_stage("STATE_SAVE_OK", cid, turn_id=turn_index)
 
-            _log_stage("TURN_COMPLETE", cid, turn_id=turn_index,
-                       extra={"action": decision.action})
+            _log_stage("TURN_COMPLETE", cid, turn_id=turn_index, extra={"action": decision.action})
             return response
 
         if decision.action == "search_web":
@@ -671,19 +785,21 @@ class ConversationAgentService:
                 )
                 _log_stage("STATE_SAVE_START", cid, turn_id=turn_index)
                 try:
-                    await self._maybe_save_state(
-                        request, response, restored_state, turn_index
-                    )
+                    await self._maybe_save_state(request, response, restored_state, turn_index)
                 except Exception:
                     _log_stage_failure(
-                        "STATE_SAVE_START", cid, turn_id=turn_index,
-                        action=decision.action, exception=_capture_exc(),
+                        "STATE_SAVE_START",
+                        cid,
+                        turn_id=turn_index,
+                        action=decision.action,
+                        exception=_capture_exc(),
                     )
                 else:
                     _log_stage("STATE_SAVE_OK", cid, turn_id=turn_index)
 
-                _log_stage("TURN_COMPLETE", cid, turn_id=turn_index,
-                           extra={"action": decision.action})
+                _log_stage(
+                    "TURN_COMPLETE", cid, turn_id=turn_index, extra={"action": decision.action}
+                )
                 return response
             web_result = await self._web.search(
                 WebSearchArgs(
@@ -722,19 +838,19 @@ class ConversationAgentService:
             )
             _log_stage("STATE_SAVE_START", cid, turn_id=turn_index)
             try:
-                await self._maybe_save_state(
-                    request, response, restored_state, turn_index
-                )
+                await self._maybe_save_state(request, response, restored_state, turn_index)
             except Exception:
                 _log_stage_failure(
-                    "STATE_SAVE_START", cid, turn_id=turn_index,
-                    action=decision.action, exception=_capture_exc(),
+                    "STATE_SAVE_START",
+                    cid,
+                    turn_id=turn_index,
+                    action=decision.action,
+                    exception=_capture_exc(),
                 )
             else:
                 _log_stage("STATE_SAVE_OK", cid, turn_id=turn_index)
 
-            _log_stage("TURN_COMPLETE", cid, turn_id=turn_index,
-                       extra={"action": decision.action})
+            _log_stage("TURN_COMPLETE", cid, turn_id=turn_index, extra={"action": decision.action})
             return response
 
         events.append(AgentEvent(kind="answer", label="结合当前上下文形成答复"))
@@ -747,19 +863,19 @@ class ConversationAgentService:
         )
         _log_stage("STATE_SAVE_START", cid, turn_id=turn_index)
         try:
-            await self._maybe_save_state(
-                request, response, restored_state, turn_index
-            )
+            await self._maybe_save_state(request, response, restored_state, turn_index)
         except Exception:
             _log_stage_failure(
-                "STATE_SAVE_START", cid, turn_id=turn_index,
-                action=decision.action, exception=_capture_exc(),
+                "STATE_SAVE_START",
+                cid,
+                turn_id=turn_index,
+                action=decision.action,
+                exception=_capture_exc(),
             )
         else:
             _log_stage("STATE_SAVE_OK", cid, turn_id=turn_index)
 
-        _log_stage("TURN_COMPLETE", cid, turn_id=turn_index,
-                   extra={"action": decision.action})
+        _log_stage("TURN_COMPLETE", cid, turn_id=turn_index, extra={"action": decision.action})
         return response
 
     async def _maybe_save_state(
@@ -770,6 +886,7 @@ class ConversationAgentService:
         turn_index: int,
         *,
         tracked_facts: list[TrackedFact] | None = None,
+        adopted_policy_evidence: list[PersistedPolicyEvidence] | None = None,
     ) -> None:
         """Persist the completed turn's state if a state store is configured.
 
@@ -788,12 +905,15 @@ class ConversationAgentService:
                 request.conversation_id,
             )
             return
+        save_kwargs: dict[str, object] = {"tracked_facts": tracked_facts}
+        if adopted_policy_evidence is not None:
+            save_kwargs["adopted_policy_evidence"] = adopted_policy_evidence
         await self._state_store.save_from_turn(
             conversation_id=request.conversation_id,
             turn_index=turn_index,
             message=request.message,
             response=response,
-            tracked_facts=tracked_facts,
+            **save_kwargs,  # type: ignore[arg-type]
         )
 
     @staticmethod
@@ -808,8 +928,27 @@ class ConversationAgentService:
         then the analysis summary) instead of raising — the old behavior was a
         ValidationError surfacing as HTTP 502.
         """
+        state = request.conversation_state
+        history_tokens = ("原始冲突", "协调修改", "两次协调", "修改记录")
+        if (
+            state is not None
+            and state.analysis_snapshots
+            and any(token in request.message for token in history_tokens)
+        ):
+            return render_history_summary(state)
+
+        policy_status_tokens = ("政策证据", "支持状态", "政策依据")
+        if (
+            state is not None
+            and state.adopted_policy_evidence
+            and any(token in request.message for token in policy_status_tokens)
+        ):
+            return render_policy_answer(
+                state.adopted_policy_evidence,
+                jurisdiction=state.primary_jurisdiction,
+            )
+
         if decision.answer:
-            state = request.conversation_state
             # When the state has structured requirements, prepend them to the
             # planner's answer so the user sees actual recorded parameters —
             # the planner only sees a summary and may produce "待补充" text.
@@ -820,13 +959,13 @@ class ConversationAgentService:
                     req_lines.append(f"{idx}. {req.original_text}")
                 return "\n".join(req_lines) + "\n\n" + decision.answer
             return decision.answer
-        state = request.conversation_state
         if state is not None:
             if state.pending_questions:
                 questions = "；".join(state.pending_questions[:5])
                 return (
-                    "结合当前分析，以下信息仍待补充：\n" + questions +
-                    "\n你可以继续补充这些信息后让我重新分析，或直接追问某一冲突的政策依据。"
+                    "结合当前分析，以下信息仍待补充：\n"
+                    + questions
+                    + "\n你可以继续补充这些信息后让我重新分析，或直接追问某一冲突的政策依据。"
                 )
             if state.analysis_summary:
                 summary_text = state.to_analysis_summary_text()
@@ -1004,6 +1143,67 @@ async def _publish_event(event_sink: AgentEventSink | None, event: AgentEvent) -
         await event_sink(event)
 
 
+def _backfill_analysis_from_tracked_facts(
+    analysis: object,
+    tracked_facts: list[TrackedFact] | None,
+) -> None:
+    """Fill normalized operational fields from the authoritative fact state.
+
+    The real interview model can occasionally omit a constraint from its draft
+    even though the fact extractor captured it. UI answers, history, and exports
+    must all consume the same complete state, so patch only missing structured
+    fields before response generation and snapshot persistence.
+    """
+    normalized = getattr(analysis, "normalized_requirements", None)
+    if not isinstance(normalized, list) or not tracked_facts:
+        return
+
+    facts_by_index: dict[int, list[TrackedFact]] = {}
+    facts_by_actor: dict[str, list[TrackedFact]] = {}
+    for tracked in tracked_facts:
+        if (
+            tracked.status == TrackedFactStatus.ACTIVE
+            and tracked.requirement_index is not None
+            and tracked.fact.raw_value
+        ):
+            facts_by_index.setdefault(tracked.requirement_index, []).append(tracked)
+            if tracked.fact.actor:
+                facts_by_actor.setdefault(tracked.fact.actor.strip(), []).append(tracked)
+
+    for index, requirement in enumerate(normalized):
+        if not isinstance(requirement, dict):
+            continue
+        department = str(requirement.get("department") or "").strip()
+        facts = facts_by_actor.get(department) or facts_by_index.get(index, [])
+        constraints = list(requirement.get("constraints") or [])
+        if not any(_is_altitude_text(str(value)) for value in constraints):
+            altitude = next(
+                (item for item in facts if item.fact.fact_type == FactType.ALTITUDE_CONSTRAINT),
+                None,
+            )
+            if altitude is not None:
+                constraints.append(_fact_display_value(altitude))
+                requirement["constraints"] = constraints
+
+
+def _fact_display_value(tracked: TrackedFact) -> str:
+    value = str(tracked.fact.raw_value or "").strip()
+    unit = str(tracked.fact.unit or "").strip()
+    if unit and unit not in value:
+        number = value.lstrip("≤<>= ")
+        prefix = value[: len(value) - len(number)]
+        value = f"{prefix}{number}{unit}"
+    if value.startswith("≤") and not value.endswith("以下"):
+        value = f"{value[1:]}以下"
+    return value
+
+
+def _is_altitude_text(value: str) -> bool:
+    return any(marker in value for marker in ("米", "m", "M")) and any(
+        char.isdigit() for char in value
+    )
+
+
 def _previous_answer_from_state(state: object | None) -> str | None:
     """Extract a brief previous-answer summary from ConversationState."""
     if state is None:
@@ -1049,7 +1249,7 @@ def _resolve_jurisdiction(
     if state is not None:
         primary = getattr(state, "primary_jurisdiction", None)
         if primary and primary != "national":
-            return primary
+            return str(primary)
     # 4. Fall back: scan conversation state text for location hints.
     if state is not None:
         summary = getattr(state, "legacy_summary_text", None) or ""
@@ -1070,6 +1270,39 @@ def _resolve_jurisdiction(
 
 def _policy_citations(result: PolicyEvidenceOutput) -> list[AgentCitation]:
     citations: list[AgentCitation] = []
+    seen_ids: set[str] = set()
+    # Prefer the page/version-aware objects when present.
+    for ref in list(result.policy_evidence)[:10]:
+        identity = str(ref.document_id)
+        if identity in seen_ids:
+            continue
+        seen_ids.add(identity)
+        locator = ref.locator
+        locator_text = None
+        if locator.locator_type.value == "page" and locator.page_start:
+            locator_text = f"第{locator.page_start}页"
+        elif locator.section_title:
+            locator_text = locator.section_title
+        citations.append(
+            AgentCitation(
+                source_kind="policy_library",
+                title=ref.title,
+                excerpt=ref.excerpt,
+                source_url=ref.source_url,
+                jurisdiction_id=_jurisdiction_label(ref, None),
+                document_id=identity,
+                policy_id=ref.policy_id,
+                issuer="、".join(ref.issuing_authorities) or None,
+                document_number=ref.document_number,
+                locator=locator_text,
+                page_start=locator.page_start,
+                page_end=locator.page_end,
+                support_status=ref.evidence_support_status.value,
+            )
+        )
+    if citations:
+        return citations
+
     seen_titles: set[str] = set()
     for item in list(getattr(result, "evidence", []))[:10]:
         title = item.title
@@ -1089,9 +1322,88 @@ def _policy_citations(result: PolicyEvidenceOutput) -> list[AgentCitation]:
                 excerpt=item.quoted_summary,
                 source_url=item.source_url,
                 jurisdiction_id=item.jurisdiction_id,
+                document_id=str(item.document_id),
+                locator=item.chunk_id,
+                support_status=("supported" if result.has_sufficient_evidence else "unverifiable"),
             )
         )
     return citations
+
+
+def _persisted_policy_evidence(
+    result: PolicyEvidenceOutput,
+    citations: list[AgentCitation],
+) -> list[PersistedPolicyEvidence]:
+    """Convert adopted tool output into stable state/export objects."""
+    citation_by_title = {citation.title: citation for citation in citations}
+    persisted: list[PersistedPolicyEvidence] = []
+    seen: set[str] = set()
+    for ref in result.policy_evidence:
+        identity = str(ref.document_id)
+        if identity in seen:
+            continue
+        seen.add(identity)
+        locator = ref.locator
+        locator_text = None
+        if locator.locator_type.value == "page" and locator.page_start:
+            locator_text = f"第{locator.page_start}页"
+        elif locator.section_title:
+            locator_text = locator.section_title
+        persisted.append(
+            PersistedPolicyEvidence(
+                evidence_id=ref.evidence_id,
+                document_id=identity,
+                policy_id=ref.policy_id,
+                title=ref.title,
+                issuer="、".join(ref.issuing_authorities) or None,
+                document_number=ref.document_number,
+                jurisdiction=_jurisdiction_label(ref, citation_by_title.get(ref.title)),
+                locator=locator_text,
+                page_start=locator.page_start,
+                page_end=locator.page_end,
+                source_url=ref.source_url,
+                evidence_summary=ref.excerpt,
+                support_status=ref.evidence_support_status.value,
+            )
+        )
+    if persisted:
+        return persisted
+    # Legacy search output still has exact document identity, title, excerpt,
+    # URL and jurisdiction. Adopt it honestly without inventing V2 metadata.
+    for item in result.evidence:
+        identity = str(item.document_id)
+        if identity in seen:
+            continue
+        seen.add(identity)
+        persisted.append(
+            PersistedPolicyEvidence(
+                evidence_id=f"{identity}:{item.chunk_id}",
+                document_id=identity,
+                title=item.title,
+                jurisdiction=item.jurisdiction_id,
+                source_url=item.source_url,
+                evidence_summary=item.quoted_summary,
+                # Legacy references do not carry per-document support review. A
+                # high top score must not be broadcast to every candidate.
+                support_status="unverifiable",
+            )
+        )
+    return persisted
+
+
+def _jurisdiction_label(ref: object, citation: AgentCitation | None) -> str | None:
+    scope = getattr(ref, "jurisdiction_scope", None)
+    if scope is not None:
+        named = getattr(scope, "named_regions", []) or []
+        if named:
+            return str(named[0])
+        if getattr(scope, "city_codes", None):
+            return "jinan"
+        if getattr(scope, "province_codes", None):
+            return "shandong"
+        if getattr(scope, "country_code", None):
+            return "national"
+    return citation.jurisdiction_id if citation else None
 
 
 def _web_citations(result: WebSearchOutput) -> list[AgentCitation]:

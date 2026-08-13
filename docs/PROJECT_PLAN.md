@@ -321,6 +321,21 @@
 - 验证：后端 620 项 pytest、Ruff、格式、mypy、密钥扫描、契约检查通过；前端 ESLint、212 项 Vitest、生产构建和 Real E2E 15 项通过。
 - 详细范围、边界和遗留项见 [F2.6 对话优先 Agent](phase-f2-6-conversation-agent.md)。阶段需完成真实浏览器验收并获得用户确认后关闭。
 
+## 最终录制一致性验收（2026-08-12）
+
+- 范围：统一 Turn 1–5 的维度重叠与复合运行冲突语义，持久化采用的精确政策证据，并确保 Word/Excel 与最终会话状态一致。
+- Turn 1 规则修正：两项运行任务的时间窗口、飞行高度区间和作业空间均明确重叠时，确定性规则生成 1 条 `TEMPORAL_ACTIVE_OVERLAP`；共享无人机/空域仅表示潜在资源竞争，不再据此生成 `implicit_dependency`，巡查与配送也不因对象均为无人机而判为重复需求。
+- 实测：使用原始录制输入经 Real DeepSeek 同步接口复验，回答为“综合运行冲突已形成（engine relation 1 项）”，落库冲突字段为 `constraints.altitude`、`spatial_scope`、`time_window`，协调建议为调整时间窗口。
+- 验收：全新 CID 的 Real DeepSeek 浏览器流程、Recording UI Smoke、Jinan Golden、Competition Acceptance 13/13、零 LLM 导出一致性检查均通过。
+- 状态：可以录制；未 commit、tag、push、部署或创建外部资源。
+
+## Jinan Golden Export 与展示层验收（2026-08-13）
+
+- 统一以 `ConversationState -> Analysis Snapshot -> Export DTO` 为 Word/Excel 的唯一数据源，展示层使用 `displayName`，内部 requirement ID 仅保留在引擎和 DTO 内部字段。
+- Word/Excel/UI 统一按 Original 输入顺序展示“公安部门无人机巡查任务”、“物流部门无人机配送任务”；冲突解释与 Excel 判断依据不再输出 UUID、`operate`、`left_id/right_id` 等内部字段。
+- Word 风险章节已分离免责说明，字体保持宋体、黑色、单倍行距；Policy Excel 固定为政策名称/支持状态/摘要/出处四列，不展示整段 OCR。
+- 全新 CID `50e92d60-161e-431d-83a9-ac4ec7b0cf2f` 已通过 Real DeepSeek 真实 UI Turn1–5，并从同一 UI 任务导出 Word/Excel；最终文件与截图位于 `frontend/output/playwright/jinan-golden-export/`。
+
 ## Frontend F2.10：政务协同工作台视觉重构（2026-08-10，待用户视觉验收）
 
 - 将工作区重构为固定 64px TopBar 与“300px 材料和任务 / 中央 Agent 主交互 / 350px 证据和风险”桌面三栏，不恢复传统后台 Dashboard，也不做 ChatGPT 气泡流。

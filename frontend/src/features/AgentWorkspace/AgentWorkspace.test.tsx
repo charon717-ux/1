@@ -127,6 +127,35 @@ describe('AgentWorkspace', () => {
     expect(screen.getByText('当前选中风险')).toBeInTheDocument()
   })
 
+  it('does not show a stale information-gap suggestion for a clean completed result', async () => {
+    const turn = turnFor()
+    if (!turn.pipeline) throw new Error('expected pipeline result')
+    turn.pipeline.analysis = {
+      ...turn.pipeline.analysis,
+      finalStatus: 'completed',
+      relations: [],
+      issues: [],
+      coordinationSuggestions: [{
+        suggestionId: 'stale-gap',
+        suggestionType: 'supplement_information',
+        relatedRelationIds: [],
+        suggestedAction: '语义分析因信息或证据不足未能给出结论，请补充相关材料或政策依据后复核。',
+        responsibleParties: null,
+        evidenceRefs: [],
+        requiresHumanConfirmation: false,
+        generationSource: 'llm',
+      }],
+    }
+    mockTurn(turn)
+
+    const user = userEvent.setup()
+    renderWorkspace()
+    await submit(user)
+
+    expect(await screen.findByText('本次未生成新的协调建议。')).toBeInTheDocument()
+    expect(screen.queryByText(/信息或证据不足未能给出结论/)).not.toBeInTheDocument()
+  })
+
   it('keeps policy evidence in the right rail and execution events in the central turn', async () => {
     mockTurn(turnFor())
     const user = userEvent.setup()

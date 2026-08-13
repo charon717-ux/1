@@ -5,11 +5,13 @@ import { EmptyState } from '../shared'
 
 function buildSummaries(analysis: AnalysisViewModel): RequirementSummary[] {
   const map = new Map<string, RequirementSummary>()
+  const names = new Map(analysis.requirementIds.map((id, index) => [id, `任务${index + 1}`]))
   const ensure = (id: string): RequirementSummary => {
     let summary = map.get(id)
     if (!summary) {
       summary = {
         requirementId: id,
+        displayName: names.get(id) ?? '相关任务',
         relationCount: 0,
         issueCount: 0,
         maxSeverity: null,

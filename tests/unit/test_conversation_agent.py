@@ -12,6 +12,7 @@ from app.agents.conversation_planner import (
 )
 from app.llm.base import LLMRequest, LLMResponse
 from app.schemas.agent_chat import AgentChatTurnRequest
+from app.schemas.atomic_fact import AtomicFact, FactModality, FactOperation, FactType
 from app.schemas.conversation_state import ConversationState, ExtractedRequirement
 from app.schemas.hybrid_api import HybridAnalysisUsage, HybridConflictAnalysisResponse
 from app.schemas.pipeline import RequirementPipelineRequest, RequirementPipelineResponse
@@ -370,6 +371,264 @@ async def test_sum01_summary_turn_does_not_run_pipeline_or_mutate_state() -> Non
     # The composed answer reflects the restored (unmutated) requirements.
     assert "公安巡检" in result.answer
     assert "物流配送" in result.answer
+
+
+# ---------------------------------------------------------------------------
+# ROUTE01-05: Turn-1 routing regression (analyze/answer/reanalyze precedence)
+# ---------------------------------------------------------------------------
+# Regression context: a FRESH Jinan Turn 1 carrying new facts plus an explicit
+# conflict-analysis request ("…请分析是否存在时间、高度或空间冲突，并整理成
+# 完整需求。") was incorrectly routed to ``answer``. The read-only-summary guard
+# matched the summary verb "整理" + state phrase "完整需求" WITHOUT requiring an
+# existing analysis to summarize, so the explicit conflict-analysis intent was
+# swallowed. The guard now requires BOTH prior analysis present AND no stronger
+# operational intent (update / policy / conflict-analysis / value change).
+
+#: The exact Jinan Golden Demo Turn 1 that reproduced the regression — a fresh
+#: conversation with new facts AND an explicit conflict-analysis request whose
+#: tail "并整理成完整需求" previously tripped the read-only-summary guard.
+JINAN_TURN1_EXACT = (
+    "我是济南市起步区低空经济管理部门的工作人员。"
+    "我们计划在起步区开展无人机物流配送，每天9:00-11:00，高度120米以下；"
+    "公安部门计划9:30-10:30开展无人机巡检，高度100-130米。"
+    "请分析是否存在时间、高度或空间冲突，并整理成完整需求。"
+)
+
+
+class StubFactExtractor:
+    """FactExtractionModel stub returning a fixed AtomicFact set.
+
+    Lets ROUTE01 assert the real ``RequirementResolver.resolve_from_facts``
+    grouping without invoking a live LLM.
+    """
+
+    prompt_version = "stub"
+
+    def __init__(self, facts: list[AtomicFact]) -> None:
+        self._facts = list(facts)
+
+    async def extract(
+        self, segments: object, existing_state_summary: str | None,
+        turn_type: str, message: str,
+    ) -> list[AtomicFact]:
+        return list(self._facts)
+
+
+def _jinan_two_facts() -> list[AtomicFact]:
+    """Two independent tasks (物流配送 / 公安巡检) → exactly 2 requirements."""
+    return [
+        AtomicFact(
+            source_text="物流 09:00-11:00 120米以下",
+            segment_id="seg-0",
+            source_start=0,
+            source_end=8,
+            fact_type=FactType.TIME_WINDOW,
+            raw_value="09:00-11:00",
+            actor="物流部门",
+            subject="无人机物流配送",
+            modality=FactModality.REQUIRED,
+            operation=FactOperation.ADD,
+        ),
+        AtomicFact(
+            source_text="公安巡检 09:30-10:30 100-130米",
+            segment_id="seg-1",
+            source_start=0,
+            source_end=8,
+            fact_type=FactType.TIME_WINDOW,
+            raw_value="09:30-10:30",
+            actor="公安部门",
+            subject="无人机巡检",
+            modality=FactModality.REQUIRED,
+            operation=FactOperation.ADD,
+        ),
+    ]
+
+
+def _make_service(
+    *,
+    planner: object,
+    fact_extractor: object | None = None,
+) -> tuple[ConversationAgentService, RecordingPipeline]:
+    pipeline = RecordingPipeline()
+    service = ConversationAgentService(
+        planner=planner,
+        pipeline_service=pipeline,
+        policy_search=RecordingPolicySearch(),
+        web_search=RecordingWebSearch(),
+        allow_web_search=False,
+        enable_semantic_analysis=False,
+        fact_extractor=fact_extractor,
+    )
+    return service, pipeline
+
+
+def _analyzed_state(cid: str, turn_index: int) -> ConversationState:
+    """A conversation that already has 2 persisted requirements."""
+    return ConversationState(
+        conversation_id=cid,
+        turn_index=turn_index,
+        last_action="reanalyze",
+        original_message="分析物流与公安两个低空任务",
+        requirements=[
+            ExtractedRequirement(index=0, original_text="公安巡检 09:00-11:00 100-130米"),
+            ExtractedRequirement(index=1, original_text="物流配送 14:00-16:00 80米以下"),
+        ],
+        legacy_summary_text="当前分析状态：completed。需求 2 条，关系 1 项。",
+    )
+
+
+@pytest.mark.asyncio
+async def test_route01_fresh_jinan_turn1_routes_to_analyze_with_two_requirements() -> None:
+    """ROUTE01 — a fresh Jinan Turn 1 (new facts + explicit conflict analysis)
+    must route to ``analyze``, execute the pipeline, and extract 2 requirements.
+
+    Before the fix the LLM-path guard ``_validate_and_enforce`` reclassified
+    this analyze decision to ``answer`` because ``_is_readonly_summary_request``
+    matched "整理"+"完整需求" on a conversation with NO existing analysis.
+    """
+    # Drive through the LLM planner path (where the regression surfaced): the
+    # model correctly emits analyze, and the validation guard must NOT swallow
+    # it as a read-only summary just because the tail says "并整理成完整需求".
+    client = StaticLLMClient('{"action":"analyze","execution_summary":"准备分析"}')
+    planner = LLMConversationPlanner(client)
+    service, pipeline = _make_service(
+        planner=planner,
+        fact_extractor=StubFactExtractor(_jinan_two_facts()),
+    )
+
+    result = await service.run_turn(
+        AgentChatTurnRequest(
+            conversation_id="route01",
+            message=JINAN_TURN1_EXACT,
+        )
+    )
+
+    assert result.action == "analyze"
+    assert result.pipeline is not None
+    assert len(pipeline.calls) == 1
+    # Two independent tasks (物流配送 / 公安巡检) group into exactly 2 reqs.
+    assert len(pipeline.calls[0]) == 2
+
+
+@pytest.mark.asyncio
+async def test_route02_existing_analyzed_turn4_routes_to_answer_without_mutation() -> None:
+    """ROUTE02 — an existing analyzed conversation's exact Turn 4 (read-only
+    state summary) must route to ``answer``: no pipeline, no reanalysis, and
+    the persisted requirements are never mutated.
+    """
+    planner = DeterministicConversationPlanner()
+    service, pipeline = _make_service(planner=planner)
+    state = _analyzed_state("route02", turn_index=3)
+
+    result = await service.run_turn(
+        AgentChatTurnRequest(
+            conversation_id="route02",
+            message=(
+                "请基于当前最终状态，整理两项任务的完整需求、原始冲突、"
+                "两次协调修改以及最终冲突状态。"
+            ),
+            conversation_state=state,
+            # Mirrors the real flow: _hydrate_request back-fills the restored
+            # state's summary text into analysis_summary.
+            analysis_summary=state.legacy_summary_text,
+        )
+    )
+
+    assert result.action == "answer"
+    assert result.pipeline is None
+    assert pipeline.calls == []
+    # No mutation: the passed-in requirements are byte-for-byte unchanged.
+    assert state.requirements[0].original_text == "公安巡检 09:00-11:00 100-130米"
+    assert state.requirements[1].original_text == "物流配送 14:00-16:00 80米以下"
+
+
+@pytest.mark.asyncio
+async def test_route03_summary_phrasing_with_conflict_analysis_routes_to_analyze() -> None:
+    """ROUTE03 — summary phrasing combined with an explicit conflict-analysis
+    intent must route to ``analyze`` (NOT ``answer``), even mid-conversation.
+
+    Covers the exact Jinan Turn 1 shape: a message that both summarizes
+    ("整理…") and asks to analyze a conflict ("分析有没有冲突") always routes
+    to the pipeline.
+    """
+    planner = DeterministicConversationPlanner()
+    service, pipeline = _make_service(planner=planner)
+    state = _analyzed_state("route03", turn_index=1)
+
+    # Exact ROUTE03 message — "整理" without a state phrase already fails the
+    # summary guard; the explicit conflict-analysis intent must win.
+    result = await service.run_turn(
+        AgentChatTurnRequest(
+            conversation_id="route03",
+            message="整理一下这两个任务并分析有没有冲突",
+            conversation_state=state,
+            analysis_summary=state.legacy_summary_text,
+        )
+    )
+    assert result.action == "analyze", "summary phrasing must not win over conflict analysis"
+    assert result.pipeline is not None
+    assert len(pipeline.calls) == 1
+
+    # Guard variant: even WITH a state phrase ("完整需求") the strong analyze
+    # intent "分析有没有冲突" must defeat the summary classification.
+    pipeline.calls.clear()
+    result2 = await service.run_turn(
+        AgentChatTurnRequest(
+            conversation_id="route03",
+            message="请整理当前两个任务的完整需求，并分析有没有冲突。",
+            conversation_state=state,
+            analysis_summary=state.legacy_summary_text,
+        )
+    )
+    assert result2.action == "analyze"
+    assert len(pipeline.calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_route04_summarize_analysis_result_routes_to_answer() -> None:
+    """ROUTE04 — a pure read-only summary ("总结一下刚才的分析结果") on an
+    existing analysis must route to ``answer``: no pipeline, no mutation.
+    """
+    planner = DeterministicConversationPlanner()
+    service, pipeline = _make_service(planner=planner)
+    state = _analyzed_state("route04", turn_index=2)
+
+    result = await service.run_turn(
+        AgentChatTurnRequest(
+            conversation_id="route04",
+            message="总结一下刚才的分析结果",
+            conversation_state=state,
+            analysis_summary=state.legacy_summary_text,
+        )
+    )
+
+    assert result.action == "answer"
+    assert result.pipeline is None
+    assert pipeline.calls == []
+
+
+@pytest.mark.asyncio
+async def test_route05_value_change_with_summary_tail_routes_to_reanalyze() -> None:
+    """ROUTE05 — a concrete value change ("把物流高度改为80米") followed by a
+    summary tail ("再整理一下结果") must route to ``reanalyze`` (NOT ``answer``):
+    the update intent takes precedence over the read-only summary phrasing.
+    """
+    planner = DeterministicConversationPlanner()
+    service, pipeline = _make_service(planner=planner)
+    state = _analyzed_state("route05", turn_index=3)
+
+    result = await service.run_turn(
+        AgentChatTurnRequest(
+            conversation_id="route05",
+            message="把物流高度改为80米，再整理一下结果",
+            conversation_state=state,
+            analysis_summary=state.legacy_summary_text,
+        )
+    )
+
+    assert result.action == "reanalyze"
+    assert result.pipeline is not None
+    assert len(pipeline.calls) == 1
 
 
 # ---------------------------------------------------------------------------

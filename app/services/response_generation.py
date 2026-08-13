@@ -24,6 +24,7 @@ import re
 
 from app.schemas.hybrid_api import HybridConflictAnalysisResponse
 from app.schemas.pipeline import RequirementPipelineResponse
+from app.services.operational_consistency import compare_snapshot_dimensions
 
 #: Deterministic-relation type value -> human label.
 _RELATION_LABELS: dict[str, str] = {
@@ -63,6 +64,17 @@ class AnalysisResponseGenerator:
         labels = _build_labels(pipeline)
         paragraphs: list[str] = [_conclusion(action, analysis)]
 
+        dimension = compare_snapshot_dimensions(
+            {
+                "normalized_requirements": list(analysis.normalized_requirements),
+                "merged_relations": list(analysis.merged_relations),
+            }
+        )
+        recognized = _recognized_tasks_sentence(pipeline)
+        if recognized:
+            paragraphs.append(recognized)
+        paragraphs.append(_dimension_sentence(dimension))
+
         concrete = [
             relation
             for relation in analysis.merged_relations
@@ -87,10 +99,12 @@ class AnalysisResponseGenerator:
         if analysis.coordination_suggestions:
             suggestion = analysis.coordination_suggestions[0]
             action_text = _sanitize_display_text(suggestion.suggested_action, labels).rstrip("。")
-            suggestion_sentence = f"下一步建议先{action_text}。"
-            if suggestion.responsible_parties:
-                suggestion_sentence += f"建议由{'、'.join(suggestion.responsible_parties)}牵头。"
-            paragraphs.append(suggestion_sentence)
+            if not _is_stale_information_gap_suggestion(analysis, action_text):
+                suggestion_sentence = f"下一步建议先{action_text}。"
+                if suggestion.responsible_parties:
+                    responsible = "、".join(suggestion.responsible_parties)
+                    suggestion_sentence += f"建议由{responsible}牵头。"
+                paragraphs.append(suggestion_sentence)
 
         paragraphs.append(_follow_up(analysis))
         answer = "\n\n".join(
@@ -101,6 +115,29 @@ class AnalysisResponseGenerator:
         if len(answer) > _ANSWER_MAX_CHARS:
             answer = answer[:_ANSWER_MAX_CHARS].rstrip() + "…"
         return answer
+
+
+def _is_stale_information_gap_suggestion(
+    analysis: HybridConflictAnalysisResponse, suggestion: str
+) -> bool:
+    """Reject advisory text that resurrects a cleared information gap.
+
+    Semantic suggestions are advisory output. They must never resurrect an
+    information gap after the deterministic, persisted result is completed and
+    contains neither relations nor issues.
+    """
+
+    return (
+        analysis.final_status.value == "completed"
+        and not analysis.merged_relations
+        and not analysis.issues
+        and bool(
+            re.search(
+                r"(?:信息|证据).{0,4}不足|缺少.{0,8}信息|补充.{0,12}(?:信息|材料|依据)|待确认|待核验",
+                suggestion,
+            )
+        )
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -117,7 +154,7 @@ def _build_labels(pipeline: RequirementPipelineResponse) -> dict[str, str]:
     """
     labels: dict[str, str] = {}
     for index in range(min(len(pipeline.requirements), len(_ORDINALS))):
-        label = _task_label(index, pipeline)
+        label = _display_name(index, pipeline) or f"任务{_ORDINALS[index]}"
         draft_id = pipeline.draft_ids[index] if index < len(pipeline.draft_ids) else None
         if draft_id:
             labels[draft_id] = label
@@ -133,12 +170,41 @@ def _build_labels(pipeline: RequirementPipelineResponse) -> dict[str, str]:
 
 def _task_label(index: int, pipeline: RequirementPipelineResponse) -> str:
     ordinal = _ORDINALS[index] if index < len(_ORDINALS) else str(index + 1)
+    title = _display_name(index, pipeline)
+    return f"任务{ordinal}" + (f"「{title}」" if title else "")
+
+
+def _display_name(index: int, pipeline: RequirementPipelineResponse) -> str:
+    """Return a business name without an internal id or ordinal wrapper."""
     title = ""
+    department = ""
     if index < len(pipeline.sessions):
-        title_value = getattr(pipeline.sessions[index].draft, "title", None)
+        draft = pipeline.sessions[index].draft
+        title_value = getattr(draft, "title", None)
         if title_value is not None and getattr(title_value, "value", None):
             title = str(title_value.value).strip()
-    return f"任务{ordinal}" + (f"「{title}」" if title else "")
+        department_value = getattr(draft, "department_alias", None)
+        if department_value is not None and getattr(department_value, "value", None):
+            department = str(department_value.value).strip()
+    if not title:
+        return ""
+    task_name = title if title.endswith("任务") else f"{title}任务"
+    if not department or task_name.startswith(department):
+        return task_name
+    department_stem = department.removesuffix("部门")
+    if department_stem and task_name.startswith(department_stem):
+        return f"{department}{task_name.removeprefix(department_stem)}"
+    return f"{department}{task_name}"
+
+
+def _recognized_tasks_sentence(pipeline: RequirementPipelineResponse) -> str:
+    labels = [
+        _task_label(index, pipeline)
+        for index in range(min(len(pipeline.requirements), len(_ORDINALS)))
+    ]
+    if not labels:
+        return ""
+    return f"已识别的任务包括：{'、'.join(labels)}。"
 
 
 def _label_for(requirement_id: str, labels: dict[str, str]) -> str:
@@ -266,6 +332,37 @@ def _policy_sentence(analysis: HybridConflictAnalysisResponse) -> str:
     )
 
 
+def _dimension_sentence(comparison: object) -> str:
+    """Render overlaps without reclassifying them as composite relations."""
+    time_overlap = getattr(comparison, "time_overlap", None)
+    altitude_overlap = getattr(comparison, "altitude_overlap", None)
+    spatial_overlap = getattr(comparison, "spatial_overlap", None)
+    parts: list[str] = []
+    if time_overlap is True:
+        overlap = getattr(comparison, "time_overlap_range", None)
+        parts.append(f"时间窗口仍有重叠{f'（{overlap}）' if overlap else ''}")
+    elif time_overlap is False:
+        parts.append("时间窗口无重叠")
+    if altitude_overlap is True:
+        overlap = getattr(comparison, "altitude_overlap_range", None)
+        parts.append(f"高度区间有重叠{f'（{overlap}）' if overlap else ''}")
+    elif altitude_overlap is False:
+        parts.append("高度区间已分离")
+    if spatial_overlap is True:
+        parts.append("两项任务仍位于同一作业区域")
+    elif spatial_overlap is False:
+        parts.append("作业区域无重叠")
+    if not parts:
+        return "当前结构化数据不足以完成时间、高度、空间的逐维比较。"
+    relation_count = getattr(comparison, "composite_relation_count", 0)
+    composite = "已形成" if getattr(comparison, "composite_conflict", False) else "未形成"
+    return (
+        "逐维比较：" + "；".join(parts) + "。"
+        f"按照当前冲突规则，综合运行冲突{composite}"
+        f"（engine relation {relation_count} 项）。"
+    )
+
+
 def _issue_impact(issue: dict[str, object]) -> str:
     fields = issue.get("affected_fields")
     if not isinstance(fields, list):
@@ -339,7 +436,9 @@ def _sanitize_display_text(text: str, labels: dict[str, str]) -> str:
         text = text.replace(f"需求 {requirement_id}", label)
         text = text.replace(requirement_id, label)
         text = text.replace(f"需求 {label}", label)
-    return _UUID_PATTERN.sub("相关任务", text)
+    text = _UUID_PATTERN.sub("相关任务", text)
+    text = re.sub(r"[（(]\s*operate\s*[）)]", "", text, flags=re.IGNORECASE)
+    return re.sub(r"[ \t]{2,}", "", text)
 
 
 def _brief(text: str) -> str:

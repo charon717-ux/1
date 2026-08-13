@@ -13,7 +13,9 @@ Behavioral contract:
 
 from __future__ import annotations
 
+import re
 import unicodedata
+from collections.abc import Iterable
 from datetime import date, time
 
 from app.schemas.requirement_analysis import (
@@ -31,6 +33,8 @@ _NAME_SUFFIXES: tuple[str, ...] = (
 )
 
 _MINUTES_PER_DAY = 24 * 60
+_UNKNOWN_REGION_CODES = frozenset({"unknown", "未知", "待确认"})
+_SAME_AREA_REFERENCES = ("同一", "相同", "上述区域", "该区域", "该作业区域")
 
 
 def normalize_name(value: str) -> str:
@@ -150,17 +154,89 @@ def spatial_scopes_overlap(left: SpatialScope | None, right: SpatialScope | None
 
     if left is None or right is None:
         return None
-    if left.is_empty() or right.is_empty():
-        return None
-
-    if left.region_codes & right.region_codes:
+    left_codes = set(left.region_codes) - _UNKNOWN_REGION_CODES
+    right_codes = set(right.region_codes) - _UNKNOWN_REGION_CODES
+    if left_codes & right_codes:
         return True
 
     left_names = {normalize_name(name) for name in left.named_areas}
     right_names = {normalize_name(name) for name in right.named_areas}
     if left_names & right_names:
         return True
+
+    left_description = (left.description or "").strip()
+    right_description = (right.description or "").strip()
+    if left_description and right_description:
+        if _same_area_reference(left_description) or _same_area_reference(right_description):
+            return True
+        left_normalized = normalize_name(left_description)
+        right_normalized = normalize_name(right_description)
+        if (
+            left_normalized == right_normalized
+            or left_normalized in right_normalized
+            or right_normalized in left_normalized
+        ):
+            return True
+
+    has_left_location = bool(left_codes or left_names or left_description)
+    has_right_location = bool(right_codes or right_names or right_description)
+    if not has_left_location or not has_right_location:
+        return None
     return False
+
+
+def altitude_interval(constraints: Iterable[str]) -> tuple[float, float] | None:
+    """Extract a conservative altitude interval from explicit metre constraints."""
+
+    intervals: list[tuple[float, float]] = []
+    for constraint in constraints:
+        text = unicodedata.normalize("NFKC", str(constraint))
+        range_match = re.search(
+            r"(\d+(?:\.\d+)?)\s*(?:-|–|—|至|到|~)\s*"
+            r"(\d+(?:\.\d+)?)\s*(?:米|m)",
+            text,
+            re.I,
+        )
+        if range_match:
+            lower, upper = float(range_match.group(1)), float(range_match.group(2))
+            intervals.append((min(lower, upper), max(lower, upper)))
+            continue
+        upper_match = re.search(
+            r"(?:≤\s*)?(\d+(?:\.\d+)?)\s*(?:米|m)\s*(?:以下|以内)?",
+            text,
+            re.I,
+        )
+        if upper_match and ("以下" in text or "以内" in text or "≤" in text):
+            intervals.append((0.0, float(upper_match.group(1))))
+            continue
+        lower_match = re.search(
+            r"(?:≥\s*)?(\d+(?:\.\d+)?)\s*(?:米|m)\s*(?:以上)?",
+            text,
+            re.I,
+        )
+        if lower_match and ("以上" in text or "≥" in text):
+            intervals.append((float(lower_match.group(1)), float("inf")))
+
+    if not intervals:
+        return None
+    lower = max(item[0] for item in intervals)
+    upper = min(item[1] for item in intervals)
+    return (lower, upper) if lower <= upper else None
+
+
+def altitude_intervals_overlap(
+    left_constraints: Iterable[str], right_constraints: Iterable[str]
+) -> bool | None:
+    left = altitude_interval(left_constraints)
+    right = altitude_interval(right_constraints)
+    if left is None or right is None:
+        return None
+    return max(left[0], right[0]) <= min(left[1], right[1])
+
+
+def _same_area_reference(description: str) -> bool:
+    normalized = "".join(description.split())
+    return any(marker in normalized for marker in _SAME_AREA_REFERENCES)
 
 
 def required_area_in_excluded(

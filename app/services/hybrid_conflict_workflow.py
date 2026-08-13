@@ -70,7 +70,7 @@ from app.schemas.semantic_conflict import (
     ToolExecutionRecord,
 )
 from app.security.content import PromptInjectionDetector
-from app.semantic_gate import SemanticAnalysisGate
+from app.semantic_gate import SemanticAnalysisGate, has_implicit_dependency_signal
 from app.services.coordination_suggestions import generate_coordination_suggestions
 from app.services.policy_evidence import review_policy_evidence
 from app.services.relation_merge import MergeResult, merge_relations
@@ -737,7 +737,20 @@ class HybridConflictWorkflow:
         decision: SemanticConflictDecision,
         records: list[ToolExecutionRecord],
     ) -> SemanticConflictDecision:
-        """Scan tool outputs feeding a decision; downgrade on injection hits."""
+        """Apply deterministic safety/grounding checks before merge."""
+
+        if decision.relation_type is SemanticRelationType.IMPLICIT_DEPENDENCY:
+            deterministic = state.get("deterministic")
+            requirements = (
+                {item.requirement_id: item for item in deterministic.normalized_requirements}
+                if deterministic is not None
+                else {}
+            )
+            left = requirements.get(decision.left_requirement_id)
+            right = requirements.get(decision.right_requirement_id)
+            if left is None or right is None or not has_implicit_dependency_signal(left, right):
+                state["notes"].append("语义层隐含依赖缺少原始需求中的先后或前置证据，已降级为弃权")
+                return self._downgrade(decision)
 
         for record in records:
             if self._injection.scan(record.output_summary):
@@ -867,7 +880,9 @@ class HybridConflictWorkflow:
             deterministic_result=deterministic_result,
             normalized_requirements=[
                 nr.model_dump(mode="json") for nr in deterministic.normalized_requirements
-            ] if deterministic is not None else [],
+            ]
+            if deterministic is not None
+            else [],
             semantic_candidates=(
                 list(gate_result.candidate_pairs) if gate_result is not None else []
             ),

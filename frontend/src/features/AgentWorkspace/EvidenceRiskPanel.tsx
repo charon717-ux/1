@@ -5,6 +5,7 @@ import type { ProviderStatusResponse } from '../../types/api'
 import type { AnalysisViewModel, RelationViewModel } from '../../types/analysis'
 import { relationTypeLabel, SEVERITY_LABELS, SEVERITY_ORDER } from '../../types/analysis'
 import type { EvidenceReferenceViewModel } from '../../types/policyEvidence'
+import type { AgentCitation } from '../../api/agentChat'
 import { HumanReviewPanel } from './HumanReviewPanel'
 import { PolicyEvidenceDrawer } from './policy/PolicyEvidenceDrawer'
 import { locatorDescription, RELATION_TYPE_LABELS } from './policy/labels'
@@ -29,12 +30,14 @@ export function EvidenceRiskPanel({
   providerStatus,
   onRecord,
   requirementLabels = {},
+  agentPolicyEvidence = [],
 }: {
   analysis: AnalysisViewModel | null
   session: AnalysisSession
   run: AnalysisRun | null
   providerStatus?: ProviderStatusResponse | null
   requirementLabels?: RequirementLabelMap
+  agentPolicyEvidence?: AgentCitation[]
   onRecord: (input: {
     reviewType: ReviewType
     decision: ReviewDecision
@@ -102,8 +105,19 @@ export function EvidenceRiskPanel({
           </section>
 
           <section className="evidence-rail__section">
-            <header><h3>政策依据</h3><span>{evidence.length}</span></header>
-            {evidence.length > 0 ? (
+            <header><h3>政策依据</h3><span>{agentPolicyEvidence.length || evidence.length}</span></header>
+            {agentPolicyEvidence.length > 0 ? (
+              <div className="policy-basis-list">
+                {agentPolicyEvidence.slice(0, 4).map((item) => (
+                  <article key={item.documentId ?? item.policyId ?? item.sourceUrl ?? item.title}>
+                    <strong>《{item.title}》</strong>
+                    {item.issuer && <span>{item.issuer}</span>}
+                    {item.locator && <small>{displayCitationLocator(item.locator)}</small>}
+                    {item.sourceUrl && <a href={item.sourceUrl} target="_blank" rel="noreferrer">查看出处</a>}
+                  </article>
+                ))}
+              </div>
+            ) : evidence.length > 0 ? (
               <div className="policy-basis-list">
                 {evidence.slice(0, 4).map((item) => (
                   <article key={item.evidenceId}>
@@ -114,7 +128,7 @@ export function EvidenceRiskPanel({
                   </article>
                 ))}
               </div>
-            ) : <p className="evidence-rail__muted">当前风险暂无可直接关联的政策依据。</p>}
+            ) : <p className="evidence-rail__muted">当前分析暂无已采用的政策依据。</p>}
           </section>
 
           <section className="evidence-rail__section">
@@ -154,4 +168,10 @@ export function EvidenceRiskPanel({
       )}
     </aside>
   )
+}
+
+function displayCitationLocator(locator: string): string {
+  return /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}:\d+$/i.test(locator)
+    ? '政策原文片段'
+    : locator
 }
